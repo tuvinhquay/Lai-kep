@@ -1,11 +1,10 @@
 import { getApp, getApps, initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
 
 /**
- * Firebase client configuration is public browser configuration, not a secret.
- * Data privacy is enforced by Firebase Authentication and Firestore Security Rules.
- * Vercel environment variables can override these values per deployment.
+ * Firebase is used for Google authentication only.
+ * Savings data is stored locally on the user's device.
+ * This public client configuration is not a secret.
  */
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyDfdW7Y9CKHwG6ttFkVWvR12KOUPuYUZUM",
@@ -19,4 +18,3 @@ const firebaseConfig = {
 
 export const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const firebaseAuth = getAuth(firebaseApp);
-export const firestore = getFirestore(firebaseApp);
