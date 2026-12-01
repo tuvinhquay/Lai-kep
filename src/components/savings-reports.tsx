@@ -15,7 +15,7 @@ function bucketFor(date: string, period: Period): { key: string; label: string }
   return { key: year + "-" + String(month).padStart(2, "0"), label: String(month).padStart(2, "0") + "/" + year };
 }
 
-export function SavingsReports({ deposits }: { deposits: Deposit[]; today: Date }) {
+export function SavingsReports({ deposits }: { deposits: Deposit[] }) {
   const [search, setSearch] = useState("");
   const [period, setPeriod] = useState<Period>("month");
   const [from, setFrom] = useState("");
