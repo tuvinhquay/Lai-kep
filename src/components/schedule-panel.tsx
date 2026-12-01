@@ -47,11 +47,11 @@ export function SchedulePanel({ today }: { today: Date }) {
       setError("Lãi suất từ 0 đến 30%/năm.");
       return;
     }
-    if (!/^\d{4}-\\d{2}-\\d{2}$/.test(startDate)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
       setError("Chọn ngày bắt đầu cho lịch gửi.");
       return;
     }
-    if (endDate && (!/^\d{4}-\\d{2}-\\d{2}$/.test(endDate) || endDate < startDate)) {
+    if (endDate && (!/^\d{4}-\d{2}-\d{2}$/.test(endDate) || endDate < startDate)) {
       setError("Ngày kết thúc phải hợp lệ và không được trước ngày bắt đầu.");
       return;
     }
