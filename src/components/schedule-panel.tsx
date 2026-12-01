@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { CalendarPlus, Pause, Play, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TERM_OPTIONS } from "@/lib/deposit-contract";
@@ -33,7 +33,7 @@ export function SchedulePanel({ today }: { today: Date }) {
     if (bank) setRate(String(bank.rate12).replace(".", ","));
   }
 
-  function createSchedule(event: React.FormEvent<HTMLFormElement>) {
+  function createSchedule(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const parsedAmount = Number(amount.replace(/[.,\s]/g, ""));
     const parsedRate = Number(rate.replace(",", "."));
