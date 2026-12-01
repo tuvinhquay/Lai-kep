@@ -2,29 +2,32 @@
 
 Ứng dụng theo dõi tiền gửi tích lũy theo từng khoản, dự kiến lãi và ngày đáo hạn.
 
+## Mô hình riêng tư: Firebase xác thực, thiết bị lưu dữ liệu
+
+- Firebase Authentication dùng Google Sign-In để xác thực tài khoản.
+- Firebase không lưu sổ tiết kiệm, số tiền, ghi chú hoặc lịch sử giao dịch.
+- Firestore Security Rules mặc định từ chối toàn bộ đọc/ghi.
+- Dữ liệu ứng dụng lưu cục bộ trên thiết bị/trình duyệt; mỗi UID Google có một vùng lưu trữ riêng trên thiết bị đó.
+- Đăng nhập cùng Google trên thiết bị khác không tự mang dữ liệu sang thiết bị mới.
+- Chuyển thiết bị bằng cách xuất tệp JSON trên máy cũ và nhập tệp đó trên máy mới.
+- Người dùng cần giữ an toàn cho tệp JSON; tệp có thể chứa thông tin tài chính cá nhân.
+
 ## Firebase + Google trên Vercel
 
 1. Firebase Console → Authentication → Sign-in method → bật Google.
-2. Authentication → Settings → Authorized domains: thêm domain Vercel (ví dụ `lai-kep.vercel.app`) và domain production tùy chỉnh nếu có.
-3. Firebase Console → Firestore Database → tạo database.
-4. Deploy file `firestore.rules` lên Firestore Rules.
-5. Vercel → Project Settings → Environment Variables: thêm các biến `VITE_FIREBASE_*` theo `.env.example` (Production, Preview, Development nếu cần).
-6. Redeploy Vercel sau khi thêm biến.
+2. Authentication → Settings → Authorized domains: thêm đúng domain Vercel đang sử dụng và domain production nếu có.
+3. Firestore không cần tạo database để ứng dụng chỉ dùng Google Authentication. Nếu đã tạo, deploy file firestore.rules để chặn toàn bộ đọc/ghi.
+4. Vercel → Project Settings → Environment Variables: thêm các biến VITE_FIREBASE_* theo .env.example nếu muốn quản lý cấu hình theo môi trường.
+5. Redeploy Vercel sau khi thay đổi biến môi trường.
 
-Firebase Web config/API key được nhúng trong client là cấu hình công khai; không dùng API key để bảo vệ dữ liệu. Firestore Rules khóa dữ liệu theo UID xác thực. Không cấp quyền đọc/ghi công khai.
+Firebase Web config/API key là cấu hình công khai của ứng dụng client; không dùng API key để bảo vệ dữ liệu. Không đưa service-account private key vào Vite/client environment. Firestore deny-all không thay thế bảo mật tài khoản Google; xác thực được thực hiện bởi Firebase Authentication.
 
-## Tài khoản và lưu trữ
+## Sao lưu ngoại tuyến
 
-- Google Sign-In dùng Firebase Authentication.
-- Dữ liệu cục bộ được phân vùng theo UID tài khoản.
-- Cloud backup nằm tại `users/{uid}/privateData/savings`.
-- Người dùng tự bấm Lưu cloud/Tải cloud.
-- Xuất/nhập bản sao JSON để chuyển thiết bị hoặc lưu ngoại tuyến.
-- Nhập backup sẽ thay thế dữ liệu hiện tại trong vùng tài khoản đang đăng nhập; ứng dụng yêu cầu xác nhận.
-
-## Bảo mật
-
-Không có hệ thống nào có thể cam kết “an toàn tuyệt đối”. Bảo vệ dựa trên tài khoản Google, Authorized domains, Firestore Security Rules, bảo mật thiết bị và giữ kín tệp backup. Firebase config là public; không đưa service-account private key vào Vite/client environment.
+- Xuất JSON để tạo bản sao dữ liệu trên thiết bị.
+- Nhập JSON sau khi ứng dụng kiểm tra định dạng và người dùng xác nhận.
+- Nhập bản sao sẽ thay thế dữ liệu trong vùng tài khoản đang hoạt động.
+- Không có cloud backup hoặc tự động đồng bộ trong thiết kế hiện tại.
 
 ## Phát triển
 
