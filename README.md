@@ -53,3 +53,10 @@ npm run build
 - Ngày đáo hạn và tổng tiền dự tính được tính theo mô hình lãi kép hàng tháng hiện có của ứng dụng; số ngân hàng thực nhận có thể khác theo hợp đồng.
 - Báo cáo hỗ trợ tìm kiếm, lọc ngày, nhóm theo tháng/quý/năm và xuất CSV.
 - Nhắc đáo hạn qua thông báo trình duyệt chỉ hoạt động khi trình duyệt/app được mở hoặc chạy nền theo quyền và khả năng của thiết bị; không bảo đảm báo thức khi app đã bị đóng hoàn toàn.
+
+## Lịch gửi định kỳ và tất toán
+
+- Tạo lịch gửi mỗi ngày, tuần, tháng, quý hoặc năm; có ngày bắt đầu/kết thúc, ngân hàng, lãi suất và kỳ hạn.
+- Lịch không tự chuyển tiền. Người dùng xác nhận “Ghi đã gửi” để tạo giao dịch thật trong sổ; mỗi kỳ đã xác nhận được ghi nhận để tránh tạo trùng.
+- Khi đến ngày đáo hạn, người dùng nhập số tiền ngân hàng thực trả rồi chọn tất toán, tái tục gốc hoặc tái tục gốc + lãi.
+- Khi tái tục, khoản cũ được lưu trong lịch sử tất toán và một khoản gửi mới được tạo. Lãi dự tính của app không thay thế số tiền thực trả trên chứng từ ngân hàng.
