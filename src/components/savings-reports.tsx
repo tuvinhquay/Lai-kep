@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Download, Search } from "lucide-react";
 import type { Deposit } from "@/lib/interest";
+import type { SettlementRecord } from "@/lib/deposit-contract";
 import { formatVnd } from "@/lib/money";
 
 type Period = "month" | "quarter" | "year";
@@ -15,7 +16,7 @@ function bucketFor(date: string, period: Period): { key: string; label: string }
   return { key: year + "-" + String(month).padStart(2, "0"), label: String(month).padStart(2, "0") + "/" + year };
 }
 
-export function SavingsReports({ deposits }: { deposits: Deposit[] }) {
+export function SavingsReports({ deposits, settlements = [] }: { deposits: Deposit[]; settlements?: SettlementRecord[] }) {
   const [search, setSearch] = useState("");
   const [period, setPeriod] = useState<Period>("month");
   const [from, setFrom] = useState("");
@@ -109,6 +110,19 @@ export function SavingsReports({ deposits }: { deposits: Deposit[] }) {
           ))}
         </div>
       ) : <p className="mt-4 text-sm text-muted">Không tìm thấy giao dịch phù hợp.</p>}
+      {settlements.length ? (
+        <div className="mt-5 border-t border-border pt-4">
+          <h3 className="text-sm font-semibold">Tất toán &amp; tái tục gần đây</h3>
+          <ul className="mt-2 flex flex-col gap-2">
+            {settlements.slice(0, 5).map((record) => (
+              <li key={record.id} className="flex flex-wrap justify-between gap-2 rounded-lg bg-white/55 p-2 text-sm">
+                <span>{record.settledAt} · {record.bankName} · {record.action === "settled" ? "Tất toán" : record.action === "renewed-principal" ? "Tái tục gốc" : "Tái tục gốc + lãi"}</span>
+                <strong className="tabular-nums">{formatVnd(record.actualPayout)}</strong>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </section>
   );
 }
