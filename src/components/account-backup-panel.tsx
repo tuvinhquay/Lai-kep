@@ -4,6 +4,7 @@ import { Download, LogIn, LogOut, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { firebaseAuth } from "@/lib/firebase";
 import { useSavings, setSavingsAccountScope } from "@/lib/savings-store";
+import { decryptBackup, encryptBackup } from "@/lib/backup-crypto";
 
 type BackupPayload = {
   schemaVersion: 1 | 2 | 3;
@@ -114,12 +115,41 @@ export function AccountBackupPanel() {
     }
   }
 
+  async function exportEncryptedBackup() {
+    const password = window.prompt("Tạo mật khẩu backup (ít nhất 10 ký tự). Hãy ghi nhớ mật khẩu này; không thể khôi phục nếu quên.");
+    if (!password) return;
+    const confirmPassword = window.prompt("Nhập lại mật khẩu backup.");
+    if (password !== confirmPassword) {
+      setMessage("Hai mật khẩu không trùng nhau.");
+      return;
+    }
+    try {
+      const encrypted = await encryptBackup(makeBackup(), password);
+      const blob = new Blob([JSON.stringify(encrypted, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "lai-kep-backup-encrypted-" + new Date().toISOString().slice(0, 10) + ".json";
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setMessage("Đã xuất backup AES-GCM có mật khẩu.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Không mã hóa được backup.");
+    }
+  }
+
   async function chooseImport(file?: File) {
     if (!file) return;
     try {
       const parsed: unknown = JSON.parse(await file.text());
-      if (!validateBackup(parsed)) throw new Error("Tệp không đúng định dạng Lãi kép.");
-      setConfirmImport(parsed);
+      let payload = parsed;
+      if (parsed && typeof parsed === "object" && (parsed as { app?: string }).app === "lai-kep-encrypted-backup") {
+        const password = window.prompt("Nhập mật khẩu của backup mã hóa.");
+        if (!password) return;
+        payload = await decryptBackup(parsed, password);
+      }
+      if (!validateBackup(payload)) throw new Error("Tệp không đúng định dạng Lãi kép.");
+      setConfirmImport(payload);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Tệp sao lưu không hợp lệ.");
     }
@@ -162,6 +192,9 @@ export function AccountBackupPanel() {
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" variant="secondary" onClick={exportBackup}>
           <Download className="size-4" /> Xuất JSON
+        </Button>
+        <Button size="sm" variant="secondary" onClick={() => void exportEncryptedBackup()}>
+          <Download className="size-4" /> Backup có mật khẩu
         </Button>
         <label className="inline-flex cursor-pointer">
           <span className="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm">
