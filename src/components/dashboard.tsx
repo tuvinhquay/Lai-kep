@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Bell, Landmark, Plus } from "lucide-react";
 import { BankRail } from "@/components/bank-rail";
+import { AccountBackupPanel } from "@/components/account-backup-panel";
 import { DepositDialog } from "@/components/deposit-dialog";
 import { GrowthChart } from "@/components/growth-chart";
 import { Button } from "@/components/ui/button";
@@ -171,6 +172,8 @@ export function Dashboard() {
               </p>
             </article>
           </section>
+
+          <AccountBackupPanel />
 
           <SettingsBar ready={ready} />
 
