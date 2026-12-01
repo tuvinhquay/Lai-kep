@@ -8,6 +8,7 @@ import { GrowthChart } from "@/components/growth-chart";
 import { SavingsReports } from "@/components/savings-reports";
 import { MaturityAlerts } from "@/components/maturity-alerts";
 import { SchedulePanel } from "@/components/schedule-panel";
+import { nextScheduleOccurrence } from "@/lib/contribution-schedules";
 import { maturityDateFor, maturityProjection, depositStatus } from "@/lib/deposit-contract";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -41,6 +42,7 @@ function useReady() {
 export function Dashboard() {
   const ready = useReady();
   const deposits = useSavings((state) => state.deposits);
+  const schedules = useSavings((state) => state.schedules);
   const settings = useSavings((state) => state.settings);
   const lastNotifiedOn = useSavings((state) => state.lastNotifiedOn);
   const markNotified = useSavings((state) => state.markNotified);
@@ -64,17 +66,19 @@ export function Dashboard() {
     if (lastNotifiedOn === key) return;
     const reminder = reminderFor(deposits, settings, today);
     const maturedToday = deposits.filter((deposit) => maturityDateFor(deposit) === key);
-    if (!reminder.shouldPing && maturedToday.length === 0) return;
+    const dueSchedules = schedules.filter((schedule) => schedule.active && (nextScheduleOccurrence(schedule, today) ?? "") <= key);
+    if (!reminder.shouldPing && maturedToday.length === 0 && dueSchedules.length === 0) return;
     try {
-      const body = maturedToday.length > 0
-        ? maturedToday.length + " khoản tiết kiệm đến hạn hôm nay. Mở app để kiểm tra và xử lý."
-        : reminder.title + ". " + reminder.body;
+      const parts = [];
+      if (maturedToday.length) parts.push(maturedToday.length + " khoản tiết kiệm đến hạn");
+      if (dueSchedules.length) parts.push(dueSchedules.length + " lịch gửi đang đến kỳ/chưa ghi");
+      const body = parts.length ? parts.join("; ") + ". Mở app để kiểm tra." : reminder.title + ". " + reminder.body;
       new Notification("Lãi kép", { body });
       markNotified(key);
     } catch {
       /* Trình duyệt chặn thông báo — nhắc trong trang vẫn còn. */
     }
-  }, [ready, today, deposits, settings, lastNotifiedOn, markNotified]);
+  }, [ready, today, deposits, schedules, settings, lastNotifiedOn, markNotified]);
 
   const summary = ready && today ? summarize(deposits, today) : null;
   const reminder = ready && today ? reminderFor(deposits, settings, today) : null;
@@ -96,10 +100,12 @@ export function Dashboard() {
     const due = reminderFor(state.deposits, state.settings, today);
     const key = formatDay(today);
     const maturedToday = state.deposits.filter((deposit) => maturityDateFor(deposit) === key);
-    if ((due.shouldPing || maturedToday.length > 0) && state.lastNotifiedOn !== key) {
-      const body = maturedToday.length > 0
-        ? maturedToday.length + " khoản tiết kiệm đến hạn hôm nay. Mở app để kiểm tra và xử lý."
-        : due.title + ". " + due.body;
+    const dueSchedules = state.schedules.filter((schedule) => schedule.active && (nextScheduleOccurrence(schedule, today) ?? "") <= key);
+    if ((due.shouldPing || maturedToday.length > 0 || dueSchedules.length > 0) && state.lastNotifiedOn !== key) {
+      const parts = [];
+      if (maturedToday.length) parts.push(maturedToday.length + " khoản tiết kiệm đến hạn");
+      if (dueSchedules.length) parts.push(dueSchedules.length + " lịch gửi đang đến kỳ/chưa ghi");
+      const body = parts.length ? parts.join("; ") + ". Mở app để kiểm tra." : due.title + ". " + due.body;
       new Notification("Lãi kép", { body });
       state.markNotified(key);
     }
