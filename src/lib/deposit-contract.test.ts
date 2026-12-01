@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { maturityDateFor, depositStatus, maturityProjection } from "./deposit-contract.ts";
+import type { Deposit } from "./interest.ts";
+
+const sample: Deposit = {
+  id: "term-1",
+  amount: 10_000_000,
+  date: "2026-01-31",
+  bankId: "bank",
+  bankName: "Bank",
+  annualRate: 6,
+  note: "",
+  termMonths: 1,
+  renewalMode: "principal-and-interest",
+};
+
+test("maturity date clamps month-end deposits to the end of February", () => {
+  assert.equal(maturityDateFor(sample), "2026-02-28");
+});
+
+test("status changes from scheduled to active and matured", () => {
+  assert.equal(depositStatus({ date: "2026-12-20", termMonths: 3 }, new Date(2026, 11, 2)), "scheduled");
+  assert.equal(depositStatus({ date: "2026-11-01", termMonths: 3 }, new Date(2026, 11, 2)), "active");
+  assert.equal(depositStatus({ date: "2026-01-01", termMonths: 6 }, new Date(2026, 11, 2)), "matured");
+  assert.equal(depositStatus({ date: "2026-01-01", termMonths: null }, new Date(2026, 11, 2)), "no-term");
+});
+
+test("maturity projection returns principal and estimated interest", () => {
+  const projection = maturityProjection(sample);
+  assert.equal(projection?.maturityDate, "2026-02-28");
+  assert.equal(projection?.principal, 10_000_000);
+  assert.ok((projection?.estimatedInterest ?? 0) > 0);
+  assert.ok((projection?.estimatedTotal ?? 0) > 10_000_000);
+});
