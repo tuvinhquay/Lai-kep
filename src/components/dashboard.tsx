@@ -43,6 +43,7 @@ export function Dashboard() {
   const ready = useReady();
   const deposits = useSavings((state) => state.deposits);
   const schedules = useSavings((state) => state.schedules);
+  const settlements = useSavings((state) => state.settlements);
   const settings = useSavings((state) => state.settings);
   const lastNotifiedOn = useSavings((state) => state.lastNotifiedOn);
   const markNotified = useSavings((state) => state.markNotified);
@@ -196,7 +197,7 @@ export function Dashboard() {
 
           <AccountBackupPanel />
 
-          <SavingsReports deposits={deposits} />
+          <SavingsReports deposits={deposits} settlements={settlements} />
           <MaturityAlerts deposits={deposits} today={today ?? new Date()} />
           <SchedulePanel today={today ?? new Date()} />
 
