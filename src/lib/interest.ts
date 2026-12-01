@@ -12,6 +12,10 @@ export type Deposit = {
   /** %/năm ghi trên sổ, không đổi khi bảng ngân hàng được sửa sau này. */
   annualRate: number;
   note: string;
+  /** Kỳ hạn tháng; null/undefined là khoản không kỳ hạn. */
+  termMonths?: number | null;
+  /** Cách xử lý khi đáo hạn; hiện chỉ lưu hướng dẫn người dùng. */
+  renewalMode?: "none" | "principal" | "principal-and-interest";
 };
 
 export type Settings = {
