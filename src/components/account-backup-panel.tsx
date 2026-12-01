@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { onAuthStateChanged, signInWithPopup, signOut, GoogleAuthProvider, type User } from "firebase/auth";
-import { collection, doc, getDoc, getDocs, serverTimestamp, setDoc, writeBatch } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, serverTimestamp, writeBatch, type WriteBatch } from "firebase/firestore";
 import { Download, CloudDownload, CloudUpload, LogIn, LogOut, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { firebaseAuth, firestore } from "@/lib/firebase";
@@ -110,10 +110,13 @@ export function AccountBackupPanel() {
       const root = doc(firestore, "users", user.uid, "privateData", "savings");
       const depositsRef = collection(firestore, "users", user.uid, "savingsDeposits");
       const previous = await getDocs(depositsRef);
-      const operations: (() => void)[] = [];
-      previous.docs.forEach((item) => operations.push(() => batch.delete(item.ref)));
+      const nextIds = new Set(backup.deposits.map((deposit) => deposit.id));
+      const operations: ((batch: WriteBatch) => void)[] = [];
+      previous.docs.forEach((item) => {
+        if (!nextIds.has(item.id)) operations.push((batch) => batch.delete(item.ref));
+      });
       const backup = makeBackup();
-      operations.push(() => batch.set(root, {
+      operations.push((batch) => batch.set(root, {
         app: backup.app,
         schemaVersion: backup.schemaVersion,
         exportedAt: backup.exportedAt,
@@ -122,11 +125,11 @@ export function AccountBackupPanel() {
         updatedAt: serverTimestamp(),
       }));
       backup.deposits.forEach((deposit) => {
-        operations.push(() => batch.set(doc(depositsRef, deposit.id), deposit));
+        operations.push((batch) => batch.set(doc(depositsRef, deposit.id), deposit));
       });
       for (let offset = 0; offset < operations.length; offset += 450) {
         const batch = writeBatch(firestore);
-        operations.slice(offset, offset + 450).forEach((operation) => operation());
+        operations.slice(offset, offset + 450).forEach((operation) => operation(batch));
         await batch.commit();
       }
       setMessage(`Đã lưu cloud riêng tài khoản này: ${backup.deposits.length} khoản gửi.`);
