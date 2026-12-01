@@ -3,12 +3,14 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { cloneTopBanks, type BankQuote } from "@/lib/banks";
 import { defaultSettings, type Deposit, type Settings } from "@/lib/interest";
 import type { ContributionSchedule } from "@/lib/contribution-schedules";
+import type { SettlementRecord } from "@/lib/deposit-contract";
 
 type Updater = Omit<Deposit, "id">;
 
 type SavingsState = {
   deposits: Deposit[];
   schedules: ContributionSchedule[];
+  settlements: SettlementRecord[];
   settings: Settings;
   banks: BankQuote[];
   lastNotifiedOn: string | null;
@@ -17,6 +19,7 @@ type SavingsState = {
   updateSchedule: (id: string, patch: Partial<ContributionSchedule>) => void;
   removeSchedule: (id: string) => void;
   completeScheduleOccurrence: (id: string, date: string) => void;
+  addSettlement: (record: Omit<SettlementRecord, "id">) => void;
   updateDeposit: (id: string, deposit: Updater) => void;
   removeDeposit: (id: string) => void;
   patchSettings: (patch: Partial<Settings>) => void;
@@ -68,6 +71,7 @@ export const useSavings = create<SavingsState>()(
     (set) => ({
       deposits: [],
       schedules: [],
+      settlements: [],
       settings: defaultSettings,
       banks: cloneTopBanks(),
       lastNotifiedOn: null,
@@ -86,6 +90,9 @@ export const useSavings = create<SavingsState>()(
         schedules: state.schedules.map((item) => item.id === id
           ? { ...item, completedDates: [...new Set([...(item.completedDates ?? []), date])] }
           : item),
+      })),
+      addSettlement: (record) => set((state) => ({
+        settlements: [{ ...record, id: crypto.randomUUID() }, ...state.settlements],
       })),
       updateDeposit: (id, deposit) =>
         set((state) => ({
@@ -124,6 +131,7 @@ export async function setSavingsAccountScope(uid: string | null): Promise<void> 
   useSavings.setState({
     deposits: [],
     schedules: [],
+    settlements: [],
     settings: defaultSettings,
     banks: cloneTopBanks(),
     lastNotifiedOn: null,
