@@ -17,8 +17,15 @@ type BackupPayload = {
 
 function makeBackup(): BackupPayload {
   const state = useSavings.getState();
-  return { schemaVersion: 1, app: "lai-kep", exportedAt: new Date().toISOString(),
-    deposits: state.deposits, settings: state.settings, banks: state.banks };
+  return {
+    schemaVersion: 2,
+    app: "lai-kep",
+    exportedAt: new Date().toISOString(),
+    deposits: state.deposits,
+    schedules: state.schedules,
+    settings: state.settings,
+    banks: state.banks,
+  };
 }
 
 function validateBackup(value: unknown): value is BackupPayload {
@@ -26,16 +33,36 @@ function validateBackup(value: unknown): value is BackupPayload {
   const item = value as Partial<BackupPayload>;
   const settings = item.settings as BackupPayload["settings"] | undefined;
   const depositsValid = Array.isArray(item.deposits) && item.deposits.every((deposit) =>
-    !!deposit && typeof deposit.id === "string" &&
+    !!deposit &&
+    typeof deposit.id === "string" &&
     typeof deposit.amount === "number" && Number.isFinite(deposit.amount) && deposit.amount > 0 &&
-    typeof deposit.date === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(deposit.date) &&
-    typeof deposit.bankId === "string" && typeof deposit.bankName === "string" &&
+    typeof deposit.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(deposit.date) &&
+    typeof deposit.bankId === "string" &&
+    typeof deposit.bankName === "string" &&
     typeof deposit.annualRate === "number" && Number.isFinite(deposit.annualRate) &&
     typeof deposit.note === "string"
   );
-  return item.app === "lai-kep" && item.schemaVersion === 1 && depositsValid &&
-    !!settings && Number.isFinite(settings.defaultRate) &&
-    Number.isFinite(settings.reminderDay) && Number.isFinite(settings.monthlyTarget) &&
+  const schedulesValid = item.schedules === undefined || (Array.isArray(item.schedules) && item.schedules.every((schedule) =>
+    !!schedule &&
+    typeof schedule.id === "string" &&
+    typeof schedule.name === "string" &&
+    typeof schedule.amount === "number" && Number.isFinite(schedule.amount) && schedule.amount > 0 &&
+    typeof schedule.frequency === "string" &&
+    typeof schedule.startDate === "string" &&
+    typeof schedule.bankId === "string" &&
+    typeof schedule.bankName === "string" &&
+    typeof schedule.annualRate === "number" && Number.isFinite(schedule.annualRate) &&
+    typeof schedule.active === "boolean" &&
+    Array.isArray(schedule.completedDates)
+  ));
+  return item.app === "lai-kep" &&
+    (item.schemaVersion === 1 || item.schemaVersion === 2) &&
+    depositsValid &&
+    schedulesValid &&
+    !!settings &&
+    Number.isFinite(settings.defaultRate) &&
+    Number.isFinite(settings.reminderDay) &&
+    Number.isFinite(settings.monthlyTarget) &&
     Array.isArray(item.banks);
 }
 
@@ -90,8 +117,13 @@ export function AccountBackupPanel() {
 
   function applyImport() {
     if (!confirmImport) return;
-    useSavings.setState({ deposits: confirmImport.deposits, settings: confirmImport.settings,
-      banks: confirmImport.banks, lastNotifiedOn: null });
+    useSavings.setState({
+      deposits: confirmImport.deposits,
+      schedules: confirmImport.schedules ?? [],
+      settings: confirmImport.settings,
+      banks: confirmImport.banks,
+      lastNotifiedOn: null,
+    });
     setConfirmImport(null);
     setMessage("Đã nhập dữ liệu vào bộ nhớ trên thiết bị và tài khoản hiện tại.");
   }
@@ -101,25 +133,35 @@ export function AccountBackupPanel() {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h2 className="text-base font-semibold">Tài khoản Google &amp; dữ liệu riêng tư</h2>
-          <p className="mt-1 text-sm text-muted">Google chỉ dùng để xác thực và tách vùng dữ liệu trên thiết bị. Firebase không lưu nội dung sổ tiết kiệm.</p>
+          <p className="mt-1 text-sm text-muted">
+            Google chỉ dùng để xác thực và tách vùng dữ liệu trên thiết bị. Firebase không lưu nội dung sổ tiết kiệm.
+          </p>
         </div>
         {user ? (
-          <Button variant="secondary" size="sm" onClick={() => void signOut(firebaseAuth)}><LogOut className="size-4" /> Đăng xuất</Button>
+          <Button variant="secondary" size="sm" onClick={() => void signOut(firebaseAuth)}>
+            <LogOut className="size-4" /> Đăng xuất
+          </Button>
         ) : (
-          <Button size="sm" onClick={() => void googleSignIn()}><LogIn className="size-4" /> Đăng nhập Google</Button>
+          <Button size="sm" onClick={() => void googleSignIn()}>
+            <LogIn className="size-4" /> Đăng nhập Google
+          </Button>
         )}
       </div>
       {user ? <p className="mt-2 break-all text-sm">Đã xác thực: <strong>{user.email ?? user.uid}</strong></p> : null}
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button size="sm" variant="secondary" onClick={exportBackup}><Download className="size-4" /> Xuất JSON</Button>
+        <Button size="sm" variant="secondary" onClick={exportBackup}>
+          <Download className="size-4" /> Xuất JSON
+        </Button>
         <label className="inline-flex cursor-pointer">
-          <span className="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm"><Upload className="size-4" /> Nhập JSON</span>
+          <span className="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm">
+            <Upload className="size-4" /> Nhập JSON
+          </span>
           <input className="sr-only" type="file" accept="application/json,.json" onChange={(event) => void chooseImport(event.target.files?.[0])} />
         </label>
       </div>
       {confirmImport ? (
         <div className="mt-3 rounded-xl border border-border p-3">
-          <p className="text-sm">Tệp có {confirmImport.deposits.length} khoản gửi. Nhập sẽ thay dữ liệu hiện tại trong vùng tài khoản đang đăng nhập.</p>
+          <p className="text-sm">Tệp có {confirmImport.deposits.length} khoản gửi và {confirmImport.schedules?.length ?? 0} lịch gửi. Nhập sẽ thay dữ liệu hiện tại trong vùng tài khoản đang đăng nhập.</p>
           <div className="mt-2 flex gap-2">
             <Button size="sm" onClick={applyImport}>Xác nhận nhập</Button>
             <Button size="sm" variant="ghost" onClick={() => setConfirmImport(null)}>Hủy</Button>
@@ -127,7 +169,9 @@ export function AccountBackupPanel() {
         </div>
       ) : null}
       {message ? <p role="status" className="mt-3 break-words text-sm text-muted">{message}</p> : null}
-      <p className="mt-3 text-xs text-muted">Dữ liệu chỉ nằm trên trình duyệt/thiết bị. Để chuyển máy, hãy xuất JSON rồi tự lưu và nhập trên thiết bị mới. Đăng nhập Google không tự đồng bộ dữ liệu.</p>
+      <p className="mt-3 text-xs text-muted">
+        Dữ liệu chỉ nằm trên trình duyệt/thiết bị. Để chuyển máy, hãy xuất JSON rồi tự lưu và nhập trên thiết bị mới. Đăng nhập Google không tự đồng bộ dữ liệu.
+      </p>
     </section>
   );
 }
