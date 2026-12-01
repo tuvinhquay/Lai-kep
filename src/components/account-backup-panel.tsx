@@ -35,7 +35,7 @@ function validateBackup(value: unknown): value is BackupPayload {
     !!deposit &&
     typeof deposit.id === "string" &&
     typeof deposit.amount === "number" && Number.isFinite(deposit.amount) && deposit.amount > 0 &&
-    typeof deposit.date === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(deposit.date) &&
+    typeof deposit.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(deposit.date) &&
     typeof deposit.bankId === "string" &&
     typeof deposit.bankName === "string" &&
     typeof deposit.annualRate === "number" && Number.isFinite(deposit.annualRate) &&
