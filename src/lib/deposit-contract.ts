@@ -1,6 +1,6 @@
 import { addMonths } from "date-fns";
-import { accrue, type Deposit } from "@/lib/interest";
-import { formatDay, parseDay, startOfDay } from "@/lib/money";
+import { accrue, type Deposit } from "./interest.ts";
+import { formatDay, parseDay, startOfDay } from "./money.ts";
 
 export const TERM_OPTIONS = [
   { value: 1, label: "1 tháng" },
