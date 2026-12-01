@@ -34,7 +34,9 @@
 ## Phase 4 — Advanced reporting and privacy
 - [ ] Day-level/quarter-level historical interest snapshots
 - [ ] Encrypted local data vault and unlock/backup key recovery design
-- [ ] Offline restore and data-integrity checks
+- [x] Offline JSON restore with schema validation and confirmation
+- [x] Password-protected AES-GCM backup export/import
+- [ ] Encrypt the live local data store at rest and design safe key recovery
 
 ## Phase 5 — Final responsive/PWA release
 - [ ] Installable icons (192/512 PNG), manifest review
