@@ -7,6 +7,7 @@ import { DepositDialog } from "@/components/deposit-dialog";
 import { GrowthChart } from "@/components/growth-chart";
 import { SavingsReports } from "@/components/savings-reports";
 import { MaturityAlerts } from "@/components/maturity-alerts";
+import { SchedulePanel } from "@/components/schedule-panel";
 import { maturityDateFor, maturityProjection, depositStatus } from "@/lib/deposit-contract";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -191,6 +192,7 @@ export function Dashboard() {
 
           <SavingsReports deposits={deposits} />
           <MaturityAlerts deposits={deposits} today={today ?? new Date()} />
+          <SchedulePanel today={today ?? new Date()} />
 
           <SettingsBar ready={ready} />
 
