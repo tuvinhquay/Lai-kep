@@ -19,10 +19,42 @@ type SavingsState = {
   markNotified: (day: string) => void;
 };
 
+const STORAGE_NAME = "lai-kep-so-tiet-kiem";
+const ACTIVE_UID_KEY = "lai-kep-active-uid";
+let activeScope = "guest";
+
 const memoryStorage = {
   getItem: () => null,
   setItem: () => {},
   removeItem: () => {},
+};
+
+/**
+ * Persist each account to a separate browser key. Guest data is kept separately
+ * and never copied into a Google account automatically.
+ */
+const scopedStorage = {
+  getItem: (name: string) => {
+    if (typeof window === "undefined") return null;
+    const scopedKey = `${name}:${activeScope}`;
+    const value = window.localStorage.getItem(scopedKey);
+    // One-time legacy migration is allowed only for the anonymous guest scope.
+    if (value === null && activeScope === "guest") {
+      const legacy = window.localStorage.getItem(name);
+      if (legacy !== null) {
+        window.localStorage.setItem(scopedKey, legacy);
+        window.localStorage.removeItem(name);
+        return legacy;
+      }
+    }
+    return value;
+  },
+  setItem: (name: string, value: string) => {
+    if (typeof window !== "undefined") window.localStorage.setItem(`${name}:${activeScope}`, value);
+  },
+  removeItem: (name: string) => {
+    if (typeof window !== "undefined") window.localStorage.removeItem(`${name}:${activeScope}`);
+  },
 };
 
 export const useSavings = create<SavingsState>()(
@@ -52,12 +84,30 @@ export const useSavings = create<SavingsState>()(
       markNotified: (day) => set({ lastNotifiedOn: day }),
     }),
     {
-      name: "lai-kep-so-tiet-kiem",
-      version: 1,
+      name: STORAGE_NAME,
+      version: 2,
       skipHydration: true,
       storage: createJSONStorage(() =>
-        typeof window === "undefined" ? memoryStorage : window.localStorage,
+        typeof window === "undefined" ? memoryStorage : scopedStorage,
       ),
     },
   ),
 );
+
+/** Switch local persistence namespace after Firebase Auth identifies a user. */
+export async function setSavingsAccountScope(uid: string | null): Promise<void> {
+  const nextScope = uid || "guest";
+  if (nextScope === activeScope) return;
+  activeScope = nextScope;
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(ACTIVE_UID_KEY, nextScope === "guest" ? "" : nextScope);
+  }
+  useSavings.setState({
+    deposits: [],
+    settings: defaultSettings,
+    banks: cloneTopBanks(),
+    lastNotifiedOn: null,
+  });
+  useSavings.persist.setOptions({ name: STORAGE_NAME });
+  await useSavings.persist.rehydrate();
+}
