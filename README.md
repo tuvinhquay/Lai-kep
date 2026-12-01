@@ -60,3 +60,7 @@ npm run build
 - Lịch không tự chuyển tiền. Người dùng xác nhận “Ghi đã gửi” để tạo giao dịch thật trong sổ; mỗi kỳ đã xác nhận được ghi nhận để tránh tạo trùng.
 - Khi đến ngày đáo hạn, người dùng nhập số tiền ngân hàng thực trả rồi chọn tất toán, tái tục gốc hoặc tái tục gốc + lãi.
 - Khi tái tục, khoản cũ được lưu trong lịch sử tất toán và một khoản gửi mới được tạo. Lãi dự tính của app không thay thế số tiền thực trả trên chứng từ ngân hàng.
+
+## Backup ngoại tuyến có mật khẩu
+
+Ngoài JSON thông thường, app có tùy chọn backup mã hóa AES-GCM 256-bit, khóa được dẫn xuất bằng PBKDF2-SHA256. Mật khẩu backup không được gửi lên Firebase. Hãy dùng mật khẩu mạnh và cất riêng; quên mật khẩu thì không thể giải mã tệp. JSON thường vẫn chứa dữ liệu tài chính ở dạng đọc được, nên hãy ưu tiên backup mã hóa khi chuyển hoặc lưu trữ.
