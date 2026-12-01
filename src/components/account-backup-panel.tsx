@@ -30,10 +30,24 @@ function makeBackup(): BackupPayload {
 function validateBackup(value: unknown): value is BackupPayload {
   if (!value || typeof value !== "object") return false;
   const item = value as Partial<BackupPayload>;
+  const settings = item.settings as BackupPayload["settings"] | undefined;
+  const depositsValid = Array.isArray(item.deposits) && item.deposits.every((deposit) =>
+    !!deposit &&
+    typeof deposit.id === "string" &&
+    typeof deposit.amount === "number" && Number.isFinite(deposit.amount) && deposit.amount > 0 &&
+    typeof deposit.date === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(deposit.date) &&
+    typeof deposit.bankId === "string" &&
+    typeof deposit.bankName === "string" &&
+    typeof deposit.annualRate === "number" && Number.isFinite(deposit.annualRate) &&
+    typeof deposit.note === "string"
+  );
   return item.app === "lai-kep" &&
     item.schemaVersion === 1 &&
-    Array.isArray(item.deposits) &&
-    !!item.settings && typeof item.settings === "object" &&
+    depositsValid &&
+    !!settings &&
+    Number.isFinite(settings.defaultRate) &&
+    Number.isFinite(settings.reminderDay) &&
+    Number.isFinite(settings.monthlyTarget) &&
     Array.isArray(item.banks);
 }
 
