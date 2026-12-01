@@ -44,3 +44,18 @@ export function maturityProjection(deposit: Deposit) {
     stubDays: result.stubDays,
   };
 }
+
+export type SettlementAction = "settled" | "renewed-principal" | "renewed-principal-and-interest";
+
+export type SettlementRecord = {
+  id: string;
+  sourceDepositId: string;
+  bankName: string;
+  originalDate: string;
+  maturityDate: string;
+  settledAt: string;
+  principal: number;
+  estimatedInterest: number;
+  actualPayout: number;
+  action: SettlementAction;
+};
