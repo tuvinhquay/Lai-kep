@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { maturityDateFor, depositStatus, maturityProjection } from "./deposit-contract.ts";
-import type { Deposit } from "./interest.ts";
+import { valueDeposit, type Deposit } from "./interest.ts";
 
 const sample: Deposit = {
   id: "term-1",
@@ -32,4 +32,12 @@ test("maturity projection returns principal and estimated interest", () => {
   assert.equal(projection?.principal, 10_000_000);
   assert.ok((projection?.estimatedInterest ?? 0) > 0);
   assert.ok((projection?.estimatedTotal ?? 0) > 10_000_000);
+});
+
+test("term deposit stops earning estimated interest after maturity", () => {
+  const deposit: Deposit = { ...sample, date: "2026-01-31", termMonths: 1 };
+  const onMaturity = valueDeposit(deposit, new Date(2026, 1, 28));
+  const afterMaturity = valueDeposit(deposit, new Date(2026, 5, 1));
+  assert.equal(afterMaturity.balance, onMaturity.balance);
+  assert.equal(afterMaturity.interest, onMaturity.interest);
 });
