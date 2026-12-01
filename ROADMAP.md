@@ -17,7 +17,8 @@
 - [x] Search history, date filters, month/quarter/year aggregation
 - [x] CSV transaction export
 - [x] Maturity helper unit tests added to test command
-- [ ] Verify build/typecheck/lint in CI and test deployed UI
+- [x] Verify typecheck, tests, lint and build in GitHub Actions
+- [ ] Test latest deployed UI (Vercel currently rate-limited)
 - [ ] Add the actual licensed public/media/video.mp4 file
 
 ## Phase 2 — Recurring contributions
