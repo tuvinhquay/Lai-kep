@@ -21,6 +21,12 @@ import { renderInstallPage } from "./grok-pwa-plugin.mjs";
 
 const TEMPLATE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
+test("PWA manifest includes the custom app icon", () => {
+  const manifest = JSON.parse(renderWebManifest("lai-kep.vercel.app"));
+  assert.ok(manifest.icons.some((icon) => icon.src === "/icons/app-icon.svg"));
+  assert.ok(manifest.icons.some((icon) => icon.src === "/__grok/icon-180.png"));
+});
+
 test("injects before </head>", () => {
   const out = injectGrokPwaHead("<html><head><title>x</title></head><body></body></html>");
   assert.match(out, /rel="manifest"/);
