@@ -5,6 +5,8 @@ import { AppBackground } from "@/components/app-background";
 import { AccountBackupPanel } from "@/components/account-backup-panel";
 import { DepositDialog } from "@/components/deposit-dialog";
 import { GrowthChart } from "@/components/growth-chart";
+import { SavingsReports } from "@/components/savings-reports";
+import { maturityDateFor, maturityProjection, depositStatus } from "@/lib/deposit-contract";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import {
@@ -178,6 +180,8 @@ export function Dashboard() {
 
           <AccountBackupPanel />
 
+          <SavingsReports deposits={deposits} today={today ?? new Date()} />
+
           <SettingsBar ready={ready} />
 
           {today && ready ? (
@@ -215,8 +219,17 @@ export function Dashboard() {
                           <p className="font-medium">{formatVietnameseDate(parseDay(line.date))}</p>
                           <p className="mt-1 text-sm text-muted">
                             {line.bankName} · {formatPercent(line.annualRate)}
-                            {line.note ? ` · ${line.note}` : ""}
+                            {line.note ? " · " + line.note : ""}
                           </p>
+                          {maturityDateFor(line) ? (
+                            <p className="mt-1 text-xs font-medium text-emerald-800">
+                              {depositStatus(line, today ?? new Date()) === "matured" ? "Đã đáo hạn" : "Đáo hạn dự kiến"}: {formatVietnameseDate(parseDay(maturityDateFor(line)!))}
+                              {line.renewalMode === "principal" ? " · Tái tục gốc" : line.renewalMode === "principal-and-interest" ? " · Tái tục gốc + lãi" : ""}
+                            </p>
+                          ) : null}
+                          {maturityProjection(line) ? (
+                            <p className="text-xs text-muted">Dự kiến khi đáo hạn: {formatVnd(maturityProjection(line)!.estimatedTotal)} (ước tính theo cách tính của app)</p>
+                          ) : null}
                           <p className="mt-2 text-lg font-semibold tabular-nums">
                             {formatVnd(line.amount)}
                           </p>
