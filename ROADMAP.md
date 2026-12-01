@@ -1,35 +1,43 @@
 # Roadmap — Lãi kép
 
 ## Phase 0 — Google identity & local-only privacy
-- [x] Firebase client config
-- [x] Google sign-in/out
+- [x] Firebase Google sign-in/out
 - [x] UID-scoped local storage
-- [x] Firestore deny-all rules (no financial data stored in Firebase)
-- [x] JSON export/import with validation and confirmation
-- [ ] Verify Firebase Console Google provider and Vercel authorized domain
-- [ ] Run typecheck/test/build and browser checks
+- [x] Firestore deny-all rules
+- [x] Local JSON export/import with confirmation
+- [ ] Verify Firebase Authorized domains on owner's deployment
 
-## Phase 1 — Deposit contract model
-- [ ] Add term, maturity date, interest payout, renewal mode and lifecycle state
-- [ ] Define day-count and bank maturity rules
-- [ ] Versioned migration for existing entries
+## Phase 1 — App design, deposit terms and reports
+- [x] Emerald glass interface with legible contrast
+- [x] Optional MP4 background component and gradient fallback
+- [x] Local media/icon folder structure and SVG app icon
+- [x] Deposit term-month and renewal preference
+- [x] Maturity date and estimated maturity amount
+- [x] Upcoming/overdue maturity panel
+- [x] Search history, date filters, month/quarter/year aggregation
+- [x] CSV transaction export
+- [x] Maturity helper unit tests added to test command
+- [ ] Verify build/typecheck/lint in CI and test deployed UI
+- [ ] Add the actual licensed public/media/video.mp4 file
 
-## Phase 2 — Contribution schedules and maturity
-- [ ] Daily/weekly/monthly/custom contribution schedules
-- [ ] Maturity calendar, notifications, settlement and renewal events
+## Phase 2 — Recurring contributions
+- [ ] Daily, weekly, monthly, quarterly and yearly schedules
+- [ ] Add/edit/pause/delete schedules
+- [ ] Upcoming contribution calendar and mark-as-deposited action
+- [ ] Prevent duplicate generated transactions
 
-## Phase 3 — History and reports
-- [ ] Search/filter by date, bank, term and note
-- [ ] Day/month/quarter/year reports
-- [ ] Historical balance and maturity projections
-- [ ] CSV/JSON export
+## Phase 3 — Full maturity workflow
+- [ ] Maturity settlement record and payout history
+- [ ] Principal-only or principal+interest renewal workflow
+- [ ] Recalculate new term after renewal; never silently change the original record
 
-## Phase 4 — Reminders and multi-device transfer
-- [ ] Reliable reminders with documented browser/device limits
-- [ ] Local export/import transfer workflow and restore testing
-- [ ] Document that Google sign-in does not synchronize device data
+## Phase 4 — Advanced reporting and privacy
+- [ ] Day-level/quarter-level historical interest snapshots
+- [ ] Encrypted local data vault and unlock/backup key recovery design
+- [ ] Offline restore and data-integrity checks
 
-## Phase 5 — Visual design
-- [ ] Bright translucent glass UI with readable contrast
-- [ ] Optimized MP4 loop background and reduced-motion fallback
-- [ ] Responsive dashboard and calendar
+## Phase 5 — Final responsive/PWA release
+- [ ] Installable icons (192/512 PNG), manifest review
+- [ ] Performance, accessibility and mobile layout checks
+- [ ] Browser notification limitations and test matrix
+- [ ] Production Vercel/Firebase configuration verification
