@@ -6,10 +6,11 @@ import { firebaseAuth } from "@/lib/firebase";
 import { useSavings, setSavingsAccountScope } from "@/lib/savings-store";
 
 type BackupPayload = {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   app: "lai-kep";
   exportedAt: string;
   deposits: ReturnType<typeof useSavings.getState>["deposits"];
+  schedules?: ReturnType<typeof useSavings.getState>["schedules"];
   settings: ReturnType<typeof useSavings.getState>["settings"];
   banks: ReturnType<typeof useSavings.getState>["banks"];
 };
