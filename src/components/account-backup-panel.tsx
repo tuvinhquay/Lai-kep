@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { onAuthStateChanged, signInWithPopup, signOut, GoogleAuthProvider, type User } from "firebase/auth";
-import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, serverTimestamp, setDoc, writeBatch } from "firebase/firestore";
 import { Download, CloudDownload, CloudUpload, LogIn, LogOut, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { firebaseAuth, firestore } from "@/lib/firebase";
@@ -107,11 +107,29 @@ export function AccountBackupPanel() {
     setBusy("cloud");
     setMessage("");
     try {
-      await setDoc(doc(firestore, "users", user.uid, "privateData", "savings"), {
-        ...makeBackup(),
+      const root = doc(firestore, "users", user.uid, "privateData", "savings");
+      const depositsRef = collection(firestore, "users", user.uid, "savingsDeposits");
+      const previous = await getDocs(depositsRef);
+      const operations: (() => void)[] = [];
+      previous.docs.forEach((item) => operations.push(() => batch.delete(item.ref)));
+      const backup = makeBackup();
+      operations.push(() => batch.set(root, {
+        app: backup.app,
+        schemaVersion: backup.schemaVersion,
+        exportedAt: backup.exportedAt,
+        settings: backup.settings,
+        banks: backup.banks,
         updatedAt: serverTimestamp(),
+      }));
+      backup.deposits.forEach((deposit) => {
+        operations.push(() => batch.set(doc(depositsRef, deposit.id), deposit));
       });
-      setMessage("Đã lưu bản sao lên Firebase riêng của tài khoản Google này.");
+      for (let offset = 0; offset < operations.length; offset += 450) {
+        const batch = writeBatch(firestore);
+        operations.slice(offset, offset + 450).forEach((operation) => operation());
+        await batch.commit();
+      }
+      setMessage(`Đã lưu cloud riêng tài khoản này: ${backup.deposits.length} khoản gửi.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Không lưu được lên Firebase.");
     } finally {
@@ -124,15 +142,19 @@ export function AccountBackupPanel() {
     setBusy("load");
     setMessage("");
     try {
-      const snapshot = await getDoc(doc(firestore, "users", user.uid, "privateData", "savings"));
-      if (!snapshot.exists()) {
+      const root = await getDoc(doc(firestore, "users", user.uid, "privateData", "savings"));
+      if (!root.exists()) {
         setMessage("Tài khoản này chưa có bản sao cloud.");
         return;
       }
-      const data = snapshot.data();
+      const depositsSnapshot = await getDocs(collection(firestore, "users", user.uid, "savingsDeposits"));
+      const data = {
+        ...root.data(),
+        deposits: depositsSnapshot.docs.map((item) => item.data()),
+      };
       if (!validateBackup(data)) throw new Error("Dữ liệu cloud không đúng phiên bản ứng dụng.");
       setConfirmImport(data);
-      setMessage("Đã tìm thấy bản sao cloud. Xác nhận bên dưới để thay dữ liệu trên thiết bị.");
+      setMessage(`Đã tìm thấy ${data.deposits.length} khoản gửi cloud. Xác nhận bên dưới để thay dữ liệu trên thiết bị.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Không tải được dữ liệu cloud.");
     } finally {
