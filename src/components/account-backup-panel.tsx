@@ -110,12 +110,12 @@ export function AccountBackupPanel() {
       const root = doc(firestore, "users", user.uid, "privateData", "savings");
       const depositsRef = collection(firestore, "users", user.uid, "savingsDeposits");
       const previous = await getDocs(depositsRef);
+      const backup = makeBackup();
       const nextIds = new Set(backup.deposits.map((deposit) => deposit.id));
       const operations: ((batch: WriteBatch) => void)[] = [];
       previous.docs.forEach((item) => {
         if (!nextIds.has(item.id)) operations.push((batch) => batch.delete(item.ref));
       });
-      const backup = makeBackup();
       operations.push((batch) => batch.set(root, {
         app: backup.app,
         schemaVersion: backup.schemaVersion,
