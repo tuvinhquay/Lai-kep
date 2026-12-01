@@ -1,12 +1,12 @@
 # Roadmap — Lãi kép
 
-## Phase 0 — Google account & private backup
+## Phase 0 — Google identity & local-only privacy
 - [x] Firebase client config
 - [x] Google sign-in/out
 - [x] UID-scoped local storage
-- [x] User-owned Firestore backup path and rules
+- [x] Firestore deny-all rules (no financial data stored in Firebase)
 - [x] JSON export/import with validation and confirmation
-- [ ] Verify Firebase Console setup and Vercel domain
+- [ ] Verify Firebase Console Google provider and Vercel authorized domain
 - [ ] Run typecheck/test/build and browser checks
 
 ## Phase 1 — Deposit contract model
@@ -24,10 +24,10 @@
 - [ ] Historical balance and maturity projections
 - [ ] CSV/JSON export
 
-## Phase 4 — Reminders and multi-device
+## Phase 4 — Reminders and multi-device transfer
 - [ ] Reliable reminders with documented browser/device limits
-- [ ] Explicit cloud sync conflict policy and offline status
-- [ ] Backup restore testing
+- [ ] Local export/import transfer workflow and restore testing
+- [ ] Document that Google sign-in does not synchronize device data
 
 ## Phase 5 — Visual design
 - [ ] Bright translucent glass UI with readable contrast
