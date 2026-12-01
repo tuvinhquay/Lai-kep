@@ -6,11 +6,12 @@ import { firebaseAuth } from "@/lib/firebase";
 import { useSavings, setSavingsAccountScope } from "@/lib/savings-store";
 
 type BackupPayload = {
-  schemaVersion: 1 | 2;
+  schemaVersion: 1 | 2 | 3;
   app: "lai-kep";
   exportedAt: string;
   deposits: ReturnType<typeof useSavings.getState>["deposits"];
   schedules?: ReturnType<typeof useSavings.getState>["schedules"];
+  settlements?: ReturnType<typeof useSavings.getState>["settlements"];
   settings: ReturnType<typeof useSavings.getState>["settings"];
   banks: ReturnType<typeof useSavings.getState>["banks"];
 };
@@ -18,11 +19,12 @@ type BackupPayload = {
 function makeBackup(): BackupPayload {
   const state = useSavings.getState();
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     app: "lai-kep",
     exportedAt: new Date().toISOString(),
     deposits: state.deposits,
     schedules: state.schedules,
+    settlements: state.settlements,
     settings: state.settings,
     banks: state.banks,
   };
@@ -55,10 +57,18 @@ function validateBackup(value: unknown): value is BackupPayload {
     typeof schedule.active === "boolean" &&
     Array.isArray(schedule.completedDates)
   ));
+  const settlementsValid = item.settlements === undefined || (Array.isArray(item.settlements) && item.settlements.every((record) =>
+    !!record && typeof record.id === "string" && typeof record.sourceDepositId === "string" &&
+    typeof record.bankName === "string" && typeof record.settledAt === "string" &&
+    typeof record.principal === "number" && Number.isFinite(record.principal) &&
+    typeof record.actualPayout === "number" && Number.isFinite(record.actualPayout) &&
+    typeof record.action === "string"
+  ));
   return item.app === "lai-kep" &&
-    (item.schemaVersion === 1 || item.schemaVersion === 2) &&
+    (item.schemaVersion === 1 || item.schemaVersion === 2 || item.schemaVersion === 3) &&
     depositsValid &&
     schedulesValid &&
+    settlementsValid &&
     !!settings &&
     Number.isFinite(settings.defaultRate) &&
     Number.isFinite(settings.reminderDay) &&
@@ -120,6 +130,7 @@ export function AccountBackupPanel() {
     useSavings.setState({
       deposits: confirmImport.deposits,
       schedules: confirmImport.schedules ?? [],
+      settlements: confirmImport.settlements ?? [],
       settings: confirmImport.settings,
       banks: confirmImport.banks,
       lastNotifiedOn: null,
@@ -161,7 +172,7 @@ export function AccountBackupPanel() {
       </div>
       {confirmImport ? (
         <div className="mt-3 rounded-xl border border-border p-3">
-          <p className="text-sm">Tệp có {confirmImport.deposits.length} khoản gửi và {confirmImport.schedules?.length ?? 0} lịch gửi. Nhập sẽ thay dữ liệu hiện tại trong vùng tài khoản đang đăng nhập.</p>
+          <p className="text-sm">Tệp có {confirmImport.deposits.length} khoản gửi, {confirmImport.schedules?.length ?? 0} lịch gửi và {confirmImport.settlements?.length ?? 0} lịch sử tất toán. Nhập sẽ thay dữ liệu hiện tại trong vùng tài khoản đang đăng nhập.</p>
           <div className="mt-2 flex gap-2">
             <Button size="sm" onClick={applyImport}>Xác nhận nhập</Button>
             <Button size="sm" variant="ghost" onClick={() => setConfirmImport(null)}>Hủy</Button>
