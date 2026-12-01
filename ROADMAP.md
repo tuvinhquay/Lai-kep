@@ -21,15 +21,15 @@
 - [ ] Add the actual licensed public/media/video.mp4 file
 
 ## Phase 2 — Recurring contributions
-- [ ] Daily, weekly, monthly, quarterly and yearly schedules
-- [ ] Add/edit/pause/delete schedules
-- [ ] Upcoming contribution calendar and mark-as-deposited action
-- [ ] Prevent duplicate generated transactions
+- [x] Daily, weekly, monthly, quarterly and yearly schedules
+- [x] Create/pause/resume/delete schedules
+- [x] Upcoming contribution due dates and manual mark-as-deposited action
+- [x] Track completed recurrence dates to prevent duplicate records
 
 ## Phase 3 — Full maturity workflow
-- [ ] Maturity settlement record and payout history
-- [ ] Principal-only or principal+interest renewal workflow
-- [ ] Recalculate new term after renewal; never silently change the original record
+- [x] Maturity settlement record and payout history
+- [x] Principal-only or principal+interest renewal workflow
+- [x] Start a new term after renewal while preserving the old settlement record
 
 ## Phase 4 — Advanced reporting and privacy
 - [ ] Day-level/quarter-level historical interest snapshots
