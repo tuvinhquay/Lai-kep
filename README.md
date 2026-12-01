@@ -39,3 +39,17 @@ npm test
 npm run lint
 npm run build
 ```
+
+## Giao diện và media
+
+- Nền giao diện dùng lớp glass emerald sáng, có lớp phủ để chữ luôn dễ đọc.
+- Đặt video nền loop, không tiếng tại `public/media/video.mp4` (MP4 H.264, 720p/1080p, tối ưu dung lượng). Nếu chưa có file, app tự hiển thị nền gradient.
+- Icon nguồn: `public/icons/app-icon.svg`; favicon đang dùng icon này. PWA icon PNG 192×192 và 512×512 sẽ được xuất khi đóng gói phát hành.
+- Chỉ thêm video/hình ảnh có quyền sử dụng.
+
+## Kỳ hạn và báo cáo
+
+- Mỗi khoản gửi có thể lưu kỳ hạn tháng và lựa chọn xử lý khi đáo hạn.
+- Ngày đáo hạn và tổng tiền dự tính được tính theo mô hình lãi kép hàng tháng hiện có của ứng dụng; số ngân hàng thực nhận có thể khác theo hợp đồng.
+- Báo cáo hỗ trợ tìm kiếm, lọc ngày, nhóm theo tháng/quý/năm và xuất CSV.
+- Nhắc đáo hạn qua thông báo trình duyệt chỉ hoạt động khi trình duyệt/app được mở hoặc chạy nền theo quyền và khả năng của thiết bị; không bảo đảm báo thức khi app đã bị đóng hoàn toàn.
