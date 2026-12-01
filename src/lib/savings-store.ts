@@ -2,15 +2,21 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { cloneTopBanks, type BankQuote } from "@/lib/banks";
 import { defaultSettings, type Deposit, type Settings } from "@/lib/interest";
+import type { ContributionSchedule } from "@/lib/contribution-schedules";
 
 type Updater = Omit<Deposit, "id">;
 
 type SavingsState = {
   deposits: Deposit[];
+  schedules: ContributionSchedule[];
   settings: Settings;
   banks: BankQuote[];
   lastNotifiedOn: string | null;
   addDeposit: (deposit: Updater) => void;
+  addSchedule: (schedule: Omit<ContributionSchedule, "id" | "completedDates">) => void;
+  updateSchedule: (id: string, patch: Partial<ContributionSchedule>) => void;
+  removeSchedule: (id: string) => void;
+  completeScheduleOccurrence: (id: string, date: string) => void;
   updateDeposit: (id: string, deposit: Updater) => void;
   removeDeposit: (id: string) => void;
   patchSettings: (patch: Partial<Settings>) => void;
@@ -61,6 +67,7 @@ export const useSavings = create<SavingsState>()(
   persist(
     (set) => ({
       deposits: [],
+      schedules: [],
       settings: defaultSettings,
       banks: cloneTopBanks(),
       lastNotifiedOn: null,
@@ -68,6 +75,18 @@ export const useSavings = create<SavingsState>()(
         set((state) => ({
           deposits: [{ ...deposit, id: crypto.randomUUID() }, ...state.deposits],
         })),
+      addSchedule: (schedule) => set((state) => ({
+        schedules: [{ ...schedule, id: crypto.randomUUID(), completedDates: [] }, ...state.schedules],
+      })),
+      updateSchedule: (id, patch) => set((state) => ({
+        schedules: state.schedules.map((item) => item.id === id ? { ...item, ...patch, id } : item),
+      })),
+      removeSchedule: (id) => set((state) => ({ schedules: state.schedules.filter((item) => item.id !== id) })),
+      completeScheduleOccurrence: (id, date) => set((state) => ({
+        schedules: state.schedules.map((item) => item.id === id
+          ? { ...item, completedDates: [...new Set([...(item.completedDates ?? []), date])] }
+          : item),
+      })),
       updateDeposit: (id, deposit) =>
         set((state) => ({
           deposits: state.deposits.map((item) => (item.id === id ? { ...deposit, id } : item)),
@@ -104,6 +123,7 @@ export async function setSavingsAccountScope(uid: string | null): Promise<void> 
   }
   useSavings.setState({
     deposits: [],
+    schedules: [],
     settings: defaultSettings,
     banks: cloneTopBanks(),
     lastNotifiedOn: null,
