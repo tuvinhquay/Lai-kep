@@ -6,6 +6,7 @@ import { AccountBackupPanel } from "@/components/account-backup-panel";
 import { DepositDialog } from "@/components/deposit-dialog";
 import { GrowthChart } from "@/components/growth-chart";
 import { SavingsReports } from "@/components/savings-reports";
+import { MaturityAlerts } from "@/components/maturity-alerts";
 import { maturityDateFor, maturityProjection, depositStatus } from "@/lib/deposit-contract";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -61,9 +62,13 @@ export function Dashboard() {
     const key = formatDay(today);
     if (lastNotifiedOn === key) return;
     const reminder = reminderFor(deposits, settings, today);
-    if (!reminder.shouldPing) return;
+    const maturedToday = deposits.filter((deposit) => maturityDateFor(deposit) === key);
+    if (!reminder.shouldPing && maturedToday.length === 0) return;
     try {
-      new Notification("Lãi kép", { body: `${reminder.title}. ${reminder.body}` });
+      const body = maturedToday.length > 0
+        ? maturedToday.length + " khoản tiết kiệm đến hạn hôm nay. Mở app để kiểm tra và xử lý."
+        : reminder.title + ". " + reminder.body;
+      new Notification("Lãi kép", { body });
       markNotified(key);
     } catch {
       /* Trình duyệt chặn thông báo — nhắc trong trang vẫn còn. */
@@ -89,8 +94,12 @@ export function Dashboard() {
     const state = useSavings.getState();
     const due = reminderFor(state.deposits, state.settings, today);
     const key = formatDay(today);
-    if (due.shouldPing && state.lastNotifiedOn !== key) {
-      new Notification("Lãi kép", { body: `${due.title}. ${due.body}` });
+    const maturedToday = state.deposits.filter((deposit) => maturityDateFor(deposit) === key);
+    if ((due.shouldPing || maturedToday.length > 0) && state.lastNotifiedOn !== key) {
+      const body = maturedToday.length > 0
+        ? maturedToday.length + " khoản tiết kiệm đến hạn hôm nay. Mở app để kiểm tra và xử lý."
+        : due.title + ". " + due.body;
+      new Notification("Lãi kép", { body });
       state.markNotified(key);
     }
   }
@@ -181,6 +190,7 @@ export function Dashboard() {
           <AccountBackupPanel />
 
           <SavingsReports deposits={deposits} today={today ?? new Date()} />
+          <MaturityAlerts deposits={deposits} today={today ?? new Date()} />
 
           <SettingsBar ready={ready} />
 
