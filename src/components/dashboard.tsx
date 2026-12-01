@@ -189,7 +189,7 @@ export function Dashboard() {
 
           <AccountBackupPanel />
 
-          <SavingsReports deposits={deposits} today={today ?? new Date()} />
+          <SavingsReports deposits={deposits} />
           <MaturityAlerts deposits={deposits} today={today ?? new Date()} />
 
           <SettingsBar ready={ready} />
