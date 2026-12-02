@@ -56,3 +56,13 @@
 - [x] Unit tests for balance arithmetic, transfer limit and reminder day
 - [ ] Verify full typecheck, tests, lint and build on the Phase 2 branch
 - [ ] Verify mobile UX and reminder behavior on an actual device
+
+
+## Phase 7 — Editable goals, safer records and first-use guide
+- [x] Edit or clear the monthly savings target directly from the reminder card
+- [x] Edit, pause/resume and delete recurring contribution schedules
+- [x] Edit and delete manual piggy-bank cash entries; keep bank-transfer ledger entries linked and protected
+- [x] Make piggy-bank history search functional
+- [x] Add Vietnamese first-use guide for login, deposits, monthly goals, schedules, piggy bank, maturity, reports and backup
+- [x] Add Q-89 developer attribution in the app footer
+- [ ] Verify typecheck, tests, lint, build and mobile interaction on device
