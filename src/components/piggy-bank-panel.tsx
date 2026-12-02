@@ -39,6 +39,8 @@ export function PiggyBankPanel() {
   const yearKey = todayKey.slice(0, 4);
   const monthAdded = entries.filter((entry) => entry.kind === "add" && entry.date.startsWith(monthKey)).reduce((sum, entry) => sum + entry.amount, 0);
   const yearAdded = entries.filter((entry) => entry.kind === "add" && entry.date.startsWith(yearKey)).reduce((sum, entry) => sum + entry.amount, 0);
+  const monthTransferred = entries.filter((entry) => entry.kind === "transfer" && entry.date.startsWith(monthKey)).reduce((sum, entry) => sum + entry.amount, 0);
+  const yearTransferred = entries.filter((entry) => entry.kind === "transfer" && entry.date.startsWith(yearKey)).reduce((sum, entry) => sum + entry.amount, 0);
   const history = entries.filter((entry) => (entry.note + " " + entry.date + " " + entry.amount).toLowerCase().includes(historySearch.toLowerCase()));
   const progress = goal > 0 ? Math.min(100, (summary.balance / goal) * 100) : 0;
   const due = isPiggyReminderDue(new Date(), frequency, reminderDay);
