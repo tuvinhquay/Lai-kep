@@ -196,7 +196,9 @@ export function Dashboard() {
             </article>
           </section>
 
-          <PiggyBankPanel />\n\n          <AccountBackupPanel />
+          <PiggyBankPanel />
+
+          <AccountBackupPanel />
 
           <SavingsReports deposits={deposits} settlements={settlements} />
           <MaturityAlerts deposits={deposits} today={today ?? new Date()} />
