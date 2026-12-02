@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Bell, Landmark, Plus } from "lucide-react";
 import { BankRail } from "@/components/bank-rail";
-import { AppBackground } from "@/components/app-background";
 import { AccountBackupPanel } from "@/components/account-backup-panel";
 import { DepositDialog } from "@/components/deposit-dialog";
 import { GrowthChart } from "@/components/growth-chart";
@@ -114,9 +113,7 @@ export function Dashboard() {
   }
 
   return (
-    <div className="app-shell min-h-screen">
-      <AppBackground />
-      <div className="app-content min-h-screen">
+    <div className="min-h-screen">
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-6xl items-end justify-between gap-4 px-4 py-5 lg:px-6">
           <div>
@@ -355,7 +352,6 @@ export function Dashboard() {
       >
         <BankRail />
       </Dialog>
-      </div>
     </div>
   );
 }
