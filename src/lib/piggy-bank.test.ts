@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { canTransferFromPiggy, isPiggyReminderDue, summarizePiggy, type PiggyEntry } from "./piggy-bank";
+import assert from "node:assert/strict";
+import test from "node:test";
+import { canTransferFromPiggy, isPiggyReminderDue, summarizePiggy, type PiggyEntry } from "./piggy-bank.ts";
 
 const entries: PiggyEntry[] = [
   { id: "1", kind: "add", date: "2026-12-01", amount: 5000, note: "" },
@@ -7,20 +8,18 @@ const entries: PiggyEntry[] = [
   { id: "3", kind: "transfer", date: "2026-12-03", amount: 2000, note: "Gửi ngân hàng" },
 ];
 
-describe("piggy bank ledger", () => {
-  it("keeps contributions and transfers separate without double counting", () => {
-    expect(summarizePiggy(entries)).toEqual({ totalAdded: 8000, totalTransferred: 2000, balance: 6000 });
-  });
-  it("only allows positive whole-VND transfers within the available balance", () => {
-    expect(canTransferFromPiggy(entries, 6000)).toBe(true);
-    expect(canTransferFromPiggy(entries, 6001)).toBe(false);
-    expect(canTransferFromPiggy(entries, 0)).toBe(false);
-    expect(canTransferFromPiggy(entries, 1.5)).toBe(false);
-  });
-  it("checks weekly and monthly reminder days", () => {
-    const sunday = new Date(2026, 11, 6);
-    expect(isPiggyReminderDue(sunday, "weekly", 0)).toBe(true);
-    expect(isPiggyReminderDue(sunday, "weekly", 1)).toBe(false);
-    expect(isPiggyReminderDue(new Date(2026, 11, 28), "monthly", 28)).toBe(true);
-  });
+test("piggy ledger separates added, transferred and remaining balance", () => {
+  assert.deepEqual(summarizePiggy(entries), { totalAdded: 8000, totalTransferred: 2000, balance: 6000 });
+});
+test("only whole positive VND transfers within balance are accepted", () => {
+  assert.equal(canTransferFromPiggy(entries, 6000), true);
+  assert.equal(canTransferFromPiggy(entries, 6001), false);
+  assert.equal(canTransferFromPiggy(entries, 0), false);
+  assert.equal(canTransferFromPiggy(entries, 1.5), false);
+});
+test("weekly and monthly reminders use configured date", () => {
+  const sunday = new Date(2026, 11, 6);
+  assert.equal(isPiggyReminderDue(sunday, "weekly", 0), true);
+  assert.equal(isPiggyReminderDue(sunday, "weekly", 1), false);
+  assert.equal(isPiggyReminderDue(new Date(2026, 11, 28), "monthly", 28), true);
 });
