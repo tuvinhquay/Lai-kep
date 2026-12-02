@@ -170,7 +170,7 @@ export function PiggyBankPanel() {
           </label>
           <label className="text-sm font-medium">Ngày
             <select className={fieldClass + " mt-1"} value={String(reminderDay)} onChange={(event) => setReminder(frequency, Number(event.target.value))}>
-              {frequency === "weekly" ? <><option value="0">Chủ nhật</option><option value="1">Thứ 2</option><option value="2">Thứ 3</option><option value="3">Thứ 4</option><option value="4">Thứ 5</option><option value="5">Thứ 6</option><option value="6">Thứ 7</option></> : Array.from({ length: 28 }, (_, index) => <option key={index + 1} value={index + 1}>Ngày {index + 1}</option>}
+              {frequency === "weekly" ? <><option value="0">Chủ nhật</option><option value="1">Thứ 2</option><option value="2">Thứ 3</option><option value="3">Thứ 4</option><option value="4">Thứ 5</option><option value="5">Thứ 6</option><option value="6">Thứ 7</option></> : Array.from({ length: 28 }, (_, index) => <option key={index + 1} value={index + 1}>Ngày {index + 1}</option>)}
             </select>
           </label>
         </div>
