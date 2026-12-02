@@ -26,6 +26,7 @@ export function SchedulePanel({ today }: { today: Date }) {
   const [rate, setRate] = useState(String(banks[0]?.rate12 ?? 6.6).replace(".", ","));
   const [term, setTerm] = useState("12");
   const [error, setError] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   function chooseBank(nextId: string) {
     const bank = banks.find((item) => item.id === nextId);
@@ -59,7 +60,7 @@ export function SchedulePanel({ today }: { today: Date }) {
       setError("Kỳ hạn không hợp lệ.");
       return;
     }
-    addSchedule({
+    const values = {
       name: name.trim() || "Gửi tiết kiệm định kỳ",
       amount: parsedAmount,
       frequency,
@@ -69,9 +70,43 @@ export function SchedulePanel({ today }: { today: Date }) {
       bankName: bank?.name ?? "Ngân hàng khác",
       annualRate: parsedRate,
       termMonths,
-      renewalMode: "none",
-      active: true,
-    });
+      renewalMode: "none" as const,
+    };
+    if (editingId) {
+      updateSchedule(editingId, values);
+      setEditingId(null);
+      setError("");
+      return;
+    }
+    addSchedule({ ...values, active: true });
+    setError("");
+  }
+
+  function editSchedule(id: string) {
+    const item = schedules.find((schedule) => schedule.id === id);
+    if (!item) return;
+    setEditingId(item.id);
+    setName(item.name);
+    setAmount(String(item.amount));
+    setFrequency(item.frequency);
+    setStartDate(item.startDate);
+    setEndDate(item.endDate ?? "");
+    setBankId(item.bankId);
+    setRate(String(item.annualRate).replace(".", ","));
+    setTerm(item.termMonths ? String(item.termMonths) : "");
+    setError("");
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setName("Gửi tiết kiệm định kỳ");
+    setAmount("100000");
+    setFrequency("monthly");
+    setStartDate(formatDay(today));
+    setEndDate("");
+    setBankId(banks[0]?.id ?? "custom");
+    setRate(String(banks[0]?.rate12 ?? 6.6).replace(".", ","));
+    setTerm("12");
     setError("");
   }
 
@@ -133,7 +168,7 @@ export function SchedulePanel({ today }: { today: Date }) {
           </select>
         </label>
         <div className="flex items-end sm:col-span-2">
-          <Button type="submit"><CalendarPlus className="size-4" /> Tạo lịch</Button>
+          <div className="flex flex-wrap gap-2"><Button type="submit"><CalendarPlus className="size-4" /> {editingId ? "Lưu chỉnh sửa" : "Tạo lịch"}</Button>{editingId ? <Button type="button" variant="secondary" onClick={cancelEdit}>Hủy sửa</Button> : null}</div>
         </div>
         {error ? <p className="text-sm text-danger sm:col-span-2">{error}</p> : null}
       </form>
@@ -160,11 +195,17 @@ export function SchedulePanel({ today }: { today: Date }) {
                       {next && schedule.active && next <= formatDay(today) ? (
                         <Button size="sm" onClick={() => recordDeposit(schedule.id, next)}>Ghi đã gửi</Button>
                       ) : null}
+                      <Button size="sm" variant="secondary" onClick={() => editSchedule(schedule.id)}>Sửa</Button>
                       <Button size="sm" variant="secondary" onClick={() => updateSchedule(schedule.id, { active: !schedule.active })}>
                         {schedule.active ? <Pause className="size-4" /> : <Play className="size-4" />}
                         {schedule.active ? "Tạm dừng" : "Tiếp tục"}
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => removeSchedule(schedule.id)}><Trash2 className="size-4" /> Xóa</Button>
+                      <Button size="sm" variant="ghost" onClick={() => {
+                        if (window.confirm("Xóa lịch gửi định kỳ này? Các lần gửi đã ghi vẫn được giữ trong sổ.")) {
+                          removeSchedule(schedule.id);
+                          if (editingId === schedule.id) cancelEdit();
+                        }
+                      }}><Trash2 className="size-4" /> Xóa</Button>
                     </div>
                   </div>
                 </li>
