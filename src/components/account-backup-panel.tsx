@@ -73,12 +73,27 @@ function validateBackup(value: unknown): value is BackupPayload {
     typeof record.actualPayout === "number" && Number.isFinite(record.actualPayout) &&
     typeof record.action === "string"
   ));
+  const piggyEntriesValid = item.piggyEntries === undefined || (
+    Array.isArray(item.piggyEntries) &&
+    item.piggyEntries.every((entry) =>
+      !!entry &&
+      typeof entry.id === "string" &&
+      (entry.kind === "add" || entry.kind === "transfer") &&
+      typeof entry.date === "string" &&
+      /^\\d{4}-\\d{2}-\\d{2}$/.test(entry.date) &&
+      typeof entry.amount === "number" &&
+      Number.isSafeInteger(entry.amount) &&
+      entry.amount > 0 &&
+      typeof entry.note === "string" &&
+      (entry.linkedDepositId === undefined || typeof entry.linkedDepositId === "string")
+    )
+  );
   return item.app === "lai-kep" &&
     (item.schemaVersion === 1 || item.schemaVersion === 2 || item.schemaVersion === 3 || item.schemaVersion === 4) &&
     depositsValid &&
     schedulesValid &&
     settlementsValid &&
-    (item.piggyEntries === undefined || (Array.isArray(item.piggyEntries) && item.piggyEntries.every((entry) => !!entry && typeof entry.id === "string" && (entry.kind === "add" || entry.kind === "transfer") && typeof entry.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(entry.date) && typeof entry.amount === "number" && Number.isSafeInteger(entry.amount) && entry.amount > 0 && typeof entry.note === "string" && (entry.linkedDepositId === undefined || typeof entry.linkedDepositId === "string"))) &&
+    piggyEntriesValid &&
     (item.piggyGoal === undefined || (typeof item.piggyGoal === "number" && Number.isSafeInteger(item.piggyGoal) && item.piggyGoal > 0)) &&
     (item.piggyReminderFrequency === undefined || item.piggyReminderFrequency === "weekly" || item.piggyReminderFrequency === "monthly") &&
     (item.piggyReminderDay === undefined || (Number.isInteger(item.piggyReminderDay) && item.piggyReminderDay >= 0 && item.piggyReminderDay <= 28)) &&
