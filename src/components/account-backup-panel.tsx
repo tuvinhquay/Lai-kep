@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
-import { onAuthStateChanged, signInWithPopup, signOut, GoogleAuthProvider, type User } from "firebase/auth";
-import { Download, LogIn, LogOut, Upload } from "lucide-react";
+import { useState } from "react";
+import { Download, LogOut, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { firebaseAuth } from "@/lib/firebase";
-import { useSavings, setSavingsAccountScope } from "@/lib/savings-store";
+import { useSavings } from "@/lib/savings-store";
+import { useFirebaseAuth } from "@/components/firebase-auth-provider";
 import { decryptBackup, encryptBackup } from "@/lib/backup-crypto";
 
 type BackupPayload = {
@@ -105,26 +104,9 @@ function validateBackup(value: unknown): value is BackupPayload {
 }
 
 export function AccountBackupPanel() {
-  const [user, setUser] = useState<User | null>(firebaseAuth.currentUser);
+  const { user, signOut } = useFirebaseAuth();
   const [message, setMessage] = useState("");
   const [confirmImport, setConfirmImport] = useState<BackupPayload | null>(null);
-
-  useEffect(() => onAuthStateChanged(firebaseAuth, async (nextUser) => {
-    setUser(nextUser);
-    await setSavingsAccountScope(nextUser?.uid ?? null);
-  }), []);
-
-  async function googleSignIn() {
-    setMessage("");
-    try {
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
-      await signInWithPopup(firebaseAuth, provider);
-      setMessage("Đã xác thực Google. Dữ liệu vẫn được lưu trên thiết bị này.");
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Không đăng nhập được Google.");
-    }
-  }
 
   function exportBackup() {
     try {
@@ -210,16 +192,12 @@ export function AccountBackupPanel() {
           </p>
         </div>
         {user ? (
-          <Button variant="secondary" size="sm" onClick={() => void signOut(firebaseAuth)}>
+          <Button variant="secondary" size="sm" onClick={() => void signOut()}>
             <LogOut className="size-4" /> Đăng xuất
           </Button>
-        ) : (
-          <Button size="sm" onClick={() => void googleSignIn()}>
-            <LogIn className="size-4" /> Đăng nhập Google
-          </Button>
-        )}
+        ) : null}
       </div>
-      {user ? <p className="mt-2 break-all text-sm">Đã xác thực: <strong>{user.email ?? user.uid}</strong></p> : null}
+      {user ? <p className="mt-2 break-all text-sm">Tài khoản đang sử dụng: <strong>{user.email ?? user.uid}</strong></p> : null}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" variant="secondary" onClick={exportBackup}>
           <Download className="size-4" /> Xuất JSON
