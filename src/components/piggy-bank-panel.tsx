@@ -49,7 +49,7 @@ export function PiggyBankPanel() {
     setFeedback("Đã ghi tiền bỏ vào heo đất.");
   }
 
-  function saveTransfer(event: React.FormEvent<HTMLFormElement>) {
+  function saveTransfer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const parsed = parseVnd(transferAmount);
     const rate = parsePercent(rateText);
