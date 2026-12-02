@@ -31,8 +31,15 @@ export function PiggyBankPanel() {
   const [term, setTerm] = useState("12");
   const [feedback, setFeedback] = useState("");
   const [notificationNote, setNotificationNote] = useState("");
+  const [historySearch, setHistorySearch] = useState("");
 
   const summary = useMemo(() => summarizePiggy(entries), [entries]);
+  const todayKey = formatDay(new Date());
+  const monthKey = todayKey.slice(0, 7);
+  const yearKey = todayKey.slice(0, 4);
+  const monthAdded = entries.filter((entry) => entry.kind === "add" && entry.date.startsWith(monthKey)).reduce((sum, entry) => sum + entry.amount, 0);
+  const yearAdded = entries.filter((entry) => entry.kind === "add" && entry.date.startsWith(yearKey)).reduce((sum, entry) => sum + entry.amount, 0);
+  const history = entries.filter((entry) => (entry.note + " " + entry.date + " " + entry.amount).toLowerCase().includes(historySearch.toLowerCase()));
   const progress = goal > 0 ? Math.min(100, (summary.balance / goal) * 100) : 0;
   const due = isPiggyReminderDue(new Date(), frequency, reminderDay);
   const selectedBank = banks.find((bank) => bank.id === bankId) ?? banks[0];
@@ -222,7 +229,7 @@ export function PiggyBankPanel() {
               </li>
             ))}
           </ul>
-        ) : <p className="mt-3 text-sm text-muted">Chưa có khoản gom tiền nào.</p>}
+        ) : <p className="mt-3 text-sm text-muted">{entries.length ? "Không tìm thấy giao dịch phù hợp." : "Chưa có khoản gom tiền nào."}</p>}
       </div>
     </section>
   );
