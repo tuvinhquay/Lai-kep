@@ -4,6 +4,7 @@ export type PiggyEntry = {
   date: string;
   amount: number;
   note: string;
+  linkedDepositId?: string;
 };
 
 export type PiggySummary = {
