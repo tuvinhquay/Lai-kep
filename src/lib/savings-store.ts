@@ -119,7 +119,7 @@ export const useSavings = create<SavingsState>()(
         }));
         return true;
       },
-      removePiggyEntry: (id) => set((state) => ({ piggyEntries: state.piggyEntries.filter((entry) => entry.id !== id && entry.kind !== "transfer") })),
+      removePiggyEntry: (id) => set((state) => ({ piggyEntries: state.piggyEntries.filter((entry) => entry.kind === "transfer" || entry.id !== id) })),
       setPiggyGoal: (goal) => set({ piggyGoal: goal }),
       setPiggyReminder: (frequency, day) => set({ piggyReminderFrequency: frequency, piggyReminderDay: day }),
       updateDeposit: (id, deposit) =>
