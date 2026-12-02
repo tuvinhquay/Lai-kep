@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b6b58"/>
+      <stop offset="1" stop-color="#082f2b"/>
+    </linearGradient>
+    <linearGradient id="coin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe8a3"/>
+      <stop offset="1" stop-color="#c99b42"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="154" fill="none" stroke="#f5d88d" stroke-width="18" opacity=".28"/>
+  <path d="M155 328c29 27 64 42 101 42 71 0 128-57 128-128 0-37-15-72-42-97" fill="none" stroke="url(#coin)" stroke-width="26" stroke-linecap="round"/>
+  <path d="M152 270c0-59 46-106 104-106 39 0 74 21 93 53" fill="none" stroke="#f9e6b0" stroke-width="26" stroke-linecap="round"/>
+  <path d="M256 205v103m-37-74h50c19 0 32 12 32 29s-13 29-32 29h-50" fill="none" stroke="#fff5d8" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="359" cy="139" r="31" fill="#f3d58b"/>
+  <path d="M359 121v36m-14-25h19c8 0 12 5 12 12s-4 12-12 12h-19" fill="none" stroke="#10463b" stroke-width="7" stroke-linecap="round"/>
+</svg>

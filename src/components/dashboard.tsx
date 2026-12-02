@@ -1,8 +1,15 @@
 import { useEffect, useState } from "react";
 import { Bell, Landmark, Plus } from "lucide-react";
 import { BankRail } from "@/components/bank-rail";
+import { AppBackground } from "@/components/app-background";
+import { AccountBackupPanel } from "@/components/account-backup-panel";
 import { DepositDialog } from "@/components/deposit-dialog";
 import { GrowthChart } from "@/components/growth-chart";
+import { SavingsReports } from "@/components/savings-reports";
+import { MaturityAlerts } from "@/components/maturity-alerts";
+import { SchedulePanel } from "@/components/schedule-panel";
+import { nextScheduleOccurrence } from "@/lib/contribution-schedules";
+import { maturityDateFor, maturityProjection, depositStatus } from "@/lib/deposit-contract";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import {
@@ -35,6 +42,8 @@ function useReady() {
 export function Dashboard() {
   const ready = useReady();
   const deposits = useSavings((state) => state.deposits);
+  const schedules = useSavings((state) => state.schedules);
+  const settlements = useSavings((state) => state.settlements);
   const settings = useSavings((state) => state.settings);
   const lastNotifiedOn = useSavings((state) => state.lastNotifiedOn);
   const markNotified = useSavings((state) => state.markNotified);
@@ -57,14 +66,20 @@ export function Dashboard() {
     const key = formatDay(today);
     if (lastNotifiedOn === key) return;
     const reminder = reminderFor(deposits, settings, today);
-    if (!reminder.shouldPing) return;
+    const maturedToday = deposits.filter((deposit) => maturityDateFor(deposit) === key);
+    const dueSchedules = schedules.filter((schedule) => schedule.active && (nextScheduleOccurrence(schedule, today) ?? "") <= key);
+    if (!reminder.shouldPing && maturedToday.length === 0 && dueSchedules.length === 0) return;
     try {
-      new Notification("Lãi kép", { body: `${reminder.title}. ${reminder.body}` });
+      const parts = [];
+      if (maturedToday.length) parts.push(maturedToday.length + " khoản tiết kiệm đến hạn");
+      if (dueSchedules.length) parts.push(dueSchedules.length + " lịch gửi đang đến kỳ/chưa ghi");
+      const body = parts.length ? parts.join("; ") + ". Mở app để kiểm tra." : reminder.title + ". " + reminder.body;
+      new Notification("Lãi kép", { body });
       markNotified(key);
     } catch {
       /* Trình duyệt chặn thông báo — nhắc trong trang vẫn còn. */
     }
-  }, [ready, today, deposits, settings, lastNotifiedOn, markNotified]);
+  }, [ready, today, deposits, schedules, settings, lastNotifiedOn, markNotified]);
 
   const summary = ready && today ? summarize(deposits, today) : null;
   const reminder = ready && today ? reminderFor(deposits, settings, today) : null;
@@ -85,14 +100,22 @@ export function Dashboard() {
     const state = useSavings.getState();
     const due = reminderFor(state.deposits, state.settings, today);
     const key = formatDay(today);
-    if (due.shouldPing && state.lastNotifiedOn !== key) {
-      new Notification("Lãi kép", { body: `${due.title}. ${due.body}` });
+    const maturedToday = state.deposits.filter((deposit) => maturityDateFor(deposit) === key);
+    const dueSchedules = state.schedules.filter((schedule) => schedule.active && (nextScheduleOccurrence(schedule, today) ?? "") <= key);
+    if ((due.shouldPing || maturedToday.length > 0 || dueSchedules.length > 0) && state.lastNotifiedOn !== key) {
+      const parts = [];
+      if (maturedToday.length) parts.push(maturedToday.length + " khoản tiết kiệm đến hạn");
+      if (dueSchedules.length) parts.push(dueSchedules.length + " lịch gửi đang đến kỳ/chưa ghi");
+      const body = parts.length ? parts.join("; ") + ". Mở app để kiểm tra." : due.title + ". " + due.body;
+      new Notification("Lãi kép", { body });
       state.markNotified(key);
     }
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="app-shell min-h-screen">
+      <AppBackground />
+      <div className="app-content min-h-screen">
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-6xl items-end justify-between gap-4 px-4 py-5 lg:px-6">
           <div>
@@ -172,6 +195,12 @@ export function Dashboard() {
             </article>
           </section>
 
+          <AccountBackupPanel />
+
+          <SavingsReports deposits={deposits} settlements={settlements} />
+          <MaturityAlerts deposits={deposits} today={today ?? new Date()} />
+          <SchedulePanel today={today ?? new Date()} />
+
           <SettingsBar ready={ready} />
 
           {today && ready ? (
@@ -209,8 +238,17 @@ export function Dashboard() {
                           <p className="font-medium">{formatVietnameseDate(parseDay(line.date))}</p>
                           <p className="mt-1 text-sm text-muted">
                             {line.bankName} · {formatPercent(line.annualRate)}
-                            {line.note ? ` · ${line.note}` : ""}
+                            {line.note ? " · " + line.note : ""}
                           </p>
+                          {maturityDateFor(line) ? (
+                            <p className="mt-1 text-xs font-medium text-emerald-800">
+                              {depositStatus(line, today ?? new Date()) === "matured" ? "Đã đáo hạn" : "Đáo hạn dự kiến"}: {formatVietnameseDate(parseDay(maturityDateFor(line)!))}
+                              {line.renewalMode === "principal" ? " · Tái tục gốc" : line.renewalMode === "principal-and-interest" ? " · Tái tục gốc + lãi" : ""}
+                            </p>
+                          ) : null}
+                          {maturityProjection(line) ? (
+                            <p className="text-xs text-muted">Dự kiến khi đáo hạn: {formatVnd(maturityProjection(line)!.estimatedTotal)} (ước tính theo cách tính của app)</p>
+                          ) : null}
                           <p className="mt-2 text-lg font-semibold tabular-nums">
                             {formatVnd(line.amount)}
                           </p>
@@ -314,6 +352,7 @@ export function Dashboard() {
       >
         <BankRail />
       </Dialog>
+      </div>
     </div>
   );
 }

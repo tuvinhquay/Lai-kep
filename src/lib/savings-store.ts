@@ -2,15 +2,24 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { cloneTopBanks, type BankQuote } from "@/lib/banks";
 import { defaultSettings, type Deposit, type Settings } from "@/lib/interest";
+import type { ContributionSchedule } from "@/lib/contribution-schedules";
+import type { SettlementRecord } from "@/lib/deposit-contract";
 
 type Updater = Omit<Deposit, "id">;
 
 type SavingsState = {
   deposits: Deposit[];
+  schedules: ContributionSchedule[];
+  settlements: SettlementRecord[];
   settings: Settings;
   banks: BankQuote[];
   lastNotifiedOn: string | null;
   addDeposit: (deposit: Updater) => void;
+  addSchedule: (schedule: Omit<ContributionSchedule, "id" | "completedDates">) => void;
+  updateSchedule: (id: string, patch: Partial<ContributionSchedule>) => void;
+  removeSchedule: (id: string) => void;
+  completeScheduleOccurrence: (id: string, date: string) => void;
+  addSettlement: (record: Omit<SettlementRecord, "id">) => void;
   updateDeposit: (id: string, deposit: Updater) => void;
   removeDeposit: (id: string) => void;
   patchSettings: (patch: Partial<Settings>) => void;
@@ -19,16 +28,50 @@ type SavingsState = {
   markNotified: (day: string) => void;
 };
 
+const STORAGE_NAME = "lai-kep-so-tiet-kiem";
+const ACTIVE_UID_KEY = "lai-kep-active-uid";
+let activeScope = "guest";
+
 const memoryStorage = {
   getItem: () => null,
   setItem: () => {},
   removeItem: () => {},
 };
 
+/**
+ * Persist each account to a separate browser key. Guest data is kept separately
+ * and never copied into a Google account automatically.
+ */
+const scopedStorage = {
+  getItem: (name: string) => {
+    if (typeof window === "undefined") return null;
+    const scopedKey = `${name}:${activeScope}`;
+    const value = window.localStorage.getItem(scopedKey);
+    // One-time legacy migration is allowed only for the anonymous guest scope.
+    if (value === null && activeScope === "guest") {
+      const legacy = window.localStorage.getItem(name);
+      if (legacy !== null) {
+        window.localStorage.setItem(scopedKey, legacy);
+        window.localStorage.removeItem(name);
+        return legacy;
+      }
+    }
+    return value;
+  },
+  setItem: (name: string, value: string) => {
+    if (typeof window !== "undefined") window.localStorage.setItem(`${name}:${activeScope}`, value);
+  },
+  removeItem: (name: string) => {
+    if (typeof window !== "undefined") window.localStorage.removeItem(`${name}:${activeScope}`);
+  },
+};
+
 export const useSavings = create<SavingsState>()(
   persist(
     (set) => ({
       deposits: [],
+      schedules: [],
+      settlements: [],
       settings: defaultSettings,
       banks: cloneTopBanks(),
       lastNotifiedOn: null,
@@ -36,6 +79,21 @@ export const useSavings = create<SavingsState>()(
         set((state) => ({
           deposits: [{ ...deposit, id: crypto.randomUUID() }, ...state.deposits],
         })),
+      addSchedule: (schedule) => set((state) => ({
+        schedules: [{ ...schedule, id: crypto.randomUUID(), completedDates: [] }, ...state.schedules],
+      })),
+      updateSchedule: (id, patch) => set((state) => ({
+        schedules: state.schedules.map((item) => item.id === id ? { ...item, ...patch, id } : item),
+      })),
+      removeSchedule: (id) => set((state) => ({ schedules: state.schedules.filter((item) => item.id !== id) })),
+      completeScheduleOccurrence: (id, date) => set((state) => ({
+        schedules: state.schedules.map((item) => item.id === id
+          ? { ...item, completedDates: [...new Set([...(item.completedDates ?? []), date])] }
+          : item),
+      })),
+      addSettlement: (record) => set((state) => ({
+        settlements: [{ ...record, id: crypto.randomUUID() }, ...state.settlements],
+      })),
       updateDeposit: (id, deposit) =>
         set((state) => ({
           deposits: state.deposits.map((item) => (item.id === id ? { ...deposit, id } : item)),
@@ -52,12 +110,32 @@ export const useSavings = create<SavingsState>()(
       markNotified: (day) => set({ lastNotifiedOn: day }),
     }),
     {
-      name: "lai-kep-so-tiet-kiem",
-      version: 1,
+      name: STORAGE_NAME,
+      version: 2,
       skipHydration: true,
       storage: createJSONStorage(() =>
-        typeof window === "undefined" ? memoryStorage : window.localStorage,
+        typeof window === "undefined" ? memoryStorage : scopedStorage,
       ),
     },
   ),
 );
+
+/** Switch local persistence namespace after Firebase Auth identifies a user. */
+export async function setSavingsAccountScope(uid: string | null): Promise<void> {
+  const nextScope = uid || "guest";
+  if (nextScope === activeScope) return;
+  activeScope = nextScope;
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(ACTIVE_UID_KEY, nextScope === "guest" ? "" : nextScope);
+  }
+  useSavings.setState({
+    deposits: [],
+    schedules: [],
+    settlements: [],
+    settings: defaultSettings,
+    banks: cloneTopBanks(),
+    lastNotifiedOn: null,
+  });
+  useSavings.persist.setOptions({ name: STORAGE_NAME });
+  await useSavings.persist.rehydrate();
+}

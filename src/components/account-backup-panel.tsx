@@ -1,0 +1,221 @@
+import { useEffect, useState } from "react";
+import { onAuthStateChanged, signInWithPopup, signOut, GoogleAuthProvider, type User } from "firebase/auth";
+import { Download, LogIn, LogOut, Upload } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { firebaseAuth } from "@/lib/firebase";
+import { useSavings, setSavingsAccountScope } from "@/lib/savings-store";
+import { decryptBackup, encryptBackup } from "@/lib/backup-crypto";
+
+type BackupPayload = {
+  schemaVersion: 1 | 2 | 3;
+  app: "lai-kep";
+  exportedAt: string;
+  deposits: ReturnType<typeof useSavings.getState>["deposits"];
+  schedules?: ReturnType<typeof useSavings.getState>["schedules"];
+  settlements?: ReturnType<typeof useSavings.getState>["settlements"];
+  settings: ReturnType<typeof useSavings.getState>["settings"];
+  banks: ReturnType<typeof useSavings.getState>["banks"];
+};
+
+function makeBackup(): BackupPayload {
+  const state = useSavings.getState();
+  return {
+    schemaVersion: 3,
+    app: "lai-kep",
+    exportedAt: new Date().toISOString(),
+    deposits: state.deposits,
+    schedules: state.schedules,
+    settlements: state.settlements,
+    settings: state.settings,
+    banks: state.banks,
+  };
+}
+
+function validateBackup(value: unknown): value is BackupPayload {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Partial<BackupPayload>;
+  const settings = item.settings as BackupPayload["settings"] | undefined;
+  const depositsValid = Array.isArray(item.deposits) && item.deposits.every((deposit) =>
+    !!deposit &&
+    typeof deposit.id === "string" &&
+    typeof deposit.amount === "number" && Number.isFinite(deposit.amount) && deposit.amount > 0 &&
+    typeof deposit.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(deposit.date) &&
+    typeof deposit.bankId === "string" &&
+    typeof deposit.bankName === "string" &&
+    typeof deposit.annualRate === "number" && Number.isFinite(deposit.annualRate) &&
+    typeof deposit.note === "string"
+  );
+  const schedulesValid = item.schedules === undefined || (Array.isArray(item.schedules) && item.schedules.every((schedule) =>
+    !!schedule &&
+    typeof schedule.id === "string" &&
+    typeof schedule.name === "string" &&
+    typeof schedule.amount === "number" && Number.isFinite(schedule.amount) && schedule.amount > 0 &&
+    typeof schedule.frequency === "string" &&
+    typeof schedule.startDate === "string" &&
+    typeof schedule.bankId === "string" &&
+    typeof schedule.bankName === "string" &&
+    typeof schedule.annualRate === "number" && Number.isFinite(schedule.annualRate) &&
+    typeof schedule.active === "boolean" &&
+    Array.isArray(schedule.completedDates)
+  ));
+  const settlementsValid = item.settlements === undefined || (Array.isArray(item.settlements) && item.settlements.every((record) =>
+    !!record && typeof record.id === "string" && typeof record.sourceDepositId === "string" &&
+    typeof record.bankName === "string" && typeof record.settledAt === "string" &&
+    typeof record.principal === "number" && Number.isFinite(record.principal) &&
+    typeof record.actualPayout === "number" && Number.isFinite(record.actualPayout) &&
+    typeof record.action === "string"
+  ));
+  return item.app === "lai-kep" &&
+    (item.schemaVersion === 1 || item.schemaVersion === 2 || item.schemaVersion === 3) &&
+    depositsValid &&
+    schedulesValid &&
+    settlementsValid &&
+    !!settings &&
+    Number.isFinite(settings.defaultRate) &&
+    Number.isFinite(settings.reminderDay) &&
+    Number.isFinite(settings.monthlyTarget) &&
+    Array.isArray(item.banks);
+}
+
+export function AccountBackupPanel() {
+  const [user, setUser] = useState<User | null>(firebaseAuth.currentUser);
+  const [message, setMessage] = useState("");
+  const [confirmImport, setConfirmImport] = useState<BackupPayload | null>(null);
+
+  useEffect(() => onAuthStateChanged(firebaseAuth, async (nextUser) => {
+    setUser(nextUser);
+    await setSavingsAccountScope(nextUser?.uid ?? null);
+  }), []);
+
+  async function googleSignIn() {
+    setMessage("");
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      await signInWithPopup(firebaseAuth, provider);
+      setMessage("Đã xác thực Google. Dữ liệu vẫn được lưu trên thiết bị này.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Không đăng nhập được Google.");
+    }
+  }
+
+  function exportBackup() {
+    try {
+      const backup = makeBackup();
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "lai-kep-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setMessage("Đã xuất tệp JSON. Hãy lưu ở nơi riêng tư.");
+    } catch {
+      setMessage("Không xuất được bản sao dữ liệu.");
+    }
+  }
+
+  async function exportEncryptedBackup() {
+    const password = window.prompt("Tạo mật khẩu backup (ít nhất 10 ký tự). Hãy ghi nhớ mật khẩu này; không thể khôi phục nếu quên.");
+    if (!password) return;
+    const confirmPassword = window.prompt("Nhập lại mật khẩu backup.");
+    if (password !== confirmPassword) {
+      setMessage("Hai mật khẩu không trùng nhau.");
+      return;
+    }
+    try {
+      const encrypted = await encryptBackup(makeBackup(), password);
+      const blob = new Blob([JSON.stringify(encrypted, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "lai-kep-backup-encrypted-" + new Date().toISOString().slice(0, 10) + ".json";
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setMessage("Đã xuất backup AES-GCM có mật khẩu.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Không mã hóa được backup.");
+    }
+  }
+
+  async function chooseImport(file?: File) {
+    if (!file) return;
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      let payload = parsed;
+      if (parsed && typeof parsed === "object" && (parsed as { app?: string }).app === "lai-kep-encrypted-backup") {
+        const password = window.prompt("Nhập mật khẩu của backup mã hóa.");
+        if (!password) return;
+        payload = await decryptBackup(parsed, password);
+      }
+      if (!validateBackup(payload)) throw new Error("Tệp không đúng định dạng Lãi kép.");
+      setConfirmImport(payload);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Tệp sao lưu không hợp lệ.");
+    }
+  }
+
+  function applyImport() {
+    if (!confirmImport) return;
+    useSavings.setState({
+      deposits: confirmImport.deposits,
+      schedules: confirmImport.schedules ?? [],
+      settlements: confirmImport.settlements ?? [],
+      settings: confirmImport.settings,
+      banks: confirmImport.banks,
+      lastNotifiedOn: null,
+    });
+    setConfirmImport(null);
+    setMessage("Đã nhập dữ liệu vào bộ nhớ trên thiết bị và tài khoản hiện tại.");
+  }
+
+  return (
+    <section className="panel p-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h2 className="text-base font-semibold">Tài khoản Google &amp; dữ liệu riêng tư</h2>
+          <p className="mt-1 text-sm text-muted">
+            Google chỉ dùng để xác thực và tách vùng dữ liệu trên thiết bị. Firebase không lưu nội dung sổ tiết kiệm.
+          </p>
+        </div>
+        {user ? (
+          <Button variant="secondary" size="sm" onClick={() => void signOut(firebaseAuth)}>
+            <LogOut className="size-4" /> Đăng xuất
+          </Button>
+        ) : (
+          <Button size="sm" onClick={() => void googleSignIn()}>
+            <LogIn className="size-4" /> Đăng nhập Google
+          </Button>
+        )}
+      </div>
+      {user ? <p className="mt-2 break-all text-sm">Đã xác thực: <strong>{user.email ?? user.uid}</strong></p> : null}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button size="sm" variant="secondary" onClick={exportBackup}>
+          <Download className="size-4" /> Xuất JSON
+        </Button>
+        <Button size="sm" variant="secondary" onClick={() => void exportEncryptedBackup()}>
+          <Download className="size-4" /> Backup có mật khẩu
+        </Button>
+        <label className="inline-flex cursor-pointer">
+          <span className="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm">
+            <Upload className="size-4" /> Nhập JSON
+          </span>
+          <input className="sr-only" type="file" accept="application/json,.json" onChange={(event) => void chooseImport(event.target.files?.[0])} />
+        </label>
+      </div>
+      {confirmImport ? (
+        <div className="mt-3 rounded-xl border border-border p-3">
+          <p className="text-sm">Tệp có {confirmImport.deposits.length} khoản gửi, {confirmImport.schedules?.length ?? 0} lịch gửi và {confirmImport.settlements?.length ?? 0} lịch sử tất toán. Nhập sẽ thay dữ liệu hiện tại trong vùng tài khoản đang đăng nhập.</p>
+          <div className="mt-2 flex gap-2">
+            <Button size="sm" onClick={applyImport}>Xác nhận nhập</Button>
+            <Button size="sm" variant="ghost" onClick={() => setConfirmImport(null)}>Hủy</Button>
+          </div>
+        </div>
+      ) : null}
+      {message ? <p role="status" className="mt-3 break-words text-sm text-muted">{message}</p> : null}
+      <p className="mt-3 text-xs text-muted">
+        Dữ liệu chỉ nằm trên trình duyệt/thiết bị. Để chuyển máy, hãy xuất JSON rồi tự lưu và nhập trên thiết bị mới. Đăng nhập Google không tự đồng bộ dữ liệu.
+      </p>
+    </section>
+  );
+}

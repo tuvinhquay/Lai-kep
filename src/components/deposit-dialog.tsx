@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CUSTOM_BANK_ID, MORE_BANKS } from "@/lib/banks";
 import type { Deposit } from "@/lib/interest";
+import { TERM_OPTIONS, type RenewalMode } from "@/lib/deposit-contract";
 import { formatDay, parsePercent, parseVnd, startOfDay } from "@/lib/money";
 import { useSavings } from "@/lib/savings-store";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,8 @@ type Draft = {
   bankName: string;
   rate: string;
   note: string;
+  termMonths: string;
+  renewalMode: RenewalMode;
 };
 
 function draftFrom(deposit: Deposit | null, fallbackRate: number, fallbackBankId: string): Draft {
@@ -24,6 +27,8 @@ function draftFrom(deposit: Deposit | null, fallbackRate: number, fallbackBankId
       bankName: "",
       rate: String(fallbackRate).replace(".", ","),
       note: "",
+      termMonths: "12",
+      renewalMode: "none",
     };
   }
   return {
@@ -33,6 +38,8 @@ function draftFrom(deposit: Deposit | null, fallbackRate: number, fallbackBankId
     bankName: deposit.bankId === CUSTOM_BANK_ID ? deposit.bankName : "",
     rate: String(deposit.annualRate).replace(".", ","),
     note: deposit.note,
+    termMonths: deposit.termMonths ? String(deposit.termMonths) : "",
+    renewalMode: deposit.renewalMode ?? "none",
   };
 }
 
@@ -124,6 +131,11 @@ function DepositForm({
       setError("Lãi suất từ 0 đến 30%/năm.");
       return;
     }
+    const termMonths = draft.termMonths ? Number(draft.termMonths) : null;
+    if (termMonths !== null && !TERM_OPTIONS.some((option) => option.value === termMonths)) {
+      setError("Chọn kỳ hạn hợp lệ hoặc không kỳ hạn.");
+      return;
+    }
     const known = options.find((item) => item.id === draft.bankId);
     const bankName =
       draft.bankId === CUSTOM_BANK_ID
@@ -136,6 +148,8 @@ function DepositForm({
       bankName,
       annualRate: rate,
       note: draft.note.trim(),
+      termMonths,
+      renewalMode: draft.renewalMode,
     });
   }
 
@@ -204,6 +218,24 @@ function DepositForm({
           Lấy từ kỳ 12 tháng của ngân hàng vừa chọn. Bạn sửa được nếu sổ của bạn là mức khác.
         </span>
       </label>
+      <label className="block">
+        <span className="text-sm font-medium">Kỳ hạn</span>
+        <select value={draft.termMonths} onChange={(event) => setDraft({ ...draft, termMonths: event.target.value })} className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3">
+          <option value="">Không kỳ hạn</option>
+          {TERM_OPTIONS.map((term) => <option key={term.value} value={term.value}>{term.label}</option>)}
+        </select>
+        <span className="mt-1 block text-sm text-muted">Ngày đáo hạn dự tính từ ngày gửi và kỳ hạn đã chọn.</span>
+      </label>
+      {draft.termMonths ? (
+        <label className="block">
+          <span className="text-sm font-medium">Khi đáo hạn</span>
+          <select value={draft.renewalMode} onChange={(event) => setDraft({ ...draft, renewalMode: event.target.value as RenewalMode })} className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3">
+            <option value="none">Không tự tái tục — nhắc mình xử lý</option>
+            <option value="principal">Tái tục gốc</option>
+            <option value="principal-and-interest">Tái tục cả gốc và lãi</option>
+          </select>
+        </label>
+      ) : null}
       <label className="block">
         <span className="text-sm font-medium">Ghi chú</span>
         <input

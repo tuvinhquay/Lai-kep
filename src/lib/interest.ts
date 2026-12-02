@@ -12,6 +12,10 @@ export type Deposit = {
   /** %/năm ghi trên sổ, không đổi khi bảng ngân hàng được sửa sau này. */
   annualRate: number;
   note: string;
+  /** Kỳ hạn tháng; null/undefined là khoản không kỳ hạn. */
+  termMonths?: number | null;
+  /** Cách xử lý khi đáo hạn; hiện chỉ lưu hướng dẫn người dùng. */
+  renewalMode?: "none" | "principal" | "principal-and-interest";
 };
 
 export type Settings = {
@@ -81,9 +85,15 @@ export type ValuedDeposit = Deposit & Accrual & { scheduled: boolean };
 export function valueDeposit(deposit: Deposit, asOf: Date): ValuedDeposit {
   const from = parseDay(deposit.date);
   const scheduled = startOfDay(from).getTime() > startOfDay(asOf).getTime();
+  const maturity = deposit.termMonths && deposit.termMonths > 0
+    ? addMonths(from, deposit.termMonths)
+    : null;
+  const accrualEnd = maturity && startOfDay(asOf).getTime() > startOfDay(maturity).getTime()
+    ? maturity
+    : asOf;
   const accrued = scheduled
     ? { balance: deposit.amount, interest: 0, fullMonths: 0, stubDays: 0 }
-    : accrue(deposit.amount, deposit.annualRate, from, asOf);
+    : accrue(deposit.amount, deposit.annualRate, from, accrualEnd);
   return { ...deposit, ...accrued, scheduled };
 }
 

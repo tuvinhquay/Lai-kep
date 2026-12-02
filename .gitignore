@@ -1,2 +1,7 @@
 grok-workspace/
 grok-workspace.zip
+
+# Local secrets and deployment environment
+.env
+.env.*
+!.env.example
