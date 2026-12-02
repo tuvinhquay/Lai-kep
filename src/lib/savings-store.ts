@@ -28,6 +28,7 @@ type SavingsState = {
   addPiggyEntry: (entry: Omit<PiggyEntry, "id">) => void;
   transferPiggy: (entry: Omit<PiggyEntry, "id" | "kind">) => boolean;
   removePiggyEntry: (id: string) => void;
+  updatePiggyEntry: (id: string, patch: Partial<Pick<PiggyEntry, "amount" | "date" | "note">>) => void;
   setPiggyGoal: (goal: number) => void;
   setPiggyReminder: (frequency: "weekly" | "monthly", day: number) => void;
   updateDeposit: (id: string, deposit: Updater) => void;
@@ -120,6 +121,9 @@ export const useSavings = create<SavingsState>()(
         return true;
       },
       removePiggyEntry: (id) => set((state) => ({ piggyEntries: state.piggyEntries.filter((entry) => entry.kind === "transfer" || entry.id !== id) })),
+      updatePiggyEntry: (id, patch) => set((state) => ({
+        piggyEntries: state.piggyEntries.map((entry) => entry.id === id && entry.kind === "add" ? { ...entry, ...patch, id, kind: "add" } : entry),
+      })),
       setPiggyGoal: (goal) => set({ piggyGoal: goal }),
       setPiggyReminder: (frequency, day) => set({ piggyReminderFrequency: frequency, piggyReminderDay: day }),
       updateDeposit: (id, deposit) =>
