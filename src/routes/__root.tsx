@@ -1,6 +1,8 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
+import { AppBackground } from "@/components/app-background";
+import { FirebaseAuthProvider } from "@/components/firebase-auth-provider";
 import appCss from "../styles.css?url";
 
 const APP_NAME = "Lãi kép";
@@ -33,7 +35,14 @@ export const Route = createRootRoute({
       <body>
         <PreviewHostBridge />
         <AuthProvider>
-          <Outlet />
+          <FirebaseAuthProvider>
+            <div className="app-shell min-h-screen">
+              <AppBackground />
+              <div className="app-content min-h-screen">
+                <Outlet />
+              </div>
+            </div>
+          </FirebaseAuthProvider>
         </AuthProvider>
         <Scripts />
       </body>
