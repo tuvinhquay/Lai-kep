@@ -81,16 +81,13 @@
 .app-shell {
   position: relative;
   isolation: isolate;
-  overflow: clip;
-  background:
-    radial-gradient(ellipse at 15% 10%, rgb(195 229 214 / 72%), transparent 48%),
-    linear-gradient(135deg, #e8f3ee 0%, #f7f5ef 52%, #e5f0ea 100%);
+  background: transparent;
 }
 
 .app-background {
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
   overflow: hidden;
   pointer-events: none;
   background:
@@ -105,15 +102,15 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: .23;
-  filter: saturate(.75) contrast(.9);
+  opacity: .72;
+  filter: saturate(.95) contrast(1.04);
 }
 
 .app-background__wash {
   position: absolute;
   inset: 0;
-  background: linear-gradient(115deg, rgb(245 250 247 / 82%), rgb(248 247 241 / 76%));
-  backdrop-filter: blur(3px);
+  background: linear-gradient(115deg, rgb(245 250 247 / 25%), rgb(248 247 241 / 20%));
+  backdrop-filter: blur(1px);
 }
 
 .app-background__glow {
@@ -149,7 +146,7 @@
 }
 
 .panel {
-  background: rgb(250 253 251 / 78%);
+  background: rgb(250 253 251 / 70%);
   border-color: rgb(172 198 184 / 58%);
   box-shadow:
     0 12px 34px rgb(18 55 43 / 7%),
@@ -178,7 +175,7 @@ textarea {
 
 @media (max-width: 640px) {
   .app-background__video {
-    opacity: .14;
+    opacity: .58;
   }
 
   .app-background__wash {
