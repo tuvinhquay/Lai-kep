@@ -9,6 +9,7 @@ import { MaturityAlerts } from "@/components/maturity-alerts";
 import { SchedulePanel } from "@/components/schedule-panel";
 import { PiggyBankPanel } from "@/components/piggy-bank-panel";
 import { HelpGuide } from "@/components/help-guide";
+import { DailySavingsSimulator } from "@/components/daily-savings-simulator";
 import { nextScheduleOccurrence } from "@/lib/contribution-schedules";
 import { maturityDateFor, maturityProjection, depositStatus } from "@/lib/deposit-contract";
 import { Button } from "@/components/ui/button";
@@ -242,6 +243,8 @@ export function Dashboard() {
               </p>
             </article>
           </section>
+
+          <DailySavingsSimulator />
 
           <PiggyBankPanel />
 
