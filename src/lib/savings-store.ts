@@ -4,6 +4,7 @@ import { cloneTopBanks, type BankQuote } from "@/lib/banks";
 import { defaultSettings, type Deposit, type Settings } from "@/lib/interest";
 import type { ContributionSchedule } from "@/lib/contribution-schedules";
 import type { SettlementRecord } from "@/lib/deposit-contract";
+import { canTransferFromPiggy, type PiggyEntry } from "@/lib/piggy-bank";
 
 type Updater = Omit<Deposit, "id">;
 
@@ -11,15 +12,24 @@ type SavingsState = {
   deposits: Deposit[];
   schedules: ContributionSchedule[];
   settlements: SettlementRecord[];
+  piggyEntries: PiggyEntry[];
+  piggyGoal: number;
+  piggyReminderFrequency: "weekly" | "monthly";
+  piggyReminderDay: number;
   settings: Settings;
   banks: BankQuote[];
   lastNotifiedOn: string | null;
-  addDeposit: (deposit: Updater) => void;
+  addDeposit: (deposit: Updater, id?: string) => void;
   addSchedule: (schedule: Omit<ContributionSchedule, "id" | "completedDates">) => void;
   updateSchedule: (id: string, patch: Partial<ContributionSchedule>) => void;
   removeSchedule: (id: string) => void;
   completeScheduleOccurrence: (id: string, date: string) => void;
   addSettlement: (record: Omit<SettlementRecord, "id">) => void;
+  addPiggyEntry: (entry: Omit<PiggyEntry, "id">) => void;
+  transferPiggy: (entry: Omit<PiggyEntry, "id" | "kind">) => boolean;
+  removePiggyEntry: (id: string) => void;
+  setPiggyGoal: (goal: number) => void;
+  setPiggyReminder: (frequency: "weekly" | "monthly", day: number) => void;
   updateDeposit: (id: string, deposit: Updater) => void;
   removeDeposit: (id: string) => void;
   patchSettings: (patch: Partial<Settings>) => void;
@@ -72,12 +82,16 @@ export const useSavings = create<SavingsState>()(
       deposits: [],
       schedules: [],
       settlements: [],
+      piggyEntries: [],
+      piggyGoal: 500000,
+      piggyReminderFrequency: "weekly",
+      piggyReminderDay: 0,
       settings: defaultSettings,
       banks: cloneTopBanks(),
       lastNotifiedOn: null,
-      addDeposit: (deposit) =>
+      addDeposit: (deposit, id) =>
         set((state) => ({
-          deposits: [{ ...deposit, id: crypto.randomUUID() }, ...state.deposits],
+          deposits: [{ ...deposit, id: id ?? crypto.randomUUID() }, ...state.deposits],
         })),
       addSchedule: (schedule) => set((state) => ({
         schedules: [{ ...schedule, id: crypto.randomUUID(), completedDates: [] }, ...state.schedules],
@@ -94,12 +108,29 @@ export const useSavings = create<SavingsState>()(
       addSettlement: (record) => set((state) => ({
         settlements: [{ ...record, id: crypto.randomUUID() }, ...state.settlements],
       })),
+      addPiggyEntry: (entry) => set((state) => ({
+        piggyEntries: [{ ...entry, id: crypto.randomUUID() }, ...state.piggyEntries],
+      })),
+      transferPiggy: (entry) => {
+        const current = useSavings.getState();
+        if (!canTransferFromPiggy(current.piggyEntries ?? [], entry.amount)) return false;
+        set((state) => ({
+          piggyEntries: [{ ...entry, kind: "transfer" as const, id: crypto.randomUUID() }, ...state.piggyEntries],
+        }));
+        return true;
+      },
+      removePiggyEntry: (id) => set((state) => ({ piggyEntries: state.piggyEntries.filter((entry) => entry.kind === "transfer" || entry.id !== id) })),
+      setPiggyGoal: (goal) => set({ piggyGoal: goal }),
+      setPiggyReminder: (frequency, day) => set({ piggyReminderFrequency: frequency, piggyReminderDay: day }),
       updateDeposit: (id, deposit) =>
         set((state) => ({
           deposits: state.deposits.map((item) => (item.id === id ? { ...deposit, id } : item)),
         })),
       removeDeposit: (id) =>
-        set((state) => ({ deposits: state.deposits.filter((item) => item.id !== id) })),
+        set((state) => ({
+          deposits: state.deposits.filter((item) => item.id !== id),
+          piggyEntries: state.piggyEntries.filter((entry) => entry.linkedDepositId !== id),
+        })),
       patchSettings: (patch) =>
         set((state) => ({ settings: { ...state.settings, ...patch } })),
       setBankRates: (id, rates) =>
@@ -132,6 +163,10 @@ export async function setSavingsAccountScope(uid: string | null): Promise<void> 
     deposits: [],
     schedules: [],
     settlements: [],
+    piggyEntries: [],
+    piggyGoal: 500000,
+    piggyReminderFrequency: "weekly",
+    piggyReminderDay: 0,
     settings: defaultSettings,
     banks: cloneTopBanks(),
     lastNotifiedOn: null,

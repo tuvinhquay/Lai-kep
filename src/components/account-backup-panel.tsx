@@ -7,12 +7,16 @@ import { useSavings, setSavingsAccountScope } from "@/lib/savings-store";
 import { decryptBackup, encryptBackup } from "@/lib/backup-crypto";
 
 type BackupPayload = {
-  schemaVersion: 1 | 2 | 3;
+  schemaVersion: 1 | 2 | 3 | 4;
   app: "lai-kep";
   exportedAt: string;
   deposits: ReturnType<typeof useSavings.getState>["deposits"];
   schedules?: ReturnType<typeof useSavings.getState>["schedules"];
   settlements?: ReturnType<typeof useSavings.getState>["settlements"];
+  piggyEntries?: ReturnType<typeof useSavings.getState>["piggyEntries"];
+  piggyGoal?: number;
+  piggyReminderFrequency?: "weekly" | "monthly";
+  piggyReminderDay?: number;
   settings: ReturnType<typeof useSavings.getState>["settings"];
   banks: ReturnType<typeof useSavings.getState>["banks"];
 };
@@ -20,12 +24,16 @@ type BackupPayload = {
 function makeBackup(): BackupPayload {
   const state = useSavings.getState();
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     app: "lai-kep",
     exportedAt: new Date().toISOString(),
     deposits: state.deposits,
     schedules: state.schedules,
     settlements: state.settlements,
+    piggyEntries: state.piggyEntries,
+    piggyGoal: state.piggyGoal,
+    piggyReminderFrequency: state.piggyReminderFrequency,
+    piggyReminderDay: state.piggyReminderDay,
     settings: state.settings,
     banks: state.banks,
   };
@@ -65,11 +73,30 @@ function validateBackup(value: unknown): value is BackupPayload {
     typeof record.actualPayout === "number" && Number.isFinite(record.actualPayout) &&
     typeof record.action === "string"
   ));
+  const piggyEntriesValid = item.piggyEntries === undefined || (
+    Array.isArray(item.piggyEntries) &&
+    item.piggyEntries.every((entry) =>
+      !!entry &&
+      typeof entry.id === "string" &&
+      (entry.kind === "add" || entry.kind === "transfer") &&
+      typeof entry.date === "string" &&
+      /^\\d{4}-\\d{2}-\\d{2}$/.test(entry.date) &&
+      typeof entry.amount === "number" &&
+      Number.isSafeInteger(entry.amount) &&
+      entry.amount > 0 &&
+      typeof entry.note === "string" &&
+      (entry.linkedDepositId === undefined || typeof entry.linkedDepositId === "string")
+    )
+  );
   return item.app === "lai-kep" &&
-    (item.schemaVersion === 1 || item.schemaVersion === 2 || item.schemaVersion === 3) &&
+    (item.schemaVersion === 1 || item.schemaVersion === 2 || item.schemaVersion === 3 || item.schemaVersion === 4) &&
     depositsValid &&
     schedulesValid &&
     settlementsValid &&
+    piggyEntriesValid &&
+    (item.piggyGoal === undefined || (typeof item.piggyGoal === "number" && Number.isSafeInteger(item.piggyGoal) && item.piggyGoal > 0)) &&
+    (item.piggyReminderFrequency === undefined || item.piggyReminderFrequency === "weekly" || item.piggyReminderFrequency === "monthly") &&
+    (item.piggyReminderDay === undefined || (Number.isInteger(item.piggyReminderDay) && item.piggyReminderDay >= 0 && item.piggyReminderDay <= 28)) &&
     !!settings &&
     Number.isFinite(settings.defaultRate) &&
     Number.isFinite(settings.reminderDay) &&
@@ -161,6 +188,10 @@ export function AccountBackupPanel() {
       deposits: confirmImport.deposits,
       schedules: confirmImport.schedules ?? [],
       settlements: confirmImport.settlements ?? [],
+      piggyEntries: confirmImport.piggyEntries ?? [],
+      piggyGoal: confirmImport.piggyGoal ?? 500000,
+      piggyReminderFrequency: confirmImport.piggyReminderFrequency ?? "weekly",
+      piggyReminderDay: confirmImport.piggyReminderDay ?? 0,
       settings: confirmImport.settings,
       banks: confirmImport.banks,
       lastNotifiedOn: null,
@@ -205,7 +236,7 @@ export function AccountBackupPanel() {
       </div>
       {confirmImport ? (
         <div className="mt-3 rounded-xl border border-border p-3">
-          <p className="text-sm">Tệp có {confirmImport.deposits.length} khoản gửi, {confirmImport.schedules?.length ?? 0} lịch gửi và {confirmImport.settlements?.length ?? 0} lịch sử tất toán. Nhập sẽ thay dữ liệu hiện tại trong vùng tài khoản đang đăng nhập.</p>
+          <p className="text-sm">Tệp có {confirmImport.deposits.length} khoản gửi, {confirmImport.schedules?.length ?? 0} lịch gửi, {confirmImport.settlements?.length ?? 0} lịch sử tất toán và {confirmImport.piggyEntries?.length ?? 0} giao dịch Heo đất. Nhập sẽ thay dữ liệu hiện tại trong vùng tài khoản đang đăng nhập.</p>
           <div className="mt-2 flex gap-2">
             <Button size="sm" onClick={applyImport}>Xác nhận nhập</Button>
             <Button size="sm" variant="ghost" onClick={() => setConfirmImport(null)}>Hủy</Button>

@@ -23,7 +23,7 @@ const TEMPLATE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 test("PWA manifest includes the custom app icon", () => {
   const manifest = JSON.parse(renderWebManifest("lai-kep.vercel.app"));
-  assert.ok(manifest.icons.some((icon) => icon.src === "/icons/app-icon.svg"));
+  assert.ok(manifest.icons.some((icon) => icon.src === "/icons/app-icon.png.png"));
   assert.ok(manifest.icons.some((icon) => icon.src === "/__grok/icon-180.png"));
 });
 
@@ -520,7 +520,7 @@ test("renders the manifest with the per-app name", () => {
   const manifest = JSON.parse(renderWebManifest("wild-race.grok.me"));
   assert.equal(manifest.name, "Wild Race");
   assert.equal(manifest.short_name, "Wild Race");
-  assert.equal(manifest.icons[0].src, "/icons/app-icon.svg");
+  assert.equal(manifest.icons[0].src, "/icons/app-icon.png.png");
   assert.equal(manifest.icons[1].src, "/__grok/icon-180.png");
 });
 

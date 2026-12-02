@@ -8,6 +8,7 @@ import { GrowthChart } from "@/components/growth-chart";
 import { SavingsReports } from "@/components/savings-reports";
 import { MaturityAlerts } from "@/components/maturity-alerts";
 import { SchedulePanel } from "@/components/schedule-panel";
+import { PiggyBankPanel } from "@/components/piggy-bank-panel";
 import { nextScheduleOccurrence } from "@/lib/contribution-schedules";
 import { maturityDateFor, maturityProjection, depositStatus } from "@/lib/deposit-contract";
 import { Button } from "@/components/ui/button";
@@ -194,6 +195,8 @@ export function Dashboard() {
               </p>
             </article>
           </section>
+
+          <PiggyBankPanel />
 
           <AccountBackupPanel />
 

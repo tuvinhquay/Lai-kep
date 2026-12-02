@@ -171,9 +171,9 @@ export function renderWebManifest(hostHeader) {
       theme_color: "#000000",
       icons: [
         {
-          src: "/icons/app-icon.svg",
+          src: "/icons/app-icon.png.png",
           sizes: "any",
-          type: "image/svg+xml",
+          type: "image/png",
           purpose: "any",
         },
         {
