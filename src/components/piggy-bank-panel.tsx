@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { formatDay, formatVnd, parsePercent, parseVnd } from "@/lib/money";
 import { canTransferFromPiggy, isPiggyReminderDue, summarizePiggy } from "@/lib/piggy-bank";
 import { useSavings } from "@/lib/savings-store";
@@ -36,7 +36,7 @@ export function PiggyBankPanel() {
   const due = isPiggyReminderDue(new Date(), frequency, reminderDay);
   const selectedBank = banks.find((bank) => bank.id === bankId) ?? banks[0];
 
-  function saveSmallAmount(event: React.FormEvent<HTMLFormElement>) {
+  function saveSmallAmount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const parsed = parseVnd(amount);
     if (parsed === null || parsed <= 0) {
