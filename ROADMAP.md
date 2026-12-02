@@ -44,3 +44,15 @@
 - [ ] Performance, accessibility and mobile layout checks
 - [ ] Browser notification limitations and test matrix
 - [ ] Production Vercel/Firebase configuration verification
+
+
+## Phase 6 — Piggy bank for small cash savings
+- [x] Record small cash additions (including 2,000đ / 3,000đ / 5,000đ) with date and note
+- [x] Track piggy-bank balance, total added and amount transferred to bank savings
+- [x] Set a savings goal and show progress
+- [x] Set weekly or monthly in-app reminder day
+- [x] Transfer ledger amount into a manually recorded bank deposit without double-counting the piggy balance
+- [x] Include piggy entries, goal and reminder settings in backup schema v4; keep old backups importable
+- [x] Unit tests for balance arithmetic, transfer limit and reminder day
+- [ ] Verify full typecheck, tests, lint and build on the Phase 2 branch
+- [ ] Verify mobile UX and reminder behavior on an actual device
