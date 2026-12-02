@@ -4,6 +4,7 @@ import { cloneTopBanks, type BankQuote } from "@/lib/banks";
 import { defaultSettings, type Deposit, type Settings } from "@/lib/interest";
 import type { ContributionSchedule } from "@/lib/contribution-schedules";
 import type { SettlementRecord } from "@/lib/deposit-contract";
+import { canTransferFromPiggy, type PiggyEntry } from "@/lib/piggy-bank";
 
 type Updater = Omit<Deposit, "id">;
 
@@ -11,6 +12,10 @@ type SavingsState = {
   deposits: Deposit[];
   schedules: ContributionSchedule[];
   settlements: SettlementRecord[];
+  piggyEntries: PiggyEntry[];
+  piggyGoal: number;
+  piggyReminderFrequency: "weekly" | "monthly";
+  piggyReminderDay: number;
   settings: Settings;
   banks: BankQuote[];
   lastNotifiedOn: string | null;
@@ -20,6 +25,11 @@ type SavingsState = {
   removeSchedule: (id: string) => void;
   completeScheduleOccurrence: (id: string, date: string) => void;
   addSettlement: (record: Omit<SettlementRecord, "id">) => void;
+  addPiggyEntry: (entry: Omit<PiggyEntry, "id">) => void;
+  transferPiggy: (entry: Omit<PiggyEntry, "id" | "kind">) => boolean;
+  removePiggyEntry: (id: string) => void;
+  setPiggyGoal: (goal: number) => void;
+  setPiggyReminder: (frequency: "weekly" | "monthly", day: number) => void;
   updateDeposit: (id: string, deposit: Updater) => void;
   removeDeposit: (id: string) => void;
   patchSettings: (patch: Partial<Settings>) => void;
