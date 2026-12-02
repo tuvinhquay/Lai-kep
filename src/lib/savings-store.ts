@@ -19,7 +19,7 @@ type SavingsState = {
   settings: Settings;
   banks: BankQuote[];
   lastNotifiedOn: string | null;
-  addDeposit: (deposit: Updater) => void;
+  addDeposit: (deposit: Updater, id?: string) => void;
   addSchedule: (schedule: Omit<ContributionSchedule, "id" | "completedDates">) => void;
   updateSchedule: (id: string, patch: Partial<ContributionSchedule>) => void;
   removeSchedule: (id: string) => void;
@@ -89,9 +89,9 @@ export const useSavings = create<SavingsState>()(
       settings: defaultSettings,
       banks: cloneTopBanks(),
       lastNotifiedOn: null,
-      addDeposit: (deposit) =>
+      addDeposit: (deposit, id) =>
         set((state) => ({
-          deposits: [{ ...deposit, id: crypto.randomUUID() }, ...state.deposits],
+          deposits: [{ ...deposit, id: id ?? crypto.randomUUID() }, ...state.deposits],
         })),
       addSchedule: (schedule) => set((state) => ({
         schedules: [{ ...schedule, id: crypto.randomUUID(), completedDates: [] }, ...state.schedules],
@@ -119,7 +119,7 @@ export const useSavings = create<SavingsState>()(
         }));
         return true;
       },
-      removePiggyEntry: (id) => set((state) => ({ piggyEntries: state.piggyEntries.filter((entry) => entry.id !== id) })),
+      removePiggyEntry: (id) => set((state) => ({ piggyEntries: state.piggyEntries.filter((entry) => entry.id !== id && entry.kind !== "transfer") })),
       setPiggyGoal: (goal) => set({ piggyGoal: goal }),
       setPiggyReminder: (frequency, day) => set({ piggyReminderFrequency: frequency, piggyReminderDay: day }),
       updateDeposit: (id, deposit) =>
@@ -127,7 +127,10 @@ export const useSavings = create<SavingsState>()(
           deposits: state.deposits.map((item) => (item.id === id ? { ...deposit, id } : item)),
         })),
       removeDeposit: (id) =>
-        set((state) => ({ deposits: state.deposits.filter((item) => item.id !== id) })),
+        set((state) => ({
+          deposits: state.deposits.filter((item) => item.id !== id),
+          piggyEntries: state.piggyEntries.filter((entry) => entry.linkedDepositId !== id),
+        })),
       patchSettings: (patch) =>
         set((state) => ({ settings: { ...state.settings, ...patch } })),
       setBankRates: (id, rates) =>
