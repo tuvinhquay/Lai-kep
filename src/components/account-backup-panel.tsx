@@ -12,7 +12,11 @@ type BackupPayload = {
   exportedAt: string;
   deposits: ReturnType<typeof useSavings.getState>["deposits"];
   schedules?: ReturnType<typeof useSavings.getState>["schedules"];
-  settlements?: ReturnType<typeof useSavings.getState>["settlements"];\n  piggyEntries?: ReturnType<typeof useSavings.getState>["piggyEntries"];\n  piggyGoal?: number;\n  piggyReminderFrequency?: "weekly" | "monthly";\n  piggyReminderDay?: number;
+  settlements?: ReturnType<typeof useSavings.getState>["settlements"];
+  piggyEntries?: ReturnType<typeof useSavings.getState>["piggyEntries"];
+  piggyGoal?: number;
+  piggyReminderFrequency?: "weekly" | "monthly";
+  piggyReminderDay?: number;
   settings: ReturnType<typeof useSavings.getState>["settings"];
   banks: ReturnType<typeof useSavings.getState>["banks"];
 };
@@ -25,7 +29,15 @@ function makeBackup(): BackupPayload {
     exportedAt: new Date().toISOString(),
     deposits: state.deposits,
     schedules: state.schedules,
-    settlements: state.settlements,\n    piggyEntries: state.piggyEntries,\n    piggyGoal: state.piggyGoal,\n    piggyReminderFrequency: state.piggyReminderFrequency,\n    piggyReminderDay: state.piggyReminderDay,
+    settlements: state.settlements,
+    piggyEntries: state.piggyEntries,
+    piggyGoal: state.piggyGoal,
+    piggyReminderFrequency: state.piggyReminderFrequency,
+    piggyReminderDay: state.piggyReminderDay,
+    piggyEntries: state.piggyEntries,
+    piggyGoal: state.piggyGoal,
+    piggyReminderFrequency: state.piggyReminderFrequency,
+    piggyReminderDay: state.piggyReminderDay,
     settings: state.settings,
     banks: state.banks,
   };
@@ -70,6 +82,10 @@ function validateBackup(value: unknown): value is BackupPayload {
     depositsValid &&
     schedulesValid &&
     settlementsValid &&
+    (item.piggyEntries === undefined || (Array.isArray(item.piggyEntries) && item.piggyEntries.every((entry) => !!entry && typeof entry.id === "string" && (entry.kind === "add" || entry.kind === "transfer") && typeof entry.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(entry.date) && typeof entry.amount === "number" && Number.isSafeInteger(entry.amount) && entry.amount > 0 && typeof entry.note === "string"))) &&
+    (item.piggyGoal === undefined || (typeof item.piggyGoal === "number" && Number.isSafeInteger(item.piggyGoal) && item.piggyGoal > 0)) &&
+    (item.piggyReminderFrequency === undefined || item.piggyReminderFrequency === "weekly" || item.piggyReminderFrequency === "monthly") &&
+    (item.piggyReminderDay === undefined || (Number.isInteger(item.piggyReminderDay) && item.piggyReminderDay >= 0 && item.piggyReminderDay <= 28)) &&
     !!settings &&
     Number.isFinite(settings.defaultRate) &&
     Number.isFinite(settings.reminderDay) &&
@@ -160,7 +176,15 @@ export function AccountBackupPanel() {
     useSavings.setState({
       deposits: confirmImport.deposits,
       schedules: confirmImport.schedules ?? [],
-      settlements: confirmImport.settlements ?? [],\n      piggyEntries: confirmImport.piggyEntries ?? [],\n      piggyGoal: confirmImport.piggyGoal ?? 500000,\n      piggyReminderFrequency: confirmImport.piggyReminderFrequency ?? "weekly",\n      piggyReminderDay: confirmImport.piggyReminderDay ?? 0,
+      settlements: confirmImport.settlements ?? [],
+      piggyEntries: confirmImport.piggyEntries ?? [],
+      piggyGoal: confirmImport.piggyGoal ?? 500000,
+      piggyReminderFrequency: confirmImport.piggyReminderFrequency ?? "weekly",
+      piggyReminderDay: confirmImport.piggyReminderDay ?? 0,
+      piggyEntries: confirmImport.piggyEntries ?? [],
+      piggyGoal: confirmImport.piggyGoal ?? 500000,
+      piggyReminderFrequency: confirmImport.piggyReminderFrequency ?? "weekly",
+      piggyReminderDay: confirmImport.piggyReminderDay ?? 0,
       settings: confirmImport.settings,
       banks: confirmImport.banks,
       lastNotifiedOn: null,
