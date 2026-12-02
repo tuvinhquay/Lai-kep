@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { formatDay, formatVnd, parsePercent, parseVnd } from "@/lib/money";
 import { canTransferFromPiggy, isPiggyReminderDue, summarizePiggy } from "@/lib/piggy-bank";
 import { useSavings } from "@/lib/savings-store";
@@ -30,11 +30,33 @@ export function PiggyBankPanel() {
   const [rateText, setRateText] = useState(String(banks[0]?.rate12 ?? settings.defaultRate).replace(".", ","));
   const [term, setTerm] = useState("12");
   const [feedback, setFeedback] = useState("");
+  const [notificationNote, setNotificationNote] = useState("");
 
   const summary = useMemo(() => summarizePiggy(entries), [entries]);
   const progress = goal > 0 ? Math.min(100, (summary.balance / goal) * 100) : 0;
   const due = isPiggyReminderDue(new Date(), frequency, reminderDay);
   const selectedBank = banks.find((bank) => bank.id === bankId) ?? banks[0];
+
+  useEffect(() => setGoalText(String(goal)), [goal]);
+
+  useEffect(() => {
+    if (!due || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    const account = typeof window !== "undefined" ? window.localStorage.getItem("lai-kep-active-uid") || "guest" : "guest";
+    const key = "lai-kep-piggy-reminder:" + account;
+    const todayKey = formatDay(new Date());
+    if (window.localStorage.getItem(key) === todayKey) return;
+    new Notification("Heo đất – Lãi kép", { body: "Đến ngày chốt heo đất. Hãy xem số tiền gom được và ghi khoản gửi nếu bạn đã mang tiền đến ngân hàng." });
+    window.localStorage.setItem(key, todayKey);
+  }, [due]);
+
+  async function enablePiggyNotification() {
+    if (typeof Notification === "undefined") {
+      setNotificationNote("Thiết bị/trình duyệt này không hỗ trợ thông báo. Nhắc trong app vẫn hoạt động.");
+      return;
+    }
+    const permission = await Notification.requestPermission();
+    setNotificationNote(permission === "granted" ? "Đã bật thông báo trên trình duyệt này. App cần được mở vào ngày nhắc để kiểm tra lịch." : "Bạn chưa cấp quyền thông báo; nhắc trong app vẫn còn.");
+  }
 
   function saveSmallAmount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -88,6 +110,8 @@ export function PiggyBankPanel() {
           <p className="text-sm font-medium text-muted">Gom tiền nhỏ mỗi ngày</p>
           <h2 className="text-xl font-semibold">Heo đất</h2>
           <p className="mt-1 text-sm text-muted">Ghi 2.000đ, 3.000đ, 5.000đ… rồi chốt gửi ngân hàng khi đủ tiền.</p>
+        <Button className="mt-2" size="sm" variant="secondary" onClick={() => void enablePiggyNotification()}>Bật thông báo ngày chốt</Button>
+        {notificationNote ? <p className="mt-2 text-xs text-muted">{notificationNote}</p> : null}
         </div>
         <div className="rounded-2xl bg-bg px-4 py-3 sm:text-right">
           <p className="text-xs text-muted">Đang có trong heo</p>
@@ -164,7 +188,7 @@ export function PiggyBankPanel() {
         </label>
         <div className="grid grid-cols-2 gap-2">
           <label className="text-sm font-medium">Nhắc chốt
-            <select className={fieldClass + " mt-1"} value={frequency} onChange={(event) => setReminder(event.target.value as "weekly" | "monthly", reminderDay)}>
+            <select className={fieldClass + " mt-1"} value={frequency} onChange={(event) => { const next = event.target.value as "weekly" | "monthly"; setReminder(next, next === "monthly" ? Math.max(1, reminderDay) : Math.min(6, reminderDay)); }}>
               <option value="weekly">Hàng tuần</option><option value="monthly">Hàng tháng</option>
             </select>
           </label>
