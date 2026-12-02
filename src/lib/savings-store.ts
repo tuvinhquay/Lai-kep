@@ -82,6 +82,10 @@ export const useSavings = create<SavingsState>()(
       deposits: [],
       schedules: [],
       settlements: [],
+      piggyEntries: [],
+      piggyGoal: 500000,
+      piggyReminderFrequency: "weekly",
+      piggyReminderDay: 0,
       settings: defaultSettings,
       banks: cloneTopBanks(),
       lastNotifiedOn: null,
@@ -104,6 +108,20 @@ export const useSavings = create<SavingsState>()(
       addSettlement: (record) => set((state) => ({
         settlements: [{ ...record, id: crypto.randomUUID() }, ...state.settlements],
       })),
+      addPiggyEntry: (entry) => set((state) => ({
+        piggyEntries: [{ ...entry, id: crypto.randomUUID() }, ...state.piggyEntries],
+      })),
+      transferPiggy: (entry) => {
+        const current = useSavings.getState();
+        if (!canTransferFromPiggy(current.piggyEntries ?? [], entry.amount)) return false;
+        set((state) => ({
+          piggyEntries: [{ ...entry, kind: "transfer" as const, id: crypto.randomUUID() }, ...state.piggyEntries],
+        }));
+        return true;
+      },
+      removePiggyEntry: (id) => set((state) => ({ piggyEntries: state.piggyEntries.filter((entry) => entry.id !== id) })),
+      setPiggyGoal: (goal) => set({ piggyGoal: goal }),
+      setPiggyReminder: (frequency, day) => set({ piggyReminderFrequency: frequency, piggyReminderDay: day }),
       updateDeposit: (id, deposit) =>
         set((state) => ({
           deposits: state.deposits.map((item) => (item.id === id ? { ...deposit, id } : item)),
@@ -142,6 +160,10 @@ export async function setSavingsAccountScope(uid: string | null): Promise<void> 
     deposits: [],
     schedules: [],
     settlements: [],
+    piggyEntries: [],
+    piggyGoal: 500000,
+    piggyReminderFrequency: "weekly",
+    piggyReminderDay: 0,
     settings: defaultSettings,
     banks: cloneTopBanks(),
     lastNotifiedOn: null,
