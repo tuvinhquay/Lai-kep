@@ -61,7 +61,8 @@ export function PiggyBankPanel() {
       setFeedback("Chọn ngân hàng và nhập lãi suất hợp lệ.");
       return;
     }
-    const ok = transfer({ amount: parsed, date: transferDate, note: "Chuyển heo đất vào tiền gửi ngân hàng" });
+    const depositId = crypto.randomUUID();
+    const ok = transfer({ amount: parsed, date: transferDate, note: "Chuyển heo đất vào tiền gửi ngân hàng", linkedDepositId: depositId });
     if (!ok) {
       setFeedback("Số dư heo đất vừa thay đổi. Hãy kiểm tra lại.");
       return;
@@ -75,7 +76,7 @@ export function PiggyBankPanel() {
       note: "Từ Heo đất" + (term ? " · Kỳ hạn " + term + " tháng" : ""),
       termMonths: term ? Number(term) : null,
       renewalMode: "none",
-    });
+    }, depositId);
     setTransferAmount("");
     setFeedback("Đã chuyển số tiền ghi sổ từ Heo đất sang khoản tiền gửi. Đây chỉ là ghi chép, app không giao dịch ngân hàng.");
   }
@@ -192,7 +193,7 @@ export function PiggyBankPanel() {
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <strong className={entry.kind === "add" ? "text-positive" : "text-muted"}>{entry.kind === "add" ? "+" : "−"}{formatVnd(entry.amount)}</strong>
-                  <button type="button" className="text-xs underline" onClick={() => removeEntry(entry.id)}>Xóa</button>
+                  {entry.kind === "add" ? <button type="button" className="text-xs underline" onClick={() => removeEntry(entry.id)}>Xóa</button> : null}
                 </div>
               </li>
             ))}
