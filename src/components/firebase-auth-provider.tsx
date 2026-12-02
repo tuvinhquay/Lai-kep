@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   GoogleAuthProvider,
   onAuthStateChanged,
@@ -59,19 +59,19 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  async function signIn() {
+  const signIn = useCallback(async () => {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
     await signInWithPopup(firebaseAuth, provider);
-  }
+  }, []);
 
-  async function signOut() {
+  const signOut = useCallback(async () => {
     await firebaseSignOut(firebaseAuth);
-  }
+  }, []);
 
   const value = useMemo(
     () => ({ user, pending, authError, signIn, signOut }),
-    [user, pending, authError],
+    [user, pending, authError, signIn, signOut],
   );
 
   return <FirebaseAuthContext.Provider value={value}>{children}</FirebaseAuthContext.Provider>;
