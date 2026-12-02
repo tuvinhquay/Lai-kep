@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { formatDay, formatVnd, parsePercent, parseVnd } from "@/lib/money";
-import { canTransferFromPiggy, isPiggyReminderDue, summarizePiggy } from "@/lib/piggy-bank";
+import { canTransferFromPiggy, isPiggyReminderDue, summarizePiggy, type PiggyEntry } from "@/lib/piggy-bank";
 import { useSavings } from "@/lib/savings-store";
 import { Button } from "@/components/ui/button";
 
@@ -14,6 +14,7 @@ export function PiggyBankPanel() {
   const addEntry = useSavings((state) => state.addPiggyEntry);
   const transfer = useSavings((state) => state.transferPiggy);
   const removeEntry = useSavings((state) => state.removePiggyEntry);
+  const updateEntry = useSavings((state) => state.updatePiggyEntry);
   const setGoal = useSavings((state) => state.setPiggyGoal);
   const setReminder = useSavings((state) => state.setPiggyReminder);
   const addDeposit = useSavings((state) => state.addDeposit);
@@ -32,6 +33,10 @@ export function PiggyBankPanel() {
   const [feedback, setFeedback] = useState("");
   const [notificationNote, setNotificationNote] = useState("");
   const [historySearch, setHistorySearch] = useState("");
+  const [editingEntry, setEditingEntry] = useState<PiggyEntry | null>(null);
+  const [editAmount, setEditAmount] = useState("");
+  const [editDate, setEditDate] = useState("");
+  const [editNote, setEditNote] = useState("");
 
   const summary = useMemo(() => summarizePiggy(entries), [entries]);
   const todayKey = formatDay(new Date());
@@ -78,6 +83,30 @@ export function PiggyBankPanel() {
     setAmount("");
     setNote("");
     setFeedback("Đã ghi tiền bỏ vào heo đất.");
+  }
+
+  function beginEditEntry(entry: PiggyEntry) {
+    setEditingEntry(entry);
+    setEditAmount(String(entry.amount));
+    setEditDate(entry.date);
+    setEditNote(entry.note);
+  }
+
+  function saveEditEntry(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingEntry) return;
+    const parsed = parseVnd(editAmount);
+    if (parsed === null || parsed <= 0) {
+      setFeedback("Số tiền phải lớn hơn 0.");
+      return;
+    }
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(editDate)) {
+      setFeedback("Chọn ngày hợp lệ.");
+      return;
+    }
+    updateEntry(editingEntry.id, { amount: parsed, date: editDate, note: editNote.trim() });
+    setEditingEntry(null);
+    setFeedback("Đã cập nhật khoản tiền bỏ heo.");
   }
 
   function saveTransfer(event: FormEvent<HTMLFormElement>) {
@@ -216,18 +245,49 @@ export function PiggyBankPanel() {
           <span>Đã bỏ vào: <strong>{formatVnd(summary.totalAdded)}</strong></span>
           <span>Đã chuyển sang sổ ngân hàng: <strong>{formatVnd(summary.totalTransferred)}</strong></span>
         </div>
-        {entries.length ? (
+        <label className="mt-3 block text-sm font-medium">
+          Tìm trong lịch sử Heo đất
+          <input className={fieldClass + " mt-1"} value={historySearch} onChange={(event) => setHistorySearch(event.target.value)} placeholder="Tìm theo ngày, số tiền hoặc ghi chú…" />
+        </label>
+        {history.length ? (
           <ul className="mt-3 flex flex-col gap-2">
-            {entries.slice(0, 12).map((entry) => (
-              <li key={entry.id} className="flex items-center justify-between gap-3 rounded-xl bg-bg p-3 text-sm">
-                <div className="min-w-0">
-                  <p className="font-medium">{entry.kind === "add" ? "Bỏ vào heo" : "Chuyển sang ngân hàng"} · {entry.date}</p>
-                  {entry.note ? <p className="truncate text-muted">{entry.note}</p> : null}
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <strong className={entry.kind === "add" ? "text-positive" : "text-muted"}>{entry.kind === "add" ? "+" : "−"}{formatVnd(entry.amount)}</strong>
-                  {entry.kind === "add" ? <button type="button" className="text-xs underline" onClick={() => removeEntry(entry.id)}>Xóa</button> : null}
-                </div>
+            {history.slice(0, 12).map((entry) => (
+              <li key={entry.id} className="rounded-xl bg-bg p-3 text-sm">
+                {editingEntry?.id === entry.id ? (
+                  <form className="grid gap-2 sm:grid-cols-2" onSubmit={saveEditEntry}>
+                    <label className="font-medium">Số tiền (đồng)
+                      <input className={fieldClass + " mt-1"} inputMode="numeric" value={editAmount} onChange={(event) => setEditAmount(event.target.value)} required />
+                    </label>
+                    <label className="font-medium">Ngày
+                      <input className={fieldClass + " mt-1"} type="date" value={editDate} onChange={(event) => setEditDate(event.target.value)} required />
+                    </label>
+                    <label className="font-medium sm:col-span-2">Ghi chú
+                      <input className={fieldClass + " mt-1"} value={editNote} onChange={(event) => setEditNote(event.target.value)} />
+                    </label>
+                    <div className="flex gap-2 sm:col-span-2">
+                      <Button size="sm" type="submit">Lưu sửa</Button>
+                      <Button size="sm" type="button" variant="secondary" onClick={() => setEditingEntry(null)}>Hủy</Button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-medium">{entry.kind === "add" ? "Bỏ vào heo" : "Chuyển sang ngân hàng"} · {entry.date}</p>
+                      {entry.note ? <p className="truncate text-muted">{entry.note}</p> : null}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <strong className={entry.kind === "add" ? "text-positive" : "text-muted"}>{entry.kind === "add" ? "+" : "−"}{formatVnd(entry.amount)}</strong>
+                      {entry.kind === "add" ? (
+                        <>
+                          <button type="button" className="text-xs underline" onClick={() => beginEditEntry(entry)}>Sửa</button>
+                          <button type="button" className="text-xs text-danger underline" onClick={() => {
+                            if (window.confirm("Xóa khoản tiền bỏ heo này?")) removeEntry(entry.id);
+                          }}>Xóa</button>
+                        </>
+                      ) : <span className="text-xs text-muted">Đã liên kết</span>}
+                    </div>
+                  </div>
+                )}
               </li>
             ))}
           </ul>

@@ -8,6 +8,7 @@ import { SavingsReports } from "@/components/savings-reports";
 import { MaturityAlerts } from "@/components/maturity-alerts";
 import { SchedulePanel } from "@/components/schedule-panel";
 import { PiggyBankPanel } from "@/components/piggy-bank-panel";
+import { HelpGuide } from "@/components/help-guide";
 import { nextScheduleOccurrence } from "@/lib/contribution-schedules";
 import { maturityDateFor, maturityProjection, depositStatus } from "@/lib/deposit-contract";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,7 @@ export function Dashboard() {
   const schedules = useSavings((state) => state.schedules);
   const settlements = useSavings((state) => state.settlements);
   const settings = useSavings((state) => state.settings);
+  const patchSettings = useSavings((state) => state.patchSettings);
   const lastNotifiedOn = useSavings((state) => state.lastNotifiedOn);
   const markNotified = useSavings((state) => state.markNotified);
   const removeDeposit = useSavings((state) => state.removeDeposit);
@@ -55,6 +57,9 @@ export function Dashboard() {
   const [banksOpen, setBanksOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [notifyNote, setNotifyNote] = useState("");
+  const [editingTarget, setEditingTarget] = useState(false);
+  const [targetText, setTargetText] = useState(String(settings.monthlyTarget));
+  const [targetError, setTargetError] = useState("");
 
   useEffect(() => {
     setToday(new Date());
@@ -155,13 +160,58 @@ export function Dashboard() {
             >
               <h2 className="text-base font-semibold">{reminder.title}</h2>
               <p className="mt-1 text-sm">{reminder.body}</p>
-              <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <Button variant="secondary" size="sm" onClick={() => {
+                  setTargetText(settings.monthlyTarget > 0 ? String(settings.monthlyTarget) : "");
+                  setTargetError("");
+                  setEditingTarget((value) => !value);
+                }}>
+                  {editingTarget ? "Đóng chỉnh sửa" : "Chỉnh mục tiêu"}
+                </Button>
                 <Button variant="secondary" size="sm" onClick={() => void enableNotify()}>
                   <Bell className="size-4" />
                   Bật nhắc trên máy
                 </Button>
                 {notifyNote ? <p className="text-sm text-muted">{notifyNote}</p> : null}
               </div>
+              {editingTarget ? (
+                <form className="mt-3 rounded-xl border border-emerald-900/15 bg-white/65 p-3" onSubmit={(event) => {
+                  event.preventDefault();
+                  const value = targetText.trim() === "" ? 0 : parseVnd(targetText);
+                  if (value === null || value < 0) {
+                    setTargetError("Nhập số tiền hợp lệ, ví dụ 100000 hoặc 100.000.");
+                    return;
+                  }
+                  patchSettings({ monthlyTarget: value });
+                  setTargetText(value ? String(value) : "");
+                  setTargetError("");
+                  setEditingTarget(false);
+                }}>
+                  <label className="block text-sm font-medium">
+                    Mục tiêu muốn gửi mỗi tháng (đồng)
+                    <input
+                      autoFocus
+                      inputMode="numeric"
+                      value={targetText}
+                      onChange={(event) => { setTargetText(event.target.value); setTargetError(""); }}
+                      placeholder="Ví dụ 100000"
+                      className="mt-1 h-11 w-full rounded-lg border border-border bg-white px-3 font-normal tabular-nums text-slate-900"
+                    />
+                  </label>
+                  <p className="mt-1 text-xs text-muted">Nhập 100000 để đặt mục tiêu 100.000đ. Để trống hoặc chọn bỏ mục tiêu nếu không muốn theo dõi.</p>
+                  {targetError ? <p role="alert" className="mt-2 text-sm text-danger">{targetError}</p> : null}
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button type="submit" size="sm">Lưu mục tiêu</Button>
+                    <Button type="button" variant="secondary" size="sm" onClick={() => {
+                      patchSettings({ monthlyTarget: 0 });
+                      setTargetText("");
+                      setTargetError("");
+                      setEditingTarget(false);
+                    }}>Bỏ mục tiêu</Button>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setEditingTarget(false)}>Hủy</Button>
+                  </div>
+                </form>
+              ) : null}
             </section>
           ) : (
             <section className="panel h-28 p-4" />
@@ -194,6 +244,8 @@ export function Dashboard() {
           </section>
 
           <PiggyBankPanel />
+
+          <HelpGuide />
 
           <AccountBackupPanel />
 
@@ -341,6 +393,12 @@ export function Dashboard() {
           </details>
         </main>
       </div>
+
+      <footer className="mx-auto w-full max-w-6xl px-4 pb-8 text-center lg:px-6">
+        <p className="border-t border-emerald-950/15 pt-5 text-sm font-medium tracking-wide text-emerald-950">
+          Ứng dụng quản lý tài chính được phát triển bởi Q-89
+        </p>
+      </footer>
 
       <DepositDialog mode={editor} onClose={() => setEditor(null)} />
       <Dialog
