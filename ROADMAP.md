@@ -10,7 +10,7 @@
 ## Phase 1 — App design, deposit terms and reports
 - [x] Emerald glass interface with legible contrast
 - [x] Optional MP4 background component and gradient fallback
-- [x] Local media/icon folder structure and SVG app icon
+- [x] Local media/icon folder structure, SVG fallback icon and supplied coin PNG icon
 - [x] Deposit term-month and renewal preference
 - [x] Maturity date and estimated maturity amount
 - [x] Upcoming/overdue maturity panel
@@ -19,7 +19,7 @@
 - [x] Maturity helper unit tests added to test command
 - [x] Verify typecheck, tests, lint and build in GitHub Actions
 - [ ] Test latest deployed UI (Vercel currently rate-limited)
-- [ ] Add the actual licensed public/media/video.mp4 file
+- [x] Add the supplied looping public/media/video.mp4 file
 
 ## Phase 2 — Recurring contributions
 - [x] Daily, weekly, monthly, quarterly and yearly schedules
@@ -40,7 +40,7 @@
 - [ ] Encrypt the live local data store at rest and design safe key recovery
 
 ## Phase 5 — Final responsive/PWA release
-- [ ] Installable icons (192/512 PNG), manifest review
+- [x] Supplied coin PNG connected to browser favicon and PWA manifest\n- [ ] Export dedicated 192×192 and 512×512 installable PNG variants and verify manifest on devices
 - [ ] Performance, accessibility and mobile layout checks
 - [ ] Browser notification limitations and test matrix
 - [ ] Production Vercel/Firebase configuration verification
