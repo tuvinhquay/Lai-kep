@@ -41,6 +41,19 @@ function useReady() {
   return ready;
 }
 
+const QUICK_LINKS = [
+  ["overview", "Tổng quan"],
+  ["simulator", "Mô phỏng từng sổ"],
+  ["deposits", "Các lần gửi"],
+  ["piggy-bank", "Heo đất"],
+  ["schedule", "Lịch gửi"],
+  ["reports", "Báo cáo"],
+  ["maturity", "Đáo hạn"],
+  ["guide", "Hướng dẫn"],
+  ["backup", "Sao lưu"],
+  ["settings", "Thông số"],
+] as const;
+
 export function Dashboard() {
   const ready = useReady();
   const deposits = useSavings((state) => state.deposits);
@@ -134,12 +147,31 @@ export function Dashboard() {
 
       <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 lg:grid-cols-[18rem_minmax(0,1fr)] lg:px-6">
         <aside className="hidden lg:block">
-          <div className="panel sticky top-4 max-h-screen overflow-y-auto p-4">
-            <BankRail />
+          <div className="panel sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto p-3">
+            <div className="px-2 pb-2">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800">Điều hướng</p>
+              <h2 className="mt-1 text-base font-semibold">Không gian tiết kiệm</h2>
+            </div>
+            <nav aria-label="Điều hướng nhanh" className="flex flex-col gap-1">
+              {QUICK_LINKS.map(([id, label]) => (
+                <a key={id} href={`#${id}`} className="rounded-xl px-3 py-2 text-sm font-medium text-emerald-950 transition hover:bg-emerald-900/10 focus-visible:outline-2 focus-visible:outline-amber-700">
+                  {label}
+                </a>
+              ))}
+            </nav>
+            <details className="mt-3 border-t border-emerald-900/15 pt-3">
+              <summary className="cursor-pointer rounded-xl px-3 py-2 text-sm font-semibold text-emerald-950 hover:bg-emerald-900/10">Lãi suất 7 ngân hàng</summary>
+              <div className="mt-3"><BankRail /></div>
+            </details>
           </div>
         </aside>
 
         <main className="flex min-w-0 flex-col gap-4">
+          <nav aria-label="Điều hướng nhanh" className="sticky top-0 z-20 -mx-1 flex gap-2 overflow-x-auto rounded-2xl border border-emerald-900/15 bg-white/85 p-2 shadow-sm backdrop-blur lg:hidden">
+            {QUICK_LINKS.map(([id, label]) => (
+              <a key={id} href={`#${id}`} className="shrink-0 rounded-xl bg-emerald-900/8 px-3 py-2 text-xs font-semibold text-emerald-950">{label}</a>
+            ))}
+          </nav>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button className="lg:hidden" variant="secondary" onClick={() => setBanksOpen(true)}>
               <Landmark className="size-4" />
@@ -218,7 +250,7 @@ export function Dashboard() {
             <section className="panel h-28 p-4" />
           )}
 
-          <section className="grid gap-3 sm:grid-cols-2">
+          <section id="overview" className="scroll-mt-24 grid gap-3 sm:grid-cols-2">
             <article className="panel p-4 sm:col-span-2">
               <h2 className="text-sm font-medium text-muted">Tổng cộng, gốc và lãi tới hôm nay</h2>
               <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight">
@@ -244,25 +276,25 @@ export function Dashboard() {
             </article>
           </section>
 
-          <DailySavingsSimulator />
+          <div id="simulator" className="scroll-mt-24"><DailySavingsSimulator /></div>
 
-          <PiggyBankPanel />
+          <div id="piggy-bank" className="scroll-mt-24"><PiggyBankPanel /></div>
 
-          <HelpGuide />
+          <div id="guide" className="scroll-mt-24"><HelpGuide /></div>
 
-          <AccountBackupPanel />
+          <div id="backup" className="scroll-mt-24"><AccountBackupPanel /></div>
 
-          <SavingsReports deposits={deposits} settlements={settlements} />
-          <MaturityAlerts deposits={deposits} today={today ?? new Date()} />
-          <SchedulePanel today={today ?? new Date()} />
+          <div id="reports" className="scroll-mt-24"><SavingsReports deposits={deposits} settlements={settlements} /></div>
+          <div id="maturity" className="scroll-mt-24"><MaturityAlerts deposits={deposits} today={today ?? new Date()} /></div>
+          <div id="schedule" className="scroll-mt-24"><SchedulePanel today={today ?? new Date()} /></div>
 
-          <SettingsBar ready={ready} />
+          <div id="settings" className="scroll-mt-24"><SettingsBar ready={ready} /></div>
 
           {today && ready ? (
             <GrowthChart points={points} showPlan={settings.monthlyTarget > 0} />
           ) : null}
 
-          <section className="panel p-4">
+          <section id="deposits" className="scroll-mt-24 panel p-4">
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="text-base font-semibold">Các lần gửi</h2>
               <p className="text-sm text-muted">{ready ? `${deposits.length} dòng` : ""}</p>
