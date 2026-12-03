@@ -55,6 +55,30 @@ export function HelpGuide() {
             <p className="mt-2 text-sm leading-6 text-slate-700">{section.body}</p>
           </details>
         ))}
+        <details className="py-3">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-emerald-950">
+            9. Tính lãi riêng cho từng lần gửi
+            <ChevronDown className="size-4 shrink-0 text-muted" aria-hidden="true" />
+          </summary>
+          <div className="mt-3 space-y-3 text-sm leading-6 text-slate-700">
+            <div>
+              <p className="font-semibold text-emerald-950">Mỗi lần gửi là một khoản riêng</p>
+              <p>Khi gửi tiền lần nào, bạn ghi lần đó thành một khoản riêng trong sổ. Mỗi khoản có số tiền gốc, ngày gửi, lãi suất, kỳ hạn và ngày đáo hạn riêng. Không cộng nhiều lần gửi thành một sổ chung và không lấy ngày gửi đầu tiên làm ngày bắt đầu tính lãi cho các lần gửi sau.</p>
+            </div>
+            <div>
+              <p className="font-semibold text-emerald-950">Ví dụ: gửi 10.000 đồng, lãi suất 7%/năm, kỳ hạn 12 tháng</p>
+              <p>Giả sử bạn gửi 10.000 đồng ngày 01/01/2027. Ứng dụng tính lãi riêng trên đúng 10.000 đồng này và xác định ngày đáo hạn là 01/01/2028. Khi ngày mai bạn gửi thêm 10.000 đồng, hãy tạo một khoản gửi mới ngày 02/01/2027; khoản mới có kỳ hạn và ngày đáo hạn riêng là 02/01/2028.</p>
+            </div>
+            <div>
+              <p className="font-semibold text-emerald-950">Xem lãi và tiền nhận của từng khoản</p>
+              <p>Trong công cụ mô phỏng, nhập số tiền của một lần gửi, lãi suất, kỳ hạn và ngày gửi. Kết quả hiển thị tiền gốc, lãi ước tính riêng và tổng tiền dự kiến khi đáo hạn. Muốn tính lần gửi khác, thay thông tin hoặc đặt lại ví dụ rồi tính lại. Muốn lưu khoản đã gửi thật, dùng chức năng “Ghi lần gửi” trên ứng dụng.</p>
+            </div>
+            <div className="rounded-lg border border-amber-700/25 bg-amber-50/80 p-3 text-amber-950">
+              <p className="font-semibold">Lưu ý về công thức</p>
+              <p>Ứng dụng dùng cùng công thức tính lãi với sổ tiền gửi: lãi nhập gốc theo từng tháng đủ kỳ, ngày lẻ (nếu có) tính theo số ngày thực tế/365. Đây là kết quả ước tính; số thực nhận phụ thuộc biểu lãi, hợp đồng, cách trả lãi, phí, thuế và điều kiện của ngân hàng hoặc nhà cung cấp. Công cụ không tự chuyển tiền và không xác nhận mức gửi tối thiểu của bất kỳ sản phẩm nào.</p>
+            </div>
+          </div>
+        </details>
       </div>
     </section>
   );

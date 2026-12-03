@@ -1,62 +1,59 @@
 import { useMemo, useState } from "react";
 import { CalendarDays, Calculator, Info } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { TERM_OPTIONS, maturityProjection } from "@/lib/deposit-contract";
+import type { Deposit } from "@/lib/interest";
 import { formatDay, formatVnd, parsePercent, parseVnd, startOfDay } from "@/lib/money";
 
-type Simulation = {
-  principal: number;
-  interest: number;
-  total: number;
-  deposits: number;
-  days: number;
-  maturityDate: Date;
-};
-
-function simulateDailySavings(amount: number, rate: number, days: number, start: Date): Simulation {
-  const annualRate = rate / 100;
-  let principal = 0;
-  let interest = 0;
-  for (let day = 0; day < days; day += 1) {
-    principal += amount;
-    const remainingDays = days - day;
-    interest += amount * annualRate * (remainingDays / 365);
-  }
-  const maturityDate = new Date(start.getFullYear(), start.getMonth(), start.getDate() + days);
-  return { principal, interest, total: principal + interest, deposits: days, days, maturityDate };
-}
-
 export function DailySavingsSimulator() {
-  const [bank, setBank] = useState("MSB");
-  const [dailyText, setDailyText] = useState("10000");
+  const [amountText, setAmountText] = useState("10000");
   const [rateText, setRateText] = useState("7");
-  const [daysText, setDaysText] = useState("365");
-  const [startText, setStartText] = useState(() => formatDay(startOfDay(new Date())));
-  const [error, setError] = useState("");
+  const [termText, setTermText] = useState("12");
+  const [dateText, setDateText] = useState(() => formatDay(startOfDay(new Date())));
 
   const result = useMemo(() => {
-    const amount = parseVnd(dailyText);
-    const rate = parsePercent(rateText);
-    const days = Number(daysText);
-    if (amount === null || amount <= 0 || rate === null || !Number.isInteger(days) || days < 1 || days > 3650 || !/^\d{4}-\d{2}-\d{2}$/.test(startText)) return null;
-    const start = new Date(Number(startText.slice(0, 4)), Number(startText.slice(5, 7)) - 1, Number(startText.slice(8, 10)));
-    if (formatDay(start) !== startText) return null;
-    return simulateDailySavings(amount, rate, days, start);
-  }, [dailyText, rateText, daysText, startText]);
+    const amount = parseVnd(amountText);
+    const annualRate = parsePercent(rateText);
+    const termMonths = Number(termText);
 
-  function validate() {
-    const amount = parseVnd(dailyText);
-    const rate = parsePercent(rateText);
-    const days = Number(daysText);
-    if (amount === null || amount <= 0) return "Số tiền gửi mỗi ngày phải lớn hơn 0.";
-    if (rate === null) return "Lãi suất phải từ 0 đến 30%/năm.";
-    if (!Number.isInteger(days) || days < 1 || days > 3650) return "Thời gian mô phỏng từ 1 đến 3.650 ngày.";
-    if (!result) return "Ngày bắt đầu không hợp lệ.";
-    return "";
-  }
+    if (
+      amount === null ||
+      amount <= 0 ||
+      annualRate === null ||
+      !Number.isInteger(termMonths) ||
+      termMonths < 1 ||
+      termMonths > 120 ||
+      !/^\\d{4}-\\d{2}-\\d{2}$/.test(dateText)
+    ) {
+      return null;
+    }
 
-  const amount = parseVnd(dailyText);
-  const rate = parsePercent(rateText);
-  const days = Number(daysText);
+    const [year, month, day] = dateText.split("-").map(Number);
+    const date = new Date(year, month - 1, day);
+    if (formatDay(date) !== dateText) return null;
+
+    const deposit: Deposit = {
+      id: "single-deposit-simulation",
+      amount,
+      date: dateText,
+      bankId: "simulation",
+      bankName: "Khoản gửi mô phỏng",
+      annualRate,
+      note: "",
+      termMonths,
+      renewalMode: "none",
+    };
+
+    return maturityProjection(deposit);
+  }, [amountText, rateText, termText, dateText]);
+
+  const invalidMessage =
+    parseVnd(amountText) === null || (parseVnd(amountText) ?? 0) <= 0
+      ? "Số tiền gửi phải lớn hơn 0."
+      : parsePercent(rateText) === null
+        ? "Lãi suất phải từ 0 đến 30%/năm."
+        : !Number.isInteger(Number(termText)) || Number(termText) < 1 || Number(termText) > 120
+          ? "Kỳ hạn phải từ 1 đến 120 tháng."
+          : "Ngày gửi không hợp lệ.";
 
   return (
     <section className="panel overflow-hidden p-4 sm:p-5">
@@ -65,69 +62,117 @@ export function DailySavingsSimulator() {
           <Calculator className="size-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-amber-800">Công cụ lập kế hoạch</p>
-          <h2 className="mt-1 text-lg font-semibold">Mô phỏng gửi tiền hằng ngày</h2>
-          <p className="mt-1 text-sm text-muted">Thử xem mỗi ngày góp một khoản nhỏ thì cuối kỳ có thể tích lũy được bao nhiêu.</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-amber-800">Công cụ tính lãi</p>
+          <h2 className="mt-1 text-lg font-semibold">Tính lãi cho từng lần gửi</h2>
+          <p className="mt-1 text-sm text-muted">
+            Mỗi lần gửi được tính như một khoản riêng, có ngày gửi và ngày đáo hạn riêng.
+          </p>
         </div>
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="block text-sm font-medium">
-          Ngân hàng / nơi dự định gửi
-          <select value={bank} onChange={(event) => setBank(event.target.value)} className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3">
-            <option value="MSB">MSB</option>
-            <option value="ZaloPay">ZaloPay / sản phẩm liên kết</option>
-            <option value="Khác">Ngân hàng / sản phẩm khác</option>
+          Số tiền của lần gửi này (đồng)
+          <input
+            inputMode="numeric"
+            value={amountText}
+            onChange={(event) => setAmountText(event.target.value)}
+            className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3 tabular-nums"
+          />
+        </label>
+        <label className="block text-sm font-medium">
+          Lãi suất (%/năm)
+          <input
+            inputMode="decimal"
+            value={rateText}
+            onChange={(event) => setRateText(event.target.value)}
+            className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3 tabular-nums"
+          />
+        </label>
+        <label className="block text-sm font-medium">
+          Kỳ hạn
+          <select
+            value={termText}
+            onChange={(event) => setTermText(event.target.value)}
+            className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3"
+          >
+            {TERM_OPTIONS.map((term) => (
+              <option key={term.value} value={term.value}>{term.label}</option>
+            ))}
           </select>
         </label>
         <label className="block text-sm font-medium">
-          Số tiền góp mỗi ngày (đồng)
-          <input inputMode="numeric" value={dailyText} onChange={(event) => setDailyText(event.target.value)} className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3 tabular-nums"/>
-        </label>
-        <label className="block text-sm font-medium">
-          Lãi suất giả định (%/năm)
-          <input inputMode="decimal" value={rateText} onChange={(event) => setRateText(event.target.value)} className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3 tabular-nums"/>
-        </label>
-        <label className="block text-sm font-medium">
-          Thời gian tích lũy (ngày)
-          <input inputMode="numeric" value={daysText} onChange={(event) => setDaysText(event.target.value)} className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3 tabular-nums"/>
-        </label>
-        <label className="block text-sm font-medium sm:col-span-2">
-          Ngày bắt đầu gửi
+          Ngày gửi khoản này
           <span className="relative mt-1 block">
-            <CalendarDays className="pointer-events-none absolute left-3 top-3 size-4 text-muted"/>
-            <input type="date" value={startText} onChange={(event) => setStartText(event.target.value)} className="h-11 w-full rounded-lg border border-border bg-bg pl-10 pr-3"/>
+            <CalendarDays className="pointer-events-none absolute left-3 top-3 size-4 text-muted" />
+            <input
+              type="date"
+              value={dateText}
+              onChange={(event) => setDateText(event.target.value)}
+              className="h-11 w-full rounded-lg border border-border bg-bg pl-10 pr-3"
+            />
           </span>
         </label>
       </div>
 
       <div className="mt-4 rounded-xl border border-emerald-900/15 bg-emerald-950/[0.04] p-3">
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-sm font-medium text-muted">Tổng tiền gốc góp</span>
-          <strong className="tabular-nums">{result ? formatVnd(result.principal) : "—"}</strong>
-        </div>
-        <div className="mt-2 flex items-center justify-between gap-3">
-          <span className="text-sm font-medium text-muted">Lãi ước tính</span>
-          <strong className="tabular-nums text-emerald-800">{result ? formatVnd(result.interest) : "—"}</strong>
-        </div>
-        <div className="my-3 border-t border-emerald-900/15"/>
-        <p className="text-sm text-muted">Tổng gốc và lãi dự kiến khi kết thúc</p>
-        <p className="mt-1 text-2xl font-bold tracking-tight text-emerald-900 tabular-nums">{result ? formatVnd(result.total) : "—"}</p>
-        {result ? <p className="mt-1 text-xs text-muted">{result.deposits.toLocaleString("vi-VN")} lần góp · ngày kết thúc {result.maturityDate.toLocaleDateString("vi-VN")}</p> : null}
+        {result ? (
+          <>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm font-medium text-muted">Tiền gốc của lần gửi</span>
+              <strong className="tabular-nums">{formatVnd(result.principal)}</strong>
+            </div>
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <span className="text-sm font-medium text-muted">Lãi ước tính riêng khoản này</span>
+              <strong className="tabular-nums text-emerald-800">{formatVnd(result.estimatedInterest)}</strong>
+            </div>
+            <div className="my-3 border-t border-emerald-900/15" />
+            <p className="text-sm text-muted">Tổng gốc + lãi dự kiến khi đáo hạn</p>
+            <p className="mt-1 text-2xl font-bold tracking-tight text-emerald-900 tabular-nums">
+              {formatVnd(result.estimatedTotal)}
+            </p>
+            <p className="mt-2 text-sm text-muted">
+              Ngày gửi: {new Date(dateText + "T00:00:00").toLocaleDateString("vi-VN")}
+              {" · "}Ngày đáo hạn: {new Date(result.maturityDate + "T00:00:00").toLocaleDateString("vi-VN")}
+            </p>
+          </>
+        ) : (
+          <p role="alert" className="text-sm text-danger">{invalidMessage}</p>
+        )}
       </div>
 
-      {error ? <p role="alert" className="mt-2 text-sm text-danger">{error}</p> : null}
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button type="button" size="sm" onClick={() => setError(validate())}>Kiểm tra mô phỏng</Button>
-        <Button type="button" size="sm" variant="secondary" onClick={() => { setBank("MSB"); setDailyText("10000"); setRateText("7"); setDaysText("365"); setStartText(formatDay(startOfDay(new Date()))); setError(""); }}>Đặt ví dụ 10.000đ/ngày</Button>
+        <button
+          type="button"
+          onClick={() => {
+            setAmountText("10000");
+            setRateText("7");
+            setTermText("12");
+            setDateText(formatDay(startOfDay(new Date())));
+          }}
+          className="min-h-10 rounded-lg border border-border bg-white/60 px-3 text-sm font-semibold"
+        >
+          Đặt ví dụ 10.000đ · 7% · 12 tháng
+        </button>
       </div>
 
       <div className="mt-4 flex gap-2 rounded-xl border border-amber-700/25 bg-amber-50/70 p-3 text-sm text-amber-950">
-        <Info className="mt-0.5 size-4 shrink-0"/>
+        <Info className="mt-0.5 size-4 shrink-0" />
         <div>
-          <p className="font-semibold">Giả định cần đọc trước khi dùng</p>
-          <p className="mt-1">Mô hình cộng lãi đơn theo số ngày thực tế/365 cho từng khoản góp, tất cả khoản góp cùng kết thúc vào ngày cuối kỳ. Đây là mô phỏng kế hoạch tích lũy, không phải cam kết lợi nhuận hay xác nhận sản phẩm {bank} cho phép nạp tiền hằng ngày.</p>
-          <p className="mt-1">Lãi suất do bạn nhập; thay đổi theo hợp đồng, sản phẩm, số tiền tối thiểu và điều kiện ngân hàng. Không tự động cập nhật lãi suất thị trường.</p>
+          <p className="font-semibold">Cách tính và cách ghi sổ</p>
+          <p className="mt-1">
+            Công cụ chỉ tính cho một lần gửi đang nhập. Khi bạn gửi thêm lần khác, hãy ghi thành một khoản mới với số tiền,
+            ngày gửi, lãi suất và kỳ hạn riêng; ứng dụng không gộp các khoản lại để tính lãi chung.
+          </p>
+          <p className="mt-1">
+            Kết quả dùng cùng công thức tính lãi của sổ tiền gửi trong ứng dụng: lãi nhập gốc theo từng tháng đủ kỳ,
+            ngày lẻ (nếu có) tính theo số ngày thực tế/365. Lãi suất do bạn nhập, không phải báo giá tự động của ngân hàng.
+            Số thực nhận còn phụ thuộc hợp đồng, cách trả lãi, phí, thuế và điều kiện sản phẩm.
+          </p>
+          <p className="mt-1">
+            Đây là công cụ ước tính, không tự chuyển tiền và không xác nhận ngân hàng cho phép gửi số tiền tối thiểu
+            như 10.000 đồng.
+          </p>
         </div>
       </div>
     </section>
