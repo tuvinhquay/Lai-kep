@@ -41,3 +41,31 @@ test("term deposit stops earning estimated interest after maturity", () => {
   assert.equal(afterMaturity.balance, onMaturity.balance);
   assert.equal(afterMaturity.interest, onMaturity.interest);
 });
+
+test("each 10,000đ deposit has its own 12-month maturity and interest", () => {
+  const first: Deposit = {
+    ...sample,
+    id: "first",
+    amount: 10_000,
+    date: "2027-01-01",
+    annualRate: 7,
+    termMonths: 12,
+  };
+  const second: Deposit = {
+    ...first,
+    id: "second",
+    date: "2027-01-02",
+  };
+
+  const firstProjection = maturityProjection(first);
+  const secondProjection = maturityProjection(second);
+
+  assert.equal(firstProjection?.maturityDate, "2028-01-01");
+  assert.equal(secondProjection?.maturityDate, "2028-01-02");
+  assert.equal(firstProjection?.principal, 10_000);
+  assert.equal(secondProjection?.principal, 10_000);
+
+  const expectedInterest = 10_000 * ((1 + 0.07 / 12) ** 12 - 1);
+  assert.ok(Math.abs((firstProjection?.estimatedInterest ?? 0) - expectedInterest) < 0.0001);
+  assert.ok(Math.abs((secondProjection?.estimatedInterest ?? 0) - expectedInterest) < 0.0001);
+});
