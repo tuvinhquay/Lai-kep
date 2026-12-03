@@ -47,7 +47,7 @@ export function HelpGuide() {
       </div>
       <div className="mt-3 divide-y divide-border">
         {sections.map((section, index) => (
-          <details key={section.title} className="py-3" open={index === 0}>
+          <details key={section.title} className="py-3">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-emerald-950">
               {section.title}
               <ChevronDown className="size-4 shrink-0 text-muted" aria-hidden="true" />

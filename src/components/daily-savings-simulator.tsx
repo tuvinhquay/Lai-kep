@@ -22,7 +22,7 @@ export function DailySavingsSimulator() {
       !Number.isInteger(termMonths) ||
       termMonths < 1 ||
       termMonths > 120 ||
-      !/^\\d{4}-\\d{2}-\\d{2}$/.test(dateText)
+      !/^\d{4}-\d{2}-\d{2}$/.test(dateText)
     ) {
       return null;
     }
@@ -156,25 +156,18 @@ export function DailySavingsSimulator() {
         </button>
       </div>
 
-      <div className="mt-4 flex gap-2 rounded-xl border border-amber-700/25 bg-amber-50/70 p-3 text-sm text-amber-950">
-        <Info className="mt-0.5 size-4 shrink-0" />
-        <div>
-          <p className="font-semibold">Cách tính và cách ghi sổ</p>
-          <p className="mt-1">
-            Công cụ chỉ tính cho một lần gửi đang nhập. Khi bạn gửi thêm lần khác, hãy ghi thành một khoản mới với số tiền,
-            ngày gửi, lãi suất và kỳ hạn riêng; ứng dụng không gộp các khoản lại để tính lãi chung.
-          </p>
-          <p className="mt-1">
-            Kết quả dùng cùng công thức tính lãi của sổ tiền gửi trong ứng dụng: lãi nhập gốc theo từng tháng đủ kỳ,
-            ngày lẻ (nếu có) tính theo số ngày thực tế/365. Lãi suất do bạn nhập, không phải báo giá tự động của ngân hàng.
-            Số thực nhận còn phụ thuộc hợp đồng, cách trả lãi, phí, thuế và điều kiện sản phẩm.
-          </p>
-          <p className="mt-1">
-            Đây là công cụ ước tính, không tự chuyển tiền và không xác nhận ngân hàng cho phép gửi số tiền tối thiểu
-            như 10.000 đồng.
-          </p>
+      <details className="mt-3 rounded-xl border border-amber-700/25 bg-amber-50/70 p-3 text-sm text-amber-950">
+        <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold">
+          <Info className="size-4 shrink-0" />
+          Cách tính và cách ghi sổ
+          <span className="ml-auto text-xs font-medium text-amber-800">Xem thêm</span>
+        </summary>
+        <div className="mt-2 space-y-2 leading-5">
+          <p>Mỗi lần gửi là một khoản riêng. Lần gửi tiếp theo phải có ngày gửi, số tiền, lãi suất và kỳ hạn riêng; app không gộp các khoản.</p>
+          <p>App tính lãi kép theo từng tháng đủ kỳ; ngày lẻ tính theo số ngày thực tế/365, cùng công thức với sổ tiền gửi.</p>
+          <p className="text-xs text-amber-900/80">Kết quả chỉ để ước tính, không tự chuyển tiền và không thay thế điều kiện trong hợp đồng ngân hàng.</p>
         </div>
-      </div>
+      </details>
     </section>
   );
 }
