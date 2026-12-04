@@ -42,6 +42,7 @@ type SavingsState = {
 const STORAGE_NAME = "lai-kep-so-tiet-kiem";
 const ACTIVE_UID_KEY = "lai-kep-active-uid";
 let activeScope = "guest";
+let suppressScopedWrites = false;
 
 const memoryStorage = {
   getItem: () => null,
@@ -70,6 +71,7 @@ const scopedStorage = {
     return value;
   },
   setItem: (name: string, value: string) => {
+    if (suppressScopedWrites) return;
     if (typeof window !== "undefined") window.localStorage.setItem(`${name}:${activeScope}`, value);
   },
   removeItem: (name: string) => {
@@ -159,6 +161,8 @@ export const useSavings = create<SavingsState>()(
 export async function setSavingsAccountScope(uid: string | null): Promise<void> {
   const nextScope = uid || "guest";
   if (nextScope === activeScope) return;
+  // Avoid writing the temporary empty state into the destination account namespace.
+  suppressScopedWrites = true;
   activeScope = nextScope;
   if (typeof window !== "undefined") {
     window.localStorage.setItem(ACTIVE_UID_KEY, nextScope === "guest" ? "" : nextScope);
@@ -175,6 +179,7 @@ export async function setSavingsAccountScope(uid: string | null): Promise<void> 
     banks: cloneTopBanks(),
     lastNotifiedOn: null,
   });
+  suppressScopedWrites = false;
   useSavings.persist.setOptions({ name: STORAGE_NAME });
   await useSavings.persist.rehydrate();
 }
