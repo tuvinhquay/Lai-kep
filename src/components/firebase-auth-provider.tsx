@@ -1,7 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Capacitor } from "@capacitor/core";
+import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
 import {
   GoogleAuthProvider,
   onAuthStateChanged,
+  signInWithCredential,
   signInWithPopup,
   signOut as firebaseSignOut,
   type User,
@@ -60,12 +63,29 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = useCallback(async () => {
+    if (Capacitor.isNativePlatform()) {
+      const result = await FirebaseAuthentication.signInWithGoogle({ skipNativeAuth: true });
+      const nativeCredential = result.credential as unknown as {
+        idToken?: string | null;
+        accessToken?: string | null;
+      } | null;
+      if (!nativeCredential?.idToken && !nativeCredential?.accessToken) {
+        throw new Error("Google không trả về thông tin xác thực. Hãy kiểm tra cấu hình Android trong Firebase.");
+      }
+      const credential = GoogleAuthProvider.credential(
+        nativeCredential.idToken ?? null,
+        nativeCredential.accessToken ?? null,
+      );
+      await signInWithCredential(firebaseAuth, credential);
+      return;
+    }
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
     await signInWithPopup(firebaseAuth, provider);
   }, []);
 
   const signOut = useCallback(async () => {
+    if (Capacitor.isNativePlatform()) await FirebaseAuthentication.signOut();
     await firebaseSignOut(firebaseAuth);
   }, []);
 
