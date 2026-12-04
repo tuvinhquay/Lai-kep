@@ -16,7 +16,7 @@ test("maturity cashflow groups only deposits maturing inside selected future win
 });
 
 test("daily plan creates independent daily deposits and cash payouts at maturity", () => {
-  const result = simulateDailyPlan({ dailyAmount:10000, annualRate:6.5, termMonths:12, startDate:"2026-01-01", maxYears:2, monthlyTarget:300000 });
+  const result = simulateDailyPlan({ dailyAmount:10000, annualRate:6.5, termMonths:12, startDate:"2026-01-01", maxYears:2, monthlyTarget:250000 });
   assert.equal(result.totalDeposited, 7300000);
   assert.equal(result.months[0].count, 31);
   assert.ok(result.months[0].total > result.months[0].principal);
