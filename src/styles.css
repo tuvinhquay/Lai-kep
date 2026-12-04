@@ -1,8 +1,7 @@
-@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
   --color-bg: #f4f2ee;
   --color-surface: #fffcf8;
   --color-sunken: #ebe7e0;
@@ -256,4 +255,30 @@ textarea:focus {
   .panel {
     padding-inline: 0.875rem;
   }
+}
+
+
+/* Native Android safe-area and offline-first layout */
+@layer base {
+  html,
+  body {
+    width: 100%;
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    min-height: 100svh;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  #root {
+    min-height: 100svh;
+  }
+}
+
+.app-shell,
+.app-content {
+  min-height: 100svh;
 }
