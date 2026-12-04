@@ -10,6 +10,8 @@ import { SchedulePanel } from "@/components/schedule-panel";
 import { PiggyBankPanel } from "@/components/piggy-bank-panel";
 import { HelpGuide } from "@/components/help-guide";
 import { DailySavingsSimulator } from "@/components/daily-savings-simulator";
+import { MaturityCashflowPanel } from "@/components/maturity-cashflow-panel";
+import { LongTermPlanner } from "@/components/long-term-planner";
 import { nextScheduleOccurrence } from "@/lib/contribution-schedules";
 import { maturityDateFor, maturityProjection, depositStatus } from "@/lib/deposit-contract";
 import { Button } from "@/components/ui/button";
@@ -49,6 +51,8 @@ const QUICK_LINKS = [
   ["schedule", "Lịch gửi"],
   ["reports", "Báo cáo"],
   ["maturity", "Đáo hạn"],
+  ["maturity-cashflow", "Dòng tiền đáo hạn"],
+  ["long-term-planner", "Kế hoạch dài hạn"],
   ["guide", "Hướng dẫn"],
   ["backup", "Sao lưu"],
   ["settings", "Thông số"],
@@ -286,6 +290,8 @@ export function Dashboard() {
 
           <div id="reports" className="scroll-mt-24"><SavingsReports deposits={deposits} settlements={settlements} /></div>
           <div id="maturity" className="scroll-mt-24"><MaturityAlerts deposits={deposits} today={today ?? new Date()} /></div>
+          <MaturityCashflowPanel deposits={deposits} today={today ?? new Date()} />
+          <LongTermPlanner />
           <div id="schedule" className="scroll-mt-24"><SchedulePanel today={today ?? new Date()} /></div>
 
           <div id="settings" className="scroll-mt-24"><SettingsBar ready={ready} /></div>
