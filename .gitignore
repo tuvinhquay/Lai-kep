@@ -5,3 +5,9 @@ grok-workspace.zip
 .env
 .env.*
 !.env.example
+
+# Local dependencies and generated Android build outputs
+node_modules/
+dist-capacitor/
+android/
+assets/
