@@ -178,7 +178,7 @@ export function PinLockGate({ uid, children }: { uid: string; children: ReactNod
             </form>
           )}
           <p className="mt-4 text-center text-xs text-muted">
-            Mã PIN được lưu dưới dạng mã kiểm chứng, không lưu PIN gốc. Hãy sao lưu dữ liệu và ghi nhớ mã PIN.
+            PIN chỉ khóa giao diện ứng dụng; dữ liệu sổ hiện vẫn lưu trong bộ nhớ trình duyệt và chưa được mã hóa tại chỗ. Hãy bật khóa màn hình điện thoại, sao lưu định kỳ và ghi nhớ mã PIN.
           </p>
         </section>
       </main>
