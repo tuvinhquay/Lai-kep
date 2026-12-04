@@ -2,6 +2,10 @@
 
 The Android app uses a dedicated Vite client entry point. It bundles the savings interface, calculations, background video, logo and local assets into the APK. It does not load the Vercel/Nitro server at runtime.
 
+## Build the offline client locally
+
+Run `npm install`, then `npm run build:capacitor`. The output is written to `dist-capacitor/`; it is a local client bundle and does not need the Nitro/Vercel server at runtime. The Android wrapper is generated in CI so the repository does not need to commit generated Gradle files.
+
 ## Firebase Android setup (one time)
 
 1. Open Firebase Console → Project settings → Your apps → Add app → Android.
