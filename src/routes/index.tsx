@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Dashboard } from "@/components/dashboard";
 import { LoginScreen } from "@/components/login-screen";
+import { PinLockGate } from "@/components/pin-lock-gate";
 import { useFirebaseAuth } from "@/components/firebase-auth-provider";
 
 export const Route = createFileRoute("/")({ component: Home });
@@ -19,5 +20,9 @@ function Home() {
     );
   }
 
-  return user ? <Dashboard /> : <LoginScreen />;
+  return user ? (
+    <PinLockGate key={user.uid} uid={user.uid}>
+      <Dashboard />
+    </PinLockGate>
+  ) : <LoginScreen />;
 }
