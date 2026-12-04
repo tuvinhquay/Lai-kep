@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, Landmark, ShieldCheck } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useFirebaseAuth } from "@/components/firebase-auth-provider";
 
@@ -23,8 +23,8 @@ export function LoginScreen() {
   return (
     <main className="flex min-h-[100svh] items-center justify-center px-4 py-10">
       <section className="panel w-full max-w-md rounded-3xl p-6 sm:p-8">
-        <div className="flex size-14 items-center justify-center rounded-2xl border border-emerald-900/15 bg-white/70 text-emerald-900 shadow-sm">
-          <Landmark className="size-7" aria-hidden="true" />
+        <div className="flex size-16 items-center justify-center overflow-hidden rounded-2xl border border-emerald-900/15 bg-white/80 p-1 shadow-sm">
+          <img src="/icons/app-icon.png.png" alt="Biểu tượng Lãi kép" className="size-full rounded-xl object-contain" />
         </div>
         <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-emerald-900/75">
           Sổ tiết kiệm cá nhân
