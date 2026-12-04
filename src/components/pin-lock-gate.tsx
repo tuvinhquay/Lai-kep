@@ -198,11 +198,11 @@ export function PinLockGate({ uid, children }: { uid: string; children: ReactNod
                 </label>
               ) : null}
               {message ? <p role="alert" className="text-sm text-danger">{message}</p> : null}
-              <Button type="submit" block disabled={busy || pin.length !== 6 || (isSetup && confirmPin.length !== 6)}>
+              <Button type="submit" className="w-full" disabled={busy || pin.length !== 6 || (isSetup && confirmPin.length !== 6)}>
                 {busy ? "Đang kiểm tra…" : isSetup ? "Lưu mã PIN và mở ứng dụng" : "Mở khóa"}
               </Button>
               {status === "locked" ? (
-                <Button type="button" variant="ghost" block disabled={busy} onClick={() => void recoverPin()}>
+                <Button type="button" variant="ghost" className="w-full" disabled={busy} onClick={() => void recoverPin()}>
                   Quên PIN? Xác minh tài khoản Google
                 </Button>
               ) : null}
