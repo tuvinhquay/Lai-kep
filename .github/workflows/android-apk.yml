@@ -113,8 +113,8 @@ jobs:
           mkdir -p assets
           cp public/icons/app-icon.png.png assets/icon-only.png
           cp public/icons/app-icon.png.png assets/splash.png
-          npx capacitor-assets generate --android --iconBackgroundColor '#edf5f1' --splashBackgroundColor '#edf5f1'
           npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor '#edf5f1' --splashBackgroundColor '#edf5f1'
 
       - name: Configure Firebase native Google Sign-In
         if: steps.firebase.outputs.configured == 'true'
