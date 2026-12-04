@@ -40,7 +40,6 @@ type SavingsState = {
 };
 
 const STORAGE_NAME = "lai-kep-so-tiet-kiem";
-const ACTIVE_UID_KEY = "lai-kep-active-uid";
 let activeScope = "guest";
 let suppressScopedWrites = false;
 
@@ -164,10 +163,8 @@ export async function setSavingsAccountScope(uid: string | null): Promise<void> 
   // Avoid writing the temporary empty state into the destination account namespace.
   suppressScopedWrites = true;
   activeScope = nextScope;
-  if (typeof window !== "undefined") {
-    window.localStorage.setItem(ACTIVE_UID_KEY, nextScope === "guest" ? "" : nextScope);
-  }
-  useSavings.setState({
+  try {
+    useSavings.setState({
     deposits: [],
     schedules: [],
     settlements: [],
@@ -177,9 +174,11 @@ export async function setSavingsAccountScope(uid: string | null): Promise<void> 
     piggyReminderDay: 0,
     settings: defaultSettings,
     banks: cloneTopBanks(),
-    lastNotifiedOn: null,
-  });
-  suppressScopedWrites = false;
+      lastNotifiedOn: null,
+    });
+  } finally {
+    suppressScopedWrites = false;
+  }
   useSavings.persist.setOptions({ name: STORAGE_NAME });
   await useSavings.persist.rehydrate();
 }
