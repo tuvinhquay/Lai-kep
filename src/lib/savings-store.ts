@@ -165,15 +165,15 @@ export async function setSavingsAccountScope(uid: string | null): Promise<void> 
   activeScope = nextScope;
   try {
     useSavings.setState({
-    deposits: [],
-    schedules: [],
-    settlements: [],
-    piggyEntries: [],
-    piggyGoal: 500000,
-    piggyReminderFrequency: "weekly",
-    piggyReminderDay: 0,
-    settings: defaultSettings,
-    banks: cloneTopBanks(),
+      deposits: [],
+      schedules: [],
+      settlements: [],
+      piggyEntries: [],
+      piggyGoal: 500000,
+      piggyReminderFrequency: "weekly",
+      piggyReminderDay: 0,
+      settings: defaultSettings,
+      banks: cloneTopBanks(),
       lastNotifiedOn: null,
     });
   } finally {
