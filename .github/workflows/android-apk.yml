@@ -1,0 +1,135 @@
+name: Android APK
+
+on:
+  push:
+    branches:
+      - feat/android-offline-capacitor
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build the fully local web app
+        run: npm run build:capacitor
+
+      - name: Upload offline web bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: lai-kep-offline-web-bundle
+          path: dist-capacitor/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Restore stable Android debug signing key
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: lai-kep-android-debug-key-v1
+
+      - name: Create debug signing key and show Firebase SHA-1
+        id: signing
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -v \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -dname "CN=Android Debug,O=Android,C=US" \
+              -keyalg RSA -keysize 2048 -validity 10000
+          fi
+          keytool -list -v \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android -alias androiddebugkey > signing.txt
+          SHA1="$(grep -m1 'SHA1:' signing.txt | sed 's/.*SHA1: *//')"
+          echo "sha1=$SHA1" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Firebase Android setup"
+            echo "Package name: `vn.q89.laikep`"
+            echo "Debug SHA-1: `$SHA1`"
+            echo "Add this Android app and SHA-1 in Firebase, download its google-services.json, then save the base64 content as the repository secret `GOOGLE_SERVICES_JSON_BASE64`."
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E 'SHA1:|SHA256:' signing.txt
+
+      - name: Save stable Android debug signing key
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: lai-kep-android-debug-key-v1
+
+      - name: Check Firebase Android configuration
+        id: firebase
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        shell: bash
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Offline web bundle built. APK waits for Firebase Android configuration."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create Android project and install app icons
+        if: steps.firebase.outputs.configured == 'true'
+        run: |
+          mkdir -p assets
+          cp public/icons/app-icon.png.png assets/icon-only.png
+          cp public/icons/app-icon.png.png assets/splash.png
+          npx capacitor-assets generate --android --iconBackgroundColor '#edf5f1' --splashBackgroundColor '#edf5f1'
+          npx cap add android
+
+      - name: Configure Firebase native Google Sign-In
+        if: steps.firebase.outputs.configured == 'true'
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        shell: bash
+        run: |
+          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
+          if ! grep -q 'rgcfaIncludeGoogle' android/variables.gradle; then
+            sed -i "/ext {/a\\    rgcfaIncludeGoogle = true\\n    androidxCredentialsVersion = '1.3.0'" android/variables.gradle
+          fi
+          npx cap sync android
+
+      - name: Build debug APK
+        if: steps.firebase.outputs.configured == 'true'
+        run: |
+          cd android
+          ./gradlew assembleDebug
+
+      - name: Upload installable APK
+        if: steps.firebase.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lai-kep-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
