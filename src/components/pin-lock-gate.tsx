@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { GoogleAuthProvider, reauthenticateWithPopup } from "firebase/auth";
+import { Capacitor } from "@capacitor/core";
+import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
+import { GoogleAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup } from "firebase/auth";
 import { Lock, LockKeyhole, ShieldCheck } from "lucide-react";
 import { firebaseAuth } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
@@ -81,9 +83,25 @@ export function PinLockGate({ uid, children }: { uid: string; children: ReactNod
       if (!currentUser || currentUser.uid !== uid) {
         throw new Error("Không xác minh được tài khoản Google đang đăng nhập.");
       }
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
-      await reauthenticateWithPopup(currentUser, provider);
+      if (Capacitor.isNativePlatform()) {
+        const result = await FirebaseAuthentication.signInWithGoogle({ skipNativeAuth: true });
+        const nativeCredential = result.credential as unknown as {
+          idToken?: string | null;
+          accessToken?: string | null;
+        } | null;
+        if (!nativeCredential?.idToken && !nativeCredential?.accessToken) {
+          throw new Error("Google không trả về thông tin xác thực để khôi phục PIN.");
+        }
+        const credential = GoogleAuthProvider.credential(
+          nativeCredential.idToken ?? null,
+          nativeCredential.accessToken ?? null,
+        );
+        await reauthenticateWithCredential(currentUser, credential);
+      } else {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+        await reauthenticateWithPopup(currentUser, provider);
+      }
       window.localStorage.removeItem(pinStorageKey(uid));
       setVerifier(null);
       setPin("");
