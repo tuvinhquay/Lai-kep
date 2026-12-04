@@ -100,7 +100,18 @@ export function simulateDailyPlan(input: DailyPlanInput): DailyPlanResult {
     if (maturityDay > lastMaturity) lastMaturity = maturityDay;
   }
   const months = [...grouped.values()].sort((a, b) => a.key.localeCompare(b.key));
-  const targetIndex = monthlyTarget > 0 ? months.findIndex((month, index) => {\n    if (index + 2 >= months.length) return false;\n    const nextMonth = months[index + 1];\n    const thirdMonth = months[index + 2];\n    const firstDate = parseDay(month.key + "-01");\n    return month.total >= monthlyTarget\n      && nextMonth.total >= monthlyTarget\n      && thirdMonth.total >= monthlyTarget\n      && nextMonth.key === monthKey(addMonths(firstDate, 1))\n      && thirdMonth.key === monthKey(addMonths(firstDate, 2));\n  }) : -1;\n  const target = targetIndex >= 0 ? months[targetIndex] : undefined;
+  const targetIndex = monthlyTarget > 0 ? months.findIndex((month, index) => {
+    if (index + 2 >= months.length) return false;
+    const nextMonth = months[index + 1];
+    const thirdMonth = months[index + 2];
+    const firstDate = parseDay(month.key + "-01");
+    return month.total >= monthlyTarget
+      && nextMonth.total >= monthlyTarget
+      && thirdMonth.total >= monthlyTarget
+      && nextMonth.key === monthKey(addMonths(firstDate, 1))
+      && thirdMonth.key === monthKey(addMonths(firstDate, 2));
+  }) : -1;
+  const target = targetIndex >= 0 ? months[targetIndex] : undefined;
   return {
     months,
     totalDeposited,
