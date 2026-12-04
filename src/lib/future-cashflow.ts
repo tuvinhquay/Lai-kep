@@ -1,7 +1,7 @@
-import { addDays } from "date-fns";
-import { accrue, type Deposit } from "@/lib/interest";
-import { formatDay, parseDay, startOfDay } from "@/lib/money";
-import { maturityDateFor, maturityProjection } from "@/lib/deposit-contract";
+import { addDays, addYears, differenceInCalendarDays } from "date-fns";
+import { accrue, type Deposit } from "./interest.ts";
+import { formatDay, parseDay, startOfDay } from "./money.ts";
+import { maturityDateFor, maturityProjection } from "./deposit-contract.ts";
 
 export type MaturityCashflowRow = {
   date: string;
@@ -77,7 +77,7 @@ export function simulateDailyPlan(input: DailyPlanInput): DailyPlanResult {
 
   const start = parseDay(startDate);
   if (formatDay(start) !== startDate) throw new Error("Ngày bắt đầu không hợp lệ.");
-  const days = maxYears * 365 + Math.ceil(maxYears / 4);
+  const days = differenceInCalendarDays(addYears(start, maxYears), start);
   const grouped = new Map<string, DailyPlanMonth>();
   let totalDeposited = 0;
   let totalInterest = 0;
