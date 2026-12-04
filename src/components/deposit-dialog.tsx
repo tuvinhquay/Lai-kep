@@ -64,7 +64,7 @@ export function DepositDialog({
         if (!next) onClose();
       }}
       title={editing ? "Sửa lần gửi" : "Ghi một lần gửi"}
-      description="Mỗi lần gửi giữ riêng ngày, số tiền và lãi suất trên sổ."
+      description="Mỗi lần bạn mang tiền đi gửi, hãy ghi thành một khoản riêng để dễ theo dõi."
     >
       {open ? (
         <DepositForm
@@ -162,7 +162,7 @@ function DepositForm({
       }}
     >
       <label className="block">
-        <span className="text-sm font-medium">Số tiền gửi</span>
+        <span className="text-sm font-medium">Bạn đã gửi bao nhiêu tiền?</span>
         <input
           inputMode="numeric"
           autoFocus
@@ -173,7 +173,7 @@ function DepositForm({
         />
       </label>
       <label className="block">
-        <span className="text-sm font-medium">Ngày gửi</span>
+        <span className="text-sm font-medium">Bạn gửi vào ngày nào?</span>
         <input
           type="date"
           value={draft.date}
@@ -207,7 +207,7 @@ function DepositForm({
         </label>
       ) : null}
       <label className="block">
-        <span className="text-sm font-medium">Lãi suất trên sổ (%/năm)</span>
+        <span className="text-sm font-medium">Lãi suất ngân hàng ghi trên sổ (%/năm)</span>
         <input
           inputMode="decimal"
           value={draft.rate}
@@ -215,24 +215,24 @@ function DepositForm({
           className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3 tabular-nums"
         />
         <span className="mt-1 block text-sm text-muted">
-          Lấy từ kỳ 12 tháng của ngân hàng vừa chọn. Bạn sửa được nếu sổ của bạn là mức khác.
+          Ứng dụng điền sẵn mức tham khảo của ngân hàng. Hãy xem sổ hoặc hợp đồng của bạn; nếu khác thì sửa lại cho đúng. Ví dụ 6,5%/năm là mức lãi tính theo một năm.
         </span>
       </label>
       <label className="block">
-        <span className="text-sm font-medium">Kỳ hạn</span>
+        <span className="text-sm font-medium">Bạn gửi trong bao lâu?</span>
         <select value={draft.termMonths} onChange={(event) => setDraft({ ...draft, termMonths: event.target.value })} className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3">
           <option value="">Không kỳ hạn</option>
           {TERM_OPTIONS.map((term) => <option key={term.value} value={term.value}>{term.label}</option>)}
         </select>
-        <span className="mt-1 block text-sm text-muted">Ngày đáo hạn dự tính từ ngày gửi và kỳ hạn đã chọn.</span>
+        <span className="mt-1 block text-sm text-muted">Đây là khoảng thời gian ngân hàng giữ tiền trước khi trả lại cả tiền gửi và tiền lãi.</span>
       </label>
       {draft.termMonths ? (
         <label className="block">
-          <span className="text-sm font-medium">Khi đáo hạn</span>
+          <span className="text-sm font-medium">Đến ngày nhận tiền, bạn muốn làm gì?</span>
           <select value={draft.renewalMode} onChange={(event) => setDraft({ ...draft, renewalMode: event.target.value as RenewalMode })} className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3">
-            <option value="none">Không tự tái tục — nhắc mình xử lý</option>
-            <option value="principal">Tái tục gốc</option>
-            <option value="principal-and-interest">Tái tục cả gốc và lãi</option>
+            <option value="none">Nhận cả tiền gốc và lãi về, không tự gửi tiếp</option>
+            <option value="principal">Gửi tiếp tiền gốc, nhận phần lãi</option>
+            <option value="principal-and-interest">Gửi tiếp cả tiền gốc lẫn tiền lãi</option>
           </select>
         </label>
       ) : null}

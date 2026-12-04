@@ -284,8 +284,8 @@ export function describeAccrual(line: ValuedDeposit): string {
   if (line.fullMonths === 0 && line.stubDays === 0) return "Mới gửi, chưa phát sinh lãi.";
   const parts: string[] = [];
   if (line.fullMonths > 0) {
-    parts.push(`đã nhập gốc ${line.fullMonths} tháng`);
+    parts.push(`đã cộng lãi vào tiền gửi sau ${line.fullMonths} tháng`);
   }
-  if (line.stubDays > 0) parts.push(`${line.stubDays} ngày lẻ`);
+  if (line.stubDays > 0) parts.push(`đang tính thêm lãi cho ${line.stubDays} ngày`);
   return parts.join(", ");
 }

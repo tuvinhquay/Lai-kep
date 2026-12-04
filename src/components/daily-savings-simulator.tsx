@@ -81,16 +81,17 @@ export function DailySavingsSimulator() {
           />
         </label>
         <label className="block text-sm font-medium">
-          Lãi suất (%/năm)
+          Lãi suất ngân hàng (%/năm)
           <input
             inputMode="decimal"
             value={rateText}
             onChange={(event) => setRateText(event.target.value)}
             className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3 tabular-nums"
           />
+          <span className="mt-1 block text-xs font-normal text-muted">Ví dụ 7%/năm nghĩa là mức lãi tính theo một năm, không phải 7% mỗi tháng.</span>
         </label>
         <label className="block text-sm font-medium">
-          Kỳ hạn
+          Bạn muốn gửi trong bao lâu?
           <select
             value={termText}
             onChange={(event) => setTermText(event.target.value)}
@@ -102,7 +103,7 @@ export function DailySavingsSimulator() {
           </select>
         </label>
         <label className="block text-sm font-medium">
-          Ngày gửi khoản này
+          Ngày bạn gửi tiền
           <span className="relative mt-1 block">
             <CalendarDays className="pointer-events-none absolute left-3 top-3 size-4 text-muted" />
             <input
@@ -119,21 +120,21 @@ export function DailySavingsSimulator() {
         {result ? (
           <>
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-medium text-muted">Tiền gốc của lần gửi</span>
+              <span className="text-sm font-medium text-muted">Tiền bạn gửi ban đầu</span>
               <strong className="tabular-nums">{formatVnd(result.principal)}</strong>
             </div>
             <div className="mt-2 flex items-center justify-between gap-3">
-              <span className="text-sm font-medium text-muted">Lãi ước tính riêng khoản này</span>
+              <span className="text-sm font-medium text-muted">Tiền lãi dự kiến</span>
               <strong className="tabular-nums text-emerald-800">{formatVnd(result.estimatedInterest)}</strong>
             </div>
             <div className="my-3 border-t border-emerald-900/15" />
-            <p className="text-sm text-muted">Tổng gốc + lãi dự kiến khi đáo hạn</p>
+            <p className="text-sm text-muted">Tổng tiền dự kiến nhận vào ngày đáo hạn</p>
             <p className="mt-1 text-2xl font-bold tracking-tight text-emerald-900 tabular-nums">
               {formatVnd(result.estimatedTotal)}
             </p>
             <p className="mt-2 text-sm text-muted">
-              Ngày gửi: {new Date(dateText + "T00:00:00").toLocaleDateString("vi-VN")}
-              {" · "}Ngày đáo hạn: {new Date(result.maturityDate + "T00:00:00").toLocaleDateString("vi-VN")}
+              Bạn gửi ngày: {new Date(dateText + "T00:00:00").toLocaleDateString("vi-VN")}
+              {" · "}Ngày dự kiến nhận tiền: {new Date(result.maturityDate + "T00:00:00").toLocaleDateString("vi-VN")}
             </p>
           </>
         ) : (
@@ -159,13 +160,17 @@ export function DailySavingsSimulator() {
       <details className="mt-3 rounded-xl border border-amber-700/25 bg-amber-50/70 p-3 text-sm text-amber-950">
         <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold">
           <Info className="size-4 shrink-0" />
-          Cách tính và cách ghi sổ
+          Ứng dụng tính tiền lãi thế nào?
           <span className="ml-auto text-xs font-medium text-amber-800">Xem thêm</span>
         </summary>
         <div className="mt-2 space-y-2 leading-5">
-          <p>Mỗi lần gửi là một khoản riêng. Lần gửi tiếp theo phải có ngày gửi, số tiền, lãi suất và kỳ hạn riêng; app không gộp các khoản.</p>
-          <p>App tính lãi kép theo từng tháng đủ kỳ; ngày lẻ tính theo số ngày thực tế/365, cùng công thức với sổ tiền gửi.</p>
-          <p className="text-xs text-amber-900/80">Kết quả chỉ để ước tính, không tự chuyển tiền và không thay thế điều kiện trong hợp đồng ngân hàng.</p>
+          <p>Mỗi lần bạn gửi tiền, hãy tính thành một khoản riêng. Ví dụ hôm nay gửi 10.000 đồng, ngày mai gửi thêm 10.000 đồng thì đó là hai khoản có ngày nhận tiền khác nhau.</p>
+          <p>Đến mỗi tháng đủ kỳ, tiền lãi được cộng vào tiền ban đầu. Tháng sau, lãi được tính trên cả tiền ban đầu và phần lãi đã cộng. Nếu còn vài ngày lẻ, ứng dụng tính thêm theo số ngày thực tế.</p>
+          <div className="rounded-lg bg-white/70 p-3">
+            <p className="font-semibold">Ví dụ nhỏ</p>
+            <p>Gửi 10.000.000 đồng, lãi suất 7%/năm, trong 12 tháng: tiền lãi dự kiến khoảng 722.901 đồng, tổng tiền dự kiến nhận khoảng 10.722.901 đồng.</p>
+          </div>
+          <p className="text-xs text-amber-900/80">Đây là số tiền ước tính theo cách tính của ứng dụng. Ngân hàng có thể trả khác theo hợp đồng; ứng dụng không tự chuyển tiền.</p>
         </div>
       </details>
     </section>

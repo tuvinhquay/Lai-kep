@@ -410,25 +410,35 @@ export function Dashboard() {
           </section>
 
           <details className="panel p-4 text-sm">
-            <summary className="cursor-pointer font-medium">Cách app tính lãi kép</summary>
-            <div className="mt-3 flex flex-col gap-2 text-muted">
+            <summary className="cursor-pointer font-medium">Ứng dụng tính tiền lãi ra sao?</summary>
+            <div className="mt-3 flex flex-col gap-3 text-muted">
               <p>
-                Cứ đủ một tháng kể từ đúng ngày bạn gửi, tiền lãi được nhập vào gốc. Tháng sau tính
-                lãi trên số mới. Tháng nào không có ngày đó, ví dụ gửi ngày 31 mà gặp tháng 2, thì
-                nhập gốc vào ngày cuối tháng, tháng sau trở lại đúng ngày. Lãi một tháng bằng số dư
-                nhân lãi suất năm chia 12.
+                Nói đơn giản, cứ đủ một tháng kể từ ngày gửi, tiền lãi của tháng đó được cộng vào
+                tiền gốc. Tháng sau, ứng dụng tính lãi trên số tiền mới này. Đó là cách tính thường
+                được gọi là “lãi kép”.
+              </p>
+              <div className="rounded-xl border border-emerald-900/15 bg-emerald-50/70 p-3 text-emerald-950">
+                <p className="font-semibold">Ví dụ dễ hiểu</p>
+                <p className="mt-1">Gửi 10.000.000 đồng, lãi suất 7%/năm trong 12 tháng:</p>
+                <ul className="ml-5 list-disc">
+                  <li>Tiền gửi ban đầu: 10.000.000 đồng.</li>
+                  <li>Tiền lãi ước tính: khoảng 722.901 đồng.</li>
+                  <li>Tổng tiền dự kiến nhận: khoảng 10.722.901 đồng.</li>
+                </ul>
+              </div>
+              <p>
+                Nếu còn vài ngày chưa đủ một tháng, ứng dụng tính thêm lãi theo số ngày thực tế,
+                lấy 365 ngày làm một năm. Số tiền hiển thị được làm tròn đến đồng.
               </p>
               <p>
-                Những ngày chưa đủ tháng tính theo số ngày thực chia 365, trên số dư vừa nhập gốc.
-                Tiền làm tròn đến đồng khi hiện ra, phép tính bên trong giữ phần lẻ.
+                Mỗi lần gửi có mức lãi riêng. Nếu bạn sửa bảng lãi suất ngân hàng, những khoản đã
+                ghi trước đó vẫn giữ nguyên mức lãi đã nhập. Khoản gửi trong tương lai chưa được
+                tính vào số tiền đã gửi hôm nay.
               </p>
               <p>
-                Mỗi lần gửi mang lãi suất riêng. Sửa bảng ngân hàng bên cạnh không đổi sổ cũ. Khoản
-                ghi ngày mai trở đi chưa cộng lãi và chưa tính vào tổng đã gửi.
-              </p>
-              <p>
-                Đây là cách theo dõi sổ gửi góp, không phải bảng tính của ngân hàng. Khi tất toán,
-                ngân hàng có thể tính khác một chút tùy ngày làm việc và cách trả lãi trên hợp đồng.
+                Đây là số tiền ước tính để bạn dễ theo dõi, không phải bảng tính chính thức của
+                ngân hàng. Khi nhận tiền, hãy đối chiếu số thực trả trên hợp đồng hoặc ứng dụng
+                ngân hàng.
               </p>
             </div>
           </details>
