@@ -34,6 +34,8 @@
 
 ## Phase 4 — Advanced reporting and privacy
 - [ ] Day-level/quarter-level historical interest snapshots
+- [x] Six-digit PIN app lock with PBKDF2 verifier, re-lock on app background and after inactivity (UI lock only)
+- [x] Prevent temporary empty state from overwriting another account during account-scope switch
 - [ ] Encrypted local data vault and unlock/backup key recovery design
 - [x] Offline JSON restore with schema validation and confirmation
 - [x] Password-protected AES-GCM backup export/import

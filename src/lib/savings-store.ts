@@ -40,8 +40,8 @@ type SavingsState = {
 };
 
 const STORAGE_NAME = "lai-kep-so-tiet-kiem";
-const ACTIVE_UID_KEY = "lai-kep-active-uid";
 let activeScope = "guest";
+let suppressScopedWrites = false;
 
 const memoryStorage = {
   getItem: () => null,
@@ -70,6 +70,7 @@ const scopedStorage = {
     return value;
   },
   setItem: (name: string, value: string) => {
+    if (suppressScopedWrites) return;
     if (typeof window !== "undefined") window.localStorage.setItem(`${name}:${activeScope}`, value);
   },
   removeItem: (name: string) => {
@@ -159,22 +160,25 @@ export const useSavings = create<SavingsState>()(
 export async function setSavingsAccountScope(uid: string | null): Promise<void> {
   const nextScope = uid || "guest";
   if (nextScope === activeScope) return;
+  // Avoid writing the temporary empty state into the destination account namespace.
+  suppressScopedWrites = true;
   activeScope = nextScope;
-  if (typeof window !== "undefined") {
-    window.localStorage.setItem(ACTIVE_UID_KEY, nextScope === "guest" ? "" : nextScope);
+  try {
+    useSavings.setState({
+      deposits: [],
+      schedules: [],
+      settlements: [],
+      piggyEntries: [],
+      piggyGoal: 500000,
+      piggyReminderFrequency: "weekly",
+      piggyReminderDay: 0,
+      settings: defaultSettings,
+      banks: cloneTopBanks(),
+      lastNotifiedOn: null,
+    });
+  } finally {
+    suppressScopedWrites = false;
   }
-  useSavings.setState({
-    deposits: [],
-    schedules: [],
-    settlements: [],
-    piggyEntries: [],
-    piggyGoal: 500000,
-    piggyReminderFrequency: "weekly",
-    piggyReminderDay: 0,
-    settings: defaultSettings,
-    banks: cloneTopBanks(),
-    lastNotifiedOn: null,
-  });
   useSavings.persist.setOptions({ name: STORAGE_NAME });
   await useSavings.persist.rehydrate();
 }
