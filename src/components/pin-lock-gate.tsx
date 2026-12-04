@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { GoogleAuthProvider, reauthenticateWithPopup } from "firebase/auth";
 import { Lock, LockKeyhole, ShieldCheck } from "lucide-react";
+import { firebaseAuth } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import { createPinVerifier, verifyPin, type PinVerifier } from "@/lib/pin-lock";
 
@@ -69,6 +71,30 @@ export function PinLockGate({ uid, children }: { uid: string; children: ReactNod
   function updatePin(value: string, setter: (next: string) => void) {
     setter(value.replace(/\D/g, "").slice(0, 6));
     setMessage("");
+  }
+
+  async function recoverPin() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const currentUser = firebaseAuth.currentUser;
+      if (!currentUser || currentUser.uid !== uid) {
+        throw new Error("Không xác minh được tài khoản Google đang đăng nhập.");
+      }
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      await reauthenticateWithPopup(currentUser, provider);
+      window.localStorage.removeItem(pinStorageKey(uid));
+      setVerifier(null);
+      setPin("");
+      setConfirmPin("");
+      setStatus("setup");
+      setMessage("Đã xác minh Google. Hãy tạo mã PIN mới; dữ liệu sổ không bị xóa.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Không xác minh được tài khoản Google.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -175,6 +201,11 @@ export function PinLockGate({ uid, children }: { uid: string; children: ReactNod
               <Button type="submit" block disabled={busy || pin.length !== 6 || (isSetup && confirmPin.length !== 6)}>
                 {busy ? "Đang kiểm tra…" : isSetup ? "Lưu mã PIN và mở ứng dụng" : "Mở khóa"}
               </Button>
+              {status === "locked" ? (
+                <Button type="button" variant="ghost" block disabled={busy} onClick={() => void recoverPin()}>
+                  Quên PIN? Xác minh tài khoản Google
+                </Button>
+              ) : null}
             </form>
           )}
           <p className="mt-4 text-center text-xs text-muted">
