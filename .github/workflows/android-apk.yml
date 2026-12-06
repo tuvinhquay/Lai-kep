@@ -154,7 +154,8 @@ jobs:
             exit 1
           fi
           "$APKSIGNER" verify --verbose "$APK"
-          APK_SHA1="$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-1 digest:/ {print toupper($2); exit}')"
+          "$APKSIGNER" verify --print-certs "$APK" | tee apk-certificate.txt
+          APK_SHA1="$(sed -nE 's/.*SHA-1 digest:[[:space:]]*([[:xdigit:]:]+).*/\1/p' apk-certificate.txt | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')"
           EXPECTED_SHA1="$(echo "${{ steps.signing.outputs.sha1 }}" | tr -d ':' | tr '[:lower:]' '[:upper:]')"
           echo "APK signing SHA-1: $APK_SHA1"
           echo "Firebase-configured SHA-1: $EXPECTED_SHA1"
