@@ -5,6 +5,7 @@ on:
     branches:
       - feat/android-offline-capacitor
       - feat/android-capacitor-rebuild
+      - fix/android-signing-auth-audit
   workflow_dispatch:
 
 concurrency:
@@ -143,6 +144,25 @@ jobs:
           cd android
           ./gradlew assembleDebug
 
+      - name: Verify the APK signing certificate matches Firebase SHA-1
+        if: steps.firebase.outputs.configured == 'true'
+        shell: bash
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          apksigner verify --verbose "$APK"
+          APK_SHA1="$(apksigner verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-1 digest:/ {print toupper($2); exit}')"
+          EXPECTED_SHA1="$(echo "${{ steps.signing.outputs.sha1 }}" | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          echo "APK signing SHA-1: $APK_SHA1"
+          echo "Firebase-configured SHA-1: $EXPECTED_SHA1"
+          if [ -z "$APK_SHA1" ] || [ "$APK_SHA1" != "$EXPECTED_SHA1" ]; then
+            echo "::error::The final APK signing certificate does not match the SHA-1 validated against google-services.json."
+            exit 1
+          fi
+          {
+            echo "### Final APK certificate check"
+            echo "APK SHA-1: $APK_SHA1"
+            echo "Result: matches the Firebase Android OAuth certificate."
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload installable APK
         if: steps.firebase.outputs.configured == 'true'
         uses: actions/upload-artifact@v4
