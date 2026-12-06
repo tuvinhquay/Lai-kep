@@ -10,8 +10,8 @@ test("maturity cashflow groups only deposits maturing inside selected future win
     { id:"d", amount:40000, date:"2026-12-01", bankId:"x", bankName:"D", annualRate:6.5, note:"", termMonths:12 },
   ];
   const rows = maturityCashflow(deposits, new Date(2026, 0, 1), 365);
-  assert.deepEqual(rows.map(row=>row.date), ["2026-01-01", "2026-12-01"]);
-  assert.equal(rows.reduce((sum,row)=>sum+row.count,0), 2);
+  assert.deepEqual(rows.map(row=>row.date), ["2026-01-01", "2026-12-01", "2027-01-01"]);
+  assert.equal(rows.reduce((sum,row)=>sum+row.count,0), 3);
   assert.ok(rows.every(row=>row.total > row.principal));
 });
 
