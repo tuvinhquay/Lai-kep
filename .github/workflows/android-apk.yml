@@ -148,8 +148,13 @@ jobs:
         shell: bash
         run: |
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
-          apksigner verify --verbose "$APK"
-          APK_SHA1="$(apksigner verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-1 digest:/ {print toupper($2); exit}')"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::Android build-tools apksigner was not found."
+            exit 1
+          fi
+          "$APKSIGNER" verify --verbose "$APK"
+          APK_SHA1="$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-1 digest:/ {print toupper($2); exit}')"
           EXPECTED_SHA1="$(echo "${{ steps.signing.outputs.sha1 }}" | tr -d ':' | tr '[:lower:]' '[:upper:]')"
           echo "APK signing SHA-1: $APK_SHA1"
           echo "Firebase-configured SHA-1: $EXPECTED_SHA1"
