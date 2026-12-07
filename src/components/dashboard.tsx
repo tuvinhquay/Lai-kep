@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import {
   Bell, Landmark, Plus, Menu, X, ChevronLeft, Wallet, PiggyBank,
   CalendarClock, ChartNoAxesCombined, CalendarDays, BookOpen, ShieldCheck,
-  Settings, FileText, Target, Clock3, TrendingUp, Coins,
+  Settings, FileText, Clock3, TrendingUp, Coins,
 } from "lucide-react";
 import { BankRail } from "@/components/bank-rail";
 import { AccountBackupPanel } from "@/components/account-backup-panel";
@@ -220,7 +220,114 @@ export function Dashboard() {
             </div>
           ) : (
             <div key={activeFeature} className="feature-drawer__body feature-drawer__content">
-              {activeFeature === "deposits" ? <>{DEPOSITS_BLOCK}</> : null}
+              {activeFeature === "deposits" ? <>          <section className="panel p-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-base font-semibold">Các lần gửi</h2>
+              <p className="text-sm text-muted">{ready ? `${deposits.length} dòng` : ""}</p>
+            </div>
+
+            {!ready ? <p className="mt-4 text-sm text-muted">Đang mở sổ trên máy này…</p> : null}
+
+            {ready && deposits.length === 0 ? (
+              <div className="mt-4">
+                <p className="text-sm">
+                  Chưa có lần gửi nào. Ghi số tiền, ngày và lãi suất ngân hàng đang áp cho sổ của
+                  bạn. App sẽ cộng lãi kép tới hôm nay.
+                </p>
+                <Button className="mt-4" onClick={() => setEditor({ type: "new" })}>
+                  Ghi lần gửi đầu
+                </Button>
+              </div>
+            ) : null}
+
+            {ready && summary ? (
+              <ul className="mt-4 flex flex-col gap-3">
+                {summary.lines.map((line) => {
+                  const confirming = pendingDelete === line.id;
+                  return (
+                    <li key={line.id} className="rounded-2xl bg-bg p-3">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0">
+                          <p className="font-medium">{formatVietnameseDate(parseDay(line.date))}</p>
+                          <p className="mt-1 text-sm text-muted">
+                            {line.bankName} · {formatPercent(line.annualRate)}
+                            {line.note ? " · " + line.note : ""}
+                          </p>
+                          {maturityDateFor(line) ? (
+                            <p className="mt-1 text-xs font-medium text-emerald-800">
+                              {depositStatus(line, today ?? new Date()) === "matured" ? "Đã đáo hạn" : "Đáo hạn dự kiến"}: {formatVietnameseDate(parseDay(maturityDateFor(line)!))}
+                              {line.renewalMode === "principal" ? " · Tái tục gốc" : line.renewalMode === "principal-and-interest" ? " · Tái tục gốc + lãi" : ""}
+                            </p>
+                          ) : null}
+                          {maturityProjection(line) ? (
+                            <p className="text-xs text-muted">Dự kiến khi đáo hạn: {formatVnd(maturityProjection(line)!.estimatedTotal)} (ước tính theo cách tính của app)</p>
+                          ) : null}
+                          <p className="mt-2 text-lg font-semibold tabular-nums">
+                            {formatVnd(line.amount)}
+                          </p>
+                          <p className="text-sm text-positive tabular-nums">
+                            Lãi {formatVnd(line.interest)} · còn lại {formatVnd(line.balance)}
+                          </p>
+                          <p className="text-sm text-muted">{describeAccrual(line)}</p>
+                        </div>
+                        <div className="flex shrink-0 gap-2">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => setEditor({ type: "edit", deposit: line })}
+                          >
+                            Sửa
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setPendingDelete(line.id)}
+                          >
+                            Xóa
+                          </Button>
+                        </div>
+                      </div>
+                      {confirming ? (
+                        <div className="mt-3 flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
+                          <p className="text-sm">Xóa lần gửi này khỏi sổ?</p>
+                          <div className="flex gap-2">
+                            <Button variant="secondary" size="sm" onClick={() => setPendingDelete(null)}>
+                              Giữ lại
+                            </Button>
+                            <Button
+                              variant="danger"
+                              size="sm"
+                              onClick={() => {
+                                removeDeposit(line.id);
+                                setPendingDelete(null);
+                              }}
+                            >
+                              Xóa hẳn
+                            </Button>
+                          </div>
+                        </div>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+
+            {summary && summary.lines.length > 0 ? (
+              <div className="mt-4 border-t border-border pt-4">
+                <p className="text-sm text-muted">Tổng kết</p>
+                <p className="mt-1 text-sm">
+                  Đã gửi <span className="font-medium tabular-nums">{formatVnd(summary.deposited)}</span>
+                </p>
+                <p className="text-sm">
+                  Lãi <span className="font-medium tabular-nums text-positive">{formatVnd(summary.interest)}</span>
+                </p>
+                <p className="mt-1 text-lg font-semibold tabular-nums">
+                  Tổng cộng {formatVnd(summary.total)}
+                </p>
+              </div>
+            ) : null}
+          </section></> : null}
               {activeFeature === "simulator" ? <DailySavingsSimulator /> : null}
               {activeFeature === "piggy-bank" ? <PiggyBankPanel /> : null}
               {activeFeature === "schedule" ? <SchedulePanel today={today ?? new Date()} /> : null}
