@@ -5,7 +5,7 @@ import { AppBackground } from "@/components/app-background";
 import { FirebaseAuthProvider } from "@/components/firebase-auth-provider";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "Lãi kép";
+const APP_NAME = "Quản lý Tài chính Cá nhân";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -16,14 +16,14 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "Theo dõi tiền gửi tiết kiệm, tính lãi kép theo từng lần gửi và nhắc đóng tiền hàng tháng.",
+          "Ứng dụng quản lý tài chính cá nhân: theo dõi từng sổ tiết kiệm, tiền tích lũy, lịch gửi, đáo hạn và kế hoạch tài chính.",
       },
       { name: "theme-color", content: "#f4f2ee" },
     ],
     links: [
       { rel: "icon", type: "image/png", href: "/icons/app-icon.png.png" },
       { rel: "stylesheet", href: appCss },
-      { rel: "manifest", href: "/__grok/manifest.webmanifest" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/__grok/icon-180.png" },
     ],
   }),
