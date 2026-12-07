@@ -3,7 +3,6 @@ import { addMonths, format } from "date-fns";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CalendarClock, Coins, PiggyBank, Wallet } from "lucide-react";
 import type { Deposit } from "@/lib/interest";
-import type { ContributionSchedule } from "@/lib/contribution-schedules";
 import { maturityProjection, type SettlementRecord } from "@/lib/deposit-contract";
 import type { PiggyEntry } from "@/lib/piggy-bank";
 import { formatVnd } from "@/lib/money";
@@ -43,7 +42,7 @@ export function FinancialAnalytics({ deposits, piggyEntries, schedules, settleme
       const date = addMonths(new Date(d.date + "T12:00:00"), d.termMonths!);
       return { month: format(date, "MM/yyyy"), date, payout: maturityProjection(d)?.estimatedTotal ?? d.amount, name: d.bankName };
     }).filter((item) => item.date >= today).sort((a, b) => a.date.getTime() - b.date.getTime());
-    const scheduleStats = schedules.map((s) => ({ name: s.name || s.bankName || "Lịch gửi", completed: (s.completedDates ?? []).length, planned: Math.max(0, 12 - (s.completedDates ?? []).length) }));
+    const scheduleStats = schedules.map((s) => ({ name: s.name || s.bankName || "Lịch gửi", completed: (s.completedDates ?? []).length, active: s.active ? 1 : 0, paused: s.active ? 0 : 1 }));
     const settlementStats = [
       { name: "Tất toán", value: settlements.filter((s) => s.action === "settled").length },
       { name: "Tái tục gốc", value: settlements.filter((s) => s.action === "renewed-principal").length },
@@ -91,7 +90,7 @@ export function FinancialAnalytics({ deposits, piggyEntries, schedules, settleme
       </> : null}
       {tab === "schedule" ? <>
         <div className="analytics-kpis mt-4"><div><small>Số lịch đang lưu</small><strong>{schedules.length}</strong></div><div><small>Lượt đã đánh dấu hoàn thành</small><strong>{schedules.reduce((sum, s) => sum + (s.completedDates ?? []).length, 0)}</strong></div><div><small>Lịch đang hoạt động</small><strong>{schedules.filter((s) => s.active).length}</strong></div></div>
-        {data.scheduleStats.length ? <div className="mt-5 h-64"><ResponsiveContainer width="100%" height="100%"><BarChart data={data.scheduleStats}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="name" tick={{ fontSize: 11 }} /><YAxis allowDecimals={false} /><Tooltip /><Legend /><Bar dataKey="completed" name="Đã hoàn thành" fill="#087f5b" /><Bar dataKey="planned" name="Chưa hoàn thành (ước tính)" fill="#d69e2e" /></BarChart></ResponsiveContainer></div> : <p className="mt-5 rounded-xl bg-white/70 p-4 text-sm text-muted">Chưa có lịch gửi nào để thống kê.</p>}
+        {data.scheduleStats.length ? <div className="mt-5 h-64"><ResponsiveContainer width="100%" height="100%"><BarChart data={data.scheduleStats}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="name" tick={{ fontSize: 11 }} /><YAxis allowDecimals={false} /><Tooltip /><Legend /><Bar dataKey="completed" name="Đã hoàn thành" fill="#087f5b" /><Bar dataKey="active" name="Đang hoạt động" fill="#2563eb" /><Bar dataKey="paused" name="Tạm dừng" fill="#d69e2e" /></BarChart></ResponsiveContainer></div> : <p className="mt-5 rounded-xl bg-white/70 p-4 text-sm text-muted">Chưa có lịch gửi nào để thống kê.</p>}
         <p className="analytics-note">Lịch gửi là kế hoạch nhắc việc, không phải giao dịch đã nộp tiền. Chỉ khi ghi nhận lần gửi thì số tiền mới vào nhóm sổ tiết kiệm.</p>
       </> : null}
       {tab === "maturity" ? <>
