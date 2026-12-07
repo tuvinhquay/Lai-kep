@@ -112,10 +112,13 @@ jobs:
         if: steps.firebase.outputs.configured == 'true'
         run: |
           mkdir -p assets
-          cp public/icons/app-icon.png.png assets/icon-only.png
+          cp public/icons/app-icon.png.png assets/icon.png
           cp public/icons/app-icon.png.png assets/splash.png
           npx cap add android
           npx capacitor-assets generate --android --iconBackgroundColor '#edf5f1' --splashBackgroundColor '#edf5f1'
+          echo 'Generated Android launcher icon resources:'
+          find android/app/src/main/res -maxdepth 2 -type f \( -name 'ic_launcher*' -o -name 'ic_launcher_round*' \) -print
+          test -n "$(find android/app/src/main/res -maxdepth 2 -type f -name 'ic_launcher*' -print -quit)"
           # Pin Gradle's debug signer to the exact keystore whose SHA-1 was validated above.
           cp "$HOME/.android/debug.keystore" android/app/debug.keystore
           python3 - <<'PY'
