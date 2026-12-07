@@ -57,7 +57,7 @@ const FEATURE_GROUPS = [
     { id: "maturity", label: "Đáo hạn & dòng tiền", description: "Theo dõi sổ đến hạn và tiền dự kiến nhận", icon: Clock3, meta: "Đáo hạn" },
     { id: "planner", label: "Kế hoạch dài hạn", description: "Mô phỏng thói quen tích lũy theo thời gian", icon: ChartNoAxesCombined, meta: "Dự phóng" },
   ]},
-  { title: "THEO DÕI & HỆ THỐNG", items: [
+  { title: "PHÂN TÍCH & HỆ THỐNG", items: [\n    { id: "analytics", label: "Phân tích & biểu đồ", description: "Số liệu riêng cho sổ, heo đất, lịch gửi, đáo hạn", icon: BarChart3, meta: "Phân tích" },
     { id: "reports", label: "Báo cáo & lịch sử", description: "Xem dòng tiền và tổng hợp theo kỳ", icon: FileText, meta: "Thống kê" },
     { id: "guide", label: "Cẩm nang sử dụng", description: "Giải thích cách dùng từng tính năng", icon: BookOpen, meta: "Trợ giúp" },
     { id: "backup", label: "Sao lưu & tài khoản", description: "Xuất, nhập và bảo vệ dữ liệu", icon: ShieldCheck, meta: "An toàn" },
@@ -154,8 +154,8 @@ export function Dashboard() {
           <div className="flex min-w-0 items-center gap-3">
             <div className="grid size-11 shrink-0 place-items-center rounded-2xl border border-amber-500/50 bg-emerald-950 text-amber-300 shadow-lg"><Coins className="size-5" /></div>
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800">Không gian tài chính Q-89</p>
-              <h1 className="truncate text-xl font-bold tracking-tight text-emerald-950">Lãi kép quyền năng</h1>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800">Quản lý tài chính cá nhân</p>
+              <h1 className="truncate text-xl font-bold tracking-tight text-emerald-950">Tài chính cá nhân</h1>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -195,7 +195,7 @@ export function Dashboard() {
             <button type="button" onClick={() => openFeature("piggy-bank")} className="feature-tile"><PiggyBank className="size-5" /><span>Heo đất</span><small>Gom tiền nhỏ</small></button>
             <button type="button" onClick={() => openFeature("schedule")} className="feature-tile"><CalendarDays className="size-5" /><span>Lịch gửi</span><small>Nhắc định kỳ</small></button>
             <button type="button" onClick={() => openFeature("maturity")} className="feature-tile"><Clock3 className="size-5" /><span>Đáo hạn</span><small>Gốc và lãi dự kiến</small></button>
-            <button type="button" onClick={() => openFeature("planner")} className="feature-tile"><ChartNoAxesCombined className="size-5" /><span>Kế hoạch</span><small>Dài hạn</small></button>\n            <button type="button" onClick={() => openFeature("analytics")} className="feature-tile"><BarChart3 className="size-5" /><span>Phân tích</span><small>Biểu đồ tài chính</small></button>
+            <button type="button" onClick={() => openFeature("planner")} className="feature-tile"><ChartNoAxesCombined className="size-5" /><span>Kế hoạch</span><small>Dài hạn</small></button><button type="button" onClick={() => openFeature("analytics")} className="feature-tile"><BarChart3 className="size-5" /><span>Phân tích</span><small>Biểu đồ tài chính</small></button>\n            <button type="button" onClick={() => openFeature("analytics")} className="feature-tile"><BarChart3 className="size-5" /><span>Phân tích</span><small>Biểu đồ tài chính</small></button>
           </div>
         </section>
 
