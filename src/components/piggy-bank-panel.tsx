@@ -25,6 +25,7 @@ export function PiggyBankPanel() {
   const [date, setDate] = useState(formatDay(new Date()));
   const [note, setNote] = useState("");
   const [goalText, setGoalText] = useState(String(goal));
+  const [goalError, setGoalError] = useState("");
   const [transferAmount, setTransferAmount] = useState("");
   const [transferDate, setTransferDate] = useState(formatDay(new Date()));
   const [bankId, setBankId] = useState(banks[0]?.id ?? "");
@@ -167,6 +168,41 @@ export function PiggyBankPanel() {
         </div>
       </div>
 
+      <section className="mt-4 rounded-2xl border border-emerald-900/15 bg-white/55 p-3">
+        <div className="flex items-center gap-2">
+          <span className="grid size-9 place-items-center rounded-xl bg-emerald-950 text-amber-300">🐷</span>
+          <div><h3 className="text-sm font-semibold">Mục tiêu Heo đất</h3><p className="text-xs text-muted">Đặt số tiền muốn gom trước khi chốt gửi ngân hàng.</p></div>
+        </div>
+        <form className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto]" onSubmit={(event) => {
+          event.preventDefault();
+          const value = parseVnd(goalText);
+          if (value === null || value <= 0) { setGoalError("Nhập mục tiêu lớn hơn 0, ví dụ 500000."); return; }
+          setGoal(value); setGoalText(String(value)); setGoalError(""); setFeedback("Đã lưu mục tiêu Heo đất.");
+        }}>
+          <label className="text-sm font-medium">Mục tiêu (đồng)
+            <input className={fieldClass + " mt-1"} inputMode="numeric" value={goalText} onChange={(event) => { setGoalText(event.target.value); setGoalError(""); }} placeholder="Ví dụ 500000" />
+          </label>
+          <div className="flex items-end"><Button type="submit" className="w-full sm:w-auto">Lưu mục tiêu</Button></div>
+          {goalError ? <p role="alert" className="text-xs text-danger sm:col-span-2">{goalError}</p> : null}
+        </form>
+      </section>
+
+      <section className="mt-3 rounded-2xl border border-border bg-white/45 p-3">
+        <h3 className="text-sm font-semibold">Lịch nhắc chốt Heo đất</h3>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <label className="text-sm font-medium">Chu kỳ
+            <select className={fieldClass + " mt-1"} value={frequency} onChange={(event) => { const next = event.target.value as "weekly" | "monthly"; setReminder(next, next === "monthly" ? Math.max(1, reminderDay) : Math.min(6, reminderDay)); }}>
+              <option value="weekly">Hàng tuần</option><option value="monthly">Hàng tháng</option>
+            </select>
+          </label>
+          <label className="text-sm font-medium">Ngày nhắc
+            <select className={fieldClass + " mt-1"} value={String(reminderDay)} onChange={(event) => setReminder(frequency, Number(event.target.value))}>
+              {frequency === "weekly" ? <><option value="0">Chủ nhật</option><option value="1">Thứ 2</option><option value="2">Thứ 3</option><option value="3">Thứ 4</option><option value="4">Thứ 5</option><option value="5">Thứ 6</option><option value="6">Thứ 7</option></> : Array.from({ length: 28 }, (_, index) => <option key={index + 1} value={index + 1}>Ngày {index + 1}</option>)}
+            </select>
+          </label>
+        </div>
+      </section>
+
       {due ? (
         <p className="mt-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm font-medium">
           Đến ngày chốt Heo đất rồi! Bạn hãy kiểm tra số tiền đã gom và quyết định có gửi ngân hàng không.
@@ -217,26 +253,7 @@ export function PiggyBankPanel() {
         </div>
       </form>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <label className="text-sm font-medium">Mục tiêu heo đất (đồng)
-          <input className={fieldClass + " mt-1"} inputMode="numeric" value={goalText} onChange={(event) => setGoalText(event.target.value)} onBlur={() => {
-            const value = parseVnd(goalText);
-            if (value !== null && value > 0) setGoal(value);
-          }} />
-        </label>
-        <div className="grid grid-cols-2 gap-2">
-          <label className="text-sm font-medium">Nhắc chốt
-            <select className={fieldClass + " mt-1"} value={frequency} onChange={(event) => { const next = event.target.value as "weekly" | "monthly"; setReminder(next, next === "monthly" ? Math.max(1, reminderDay) : Math.min(6, reminderDay)); }}>
-              <option value="weekly">Hàng tuần</option><option value="monthly">Hàng tháng</option>
-            </select>
-          </label>
-          <label className="text-sm font-medium">Ngày
-            <select className={fieldClass + " mt-1"} value={String(reminderDay)} onChange={(event) => setReminder(frequency, Number(event.target.value))}>
-              {frequency === "weekly" ? <><option value="0">Chủ nhật</option><option value="1">Thứ 2</option><option value="2">Thứ 3</option><option value="3">Thứ 4</option><option value="4">Thứ 5</option><option value="5">Thứ 6</option><option value="6">Thứ 7</option></> : Array.from({ length: 28 }, (_, index) => <option key={index + 1} value={index + 1}>Ngày {index + 1}</option>)}
-            </select>
-          </label>
-        </div>
-      </div>
+
 
       {feedback ? <p className="mt-3 rounded-xl bg-bg p-3 text-sm" role="status">{feedback}</p> : null}
 
