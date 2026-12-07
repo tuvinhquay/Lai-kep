@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import { Bell, Landmark, Plus } from "lucide-react";
+import {
+  Bell, Landmark, Plus, Menu, X, ChevronLeft, Wallet, PiggyBank,
+  CalendarClock, ChartNoAxesCombined, CalendarDays, BookOpen, ShieldCheck,
+  Settings, FileText, Clock3, TrendingUp, Coins,
+} from "lucide-react";
 import { BankRail } from "@/components/bank-rail";
 import { AccountBackupPanel } from "@/components/account-backup-panel";
 import { DepositDialog } from "@/components/deposit-dialog";
@@ -17,14 +21,11 @@ import { maturityDateFor, maturityProjection, depositStatus } from "@/lib/deposi
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import {
-  defaultSettings,
-  describeAccrual,
-  project,
-  reminderFor,
-  summarize,
-  type Deposit,
+  defaultSettings, describeAccrual, project, reminderFor, summarize, type Deposit,
 } from "@/lib/interest";
-import { formatDay, formatPercent, formatVnd, formatVietnameseDate, parseDay, parsePercent, parseVnd } from "@/lib/money";
+import {
+  formatDay, formatPercent, formatVnd, formatVietnameseDate, parseDay, parsePercent, parseVnd,
+} from "@/lib/money";
 import { useSavings } from "@/lib/savings-store";
 import { cn } from "@/lib/utils";
 
@@ -32,10 +33,7 @@ function useReady() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const api = useSavings.persist;
-    if (api.hasHydrated()) {
-      setReady(true);
-      return;
-    }
+    if (api.hasHydrated()) { setReady(true); return; }
     const unsub = api.onFinishHydration(() => setReady(true));
     void api.rehydrate();
     return unsub;
@@ -43,20 +41,35 @@ function useReady() {
   return ready;
 }
 
-const QUICK_LINKS = [
-  ["overview", "Tổng quan"],
-  ["simulator", "Mô phỏng từng sổ"],
-  ["deposits", "Các lần gửi"],
-  ["piggy-bank", "Heo đất"],
-  ["schedule", "Lịch gửi"],
-  ["reports", "Báo cáo"],
-  ["maturity", "Đáo hạn"],
-  ["maturity-cashflow", "Dòng tiền đáo hạn"],
-  ["long-term-planner", "Kế hoạch dài hạn"],
-  ["guide", "Hướng dẫn"],
-  ["backup", "Sao lưu"],
-  ["settings", "Thông số"],
+type FeatureKey = "deposits" | "simulator" | "piggy-bank" | "schedule" | "maturity" | "planner" | "reports" | "guide" | "backup" | "settings";
+
+const FEATURE_GROUPS = [
+  { title: "SỔ TIẾT KIỆM", items: [
+    { id: "deposits", label: "Các lần gửi", description: "Quản lý từng sổ và khoản tiền gửi", icon: Wallet, meta: "Sổ" },
+    { id: "simulator", label: "Mô phỏng từng sổ", description: "Tính lãi và ngày đáo hạn riêng", icon: TrendingUp, meta: "Tính lãi" },
+  ]},
+  { title: "TÍCH LŨY", items: [
+    { id: "piggy-bank", label: "Heo đất", description: "Gom tiền nhỏ và chốt thành khoản gửi", icon: PiggyBank, meta: "Tiết kiệm nhỏ" },
+    { id: "schedule", label: "Lịch gửi định kỳ", description: "Nhắc ngày gửi và ghi nhận sau giao dịch", icon: CalendarClock, meta: "Nhắc lịch" },
+  ]},
+  { title: "ĐÁO HẠN & KẾ HOẠCH", items: [
+    { id: "maturity", label: "Đáo hạn & dòng tiền", description: "Theo dõi sổ đến hạn và tiền dự kiến nhận", icon: Clock3, meta: "Đáo hạn" },
+    { id: "planner", label: "Kế hoạch dài hạn", description: "Mô phỏng thói quen tích lũy theo thời gian", icon: ChartNoAxesCombined, meta: "Dự phóng" },
+  ]},
+  { title: "THEO DÕI & HỆ THỐNG", items: [
+    { id: "reports", label: "Báo cáo & lịch sử", description: "Xem dòng tiền và tổng hợp theo kỳ", icon: FileText, meta: "Thống kê" },
+    { id: "guide", label: "Cẩm nang sử dụng", description: "Giải thích cách dùng từng tính năng", icon: BookOpen, meta: "Trợ giúp" },
+    { id: "backup", label: "Sao lưu & tài khoản", description: "Xuất, nhập và bảo vệ dữ liệu", icon: ShieldCheck, meta: "An toàn" },
+    { id: "settings", label: "Cài đặt & ngân hàng", description: "Thông số tính toán và lãi suất tham khảo", icon: Settings, meta: "Thiết lập" },
+  ]},
 ] as const;
+
+const FEATURE_TITLES: Record<FeatureKey, string> = {
+  deposits: "Các lần gửi", simulator: "Mô phỏng từng sổ", "piggy-bank": "Heo đất",
+  schedule: "Lịch gửi định kỳ", maturity: "Đáo hạn & dòng tiền", planner: "Kế hoạch dài hạn",
+  reports: "Báo cáo & lịch sử", guide: "Cẩm nang sử dụng", backup: "Sao lưu & tài khoản",
+  settings: "Cài đặt & ngân hàng",
+};
 
 export function Dashboard() {
   const ready = useReady();
@@ -69,23 +82,28 @@ export function Dashboard() {
   const markNotified = useSavings((state) => state.markNotified);
   const removeDeposit = useSavings((state) => state.removeDeposit);
   const [today, setToday] = useState<Date | null>(null);
-  const [editor, setEditor] = useState<{ type: "new" } | { type: "edit"; deposit: Deposit } | null>(
-    null,
-  );
+  const [editor, setEditor] = useState<{ type: "new" } | { type: "edit"; deposit: Deposit } | null>(null);
   const [banksOpen, setBanksOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [notifyNote, setNotifyNote] = useState("");
   const [editingTarget, setEditingTarget] = useState(false);
   const [targetText, setTargetText] = useState(String(settings.monthlyTarget));
   const [targetError, setTargetError] = useState("");
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [activeFeature, setActiveFeature] = useState<FeatureKey | null>(null);
+
+  useEffect(() => { setToday(new Date()); }, []);
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") { setDrawerOpen(false); setActiveFeature(null); } };
+    window.addEventListener("keydown", onKeyDown);
+    return () => { document.body.style.overflow = previous; window.removeEventListener("keydown", onKeyDown); };
+  }, [drawerOpen]);
 
   useEffect(() => {
-    setToday(new Date());
-  }, []);
-
-  useEffect(() => {
-    if (!ready || !today) return;
-    if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    if (!ready || !today || typeof Notification === "undefined" || Notification.permission !== "granted") return;
     const key = formatDay(today);
     if (lastNotifiedOn === key) return;
     const reminder = reminderFor(deposits, settings, today);
@@ -97,11 +115,8 @@ export function Dashboard() {
       if (maturedToday.length) parts.push(maturedToday.length + " khoản tiết kiệm đến hạn");
       if (dueSchedules.length) parts.push(dueSchedules.length + " lịch gửi đang đến kỳ/chưa ghi");
       const body = parts.length ? parts.join("; ") + ". Mở app để kiểm tra." : reminder.title + ". " + reminder.body;
-      new Notification("Lãi kép", { body });
-      markNotified(key);
-    } catch {
-      /* Trình duyệt chặn thông báo — nhắc trong trang vẫn còn. */
-    }
+      new Notification("Lãi kép", { body }); markNotified(key);
+    } catch { /* Trình duyệt chặn thông báo — nhắc trên trang vẫn còn. */ }
   }, [ready, today, deposits, schedules, settings, lastNotifiedOn, markNotified]);
 
   const summary = ready && today ? summarize(deposits, today) : null;
@@ -110,15 +125,9 @@ export function Dashboard() {
 
   async function enableNotify() {
     if (!today) return;
-    if (typeof Notification === "undefined") {
-      setNotifyNote("Máy này không hiện thông báo ngoài app. Nhắc trên trang vẫn còn.");
-      return;
-    }
+    if (typeof Notification === "undefined") { setNotifyNote("Máy này không hiện thông báo ngoài app. Nhắc trên trang vẫn còn."); return; }
     const result = await Notification.requestPermission();
-    if (result !== "granted") {
-      setNotifyNote("Chưa được phép thông báo. Bạn vẫn thấy nhắc ngay trên trang.");
-      return;
-    }
+    if (result !== "granted") { setNotifyNote("Chưa được phép thông báo. Bạn vẫn thấy nhắc ngay trên trang."); return; }
     setNotifyNote("Đã bật nhắc trên máy này, mỗi ngày một lần khi quá ngày gửi.");
     const state = useSavings.getState();
     const due = reminderFor(state.deposits, state.settings, today);
@@ -130,177 +139,88 @@ export function Dashboard() {
       if (maturedToday.length) parts.push(maturedToday.length + " khoản tiết kiệm đến hạn");
       if (dueSchedules.length) parts.push(dueSchedules.length + " lịch gửi đang đến kỳ/chưa ghi");
       const body = parts.length ? parts.join("; ") + ". Mở app để kiểm tra." : due.title + ". " + due.body;
-      new Notification("Lãi kép", { body });
-      state.markNotified(key);
+      new Notification("Lãi kép", { body }); state.markNotified(key);
     }
   }
 
+  function openFeature(id: FeatureKey) { setActiveFeature(id); setDrawerOpen(true); }
+  function closeDrawer() { setDrawerOpen(false); setActiveFeature(null); }
+
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-border">
-        <div className="mx-auto flex max-w-6xl items-end justify-between gap-4 px-4 py-5 lg:px-6">
-          <div>
-            <p className="text-sm font-medium text-muted">Sổ tiết kiệm</p>
-            <h1 className="text-2xl font-semibold tracking-tight">Lãi kép</h1>
+    <div className="app-shell min-h-screen">
+      <header className="sticky top-0 z-30 border-b border-emerald-900/15">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 lg:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="grid size-11 shrink-0 place-items-center rounded-2xl border border-amber-500/50 bg-emerald-950 text-amber-300 shadow-lg"><Coins className="size-5" /></div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800">Không gian tài chính Q-89</p>
+              <h1 className="truncate text-xl font-bold tracking-tight text-emerald-950">Lãi kép quyền năng</h1>
+            </div>
           </div>
-          <p className="text-right text-sm text-muted">
-            {today ? formatVietnameseDate(today) : "Đang lấy ngày"}
-          </p>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="hidden text-xs text-muted sm:block">{today ? formatVietnameseDate(today) : "Đang lấy ngày"}</span>
+            <Button variant="secondary" size="sm" onClick={() => { setActiveFeature(null); setDrawerOpen(true); }}><Menu className="size-4" /> Tính năng</Button>
+            <Button size="sm" onClick={() => setEditor({ type: "new" })}><Plus className="size-4" /><span className="hidden sm:inline">Ghi lần gửi</span><span className="sm:hidden">Ghi gửi</span></Button>
+          </div>
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 lg:grid-cols-[18rem_minmax(0,1fr)] lg:px-6">
-        <aside className="hidden lg:block">
-          <div className="panel sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto p-3">
-            <div className="px-2 pb-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800">Điều hướng</p>
-              <h2 className="mt-1 text-base font-semibold">Không gian tiết kiệm</h2>
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 lg:px-6">
+        <section className="grid gap-3 sm:grid-cols-3">
+          <article className="panel p-4 sm:col-span-3">
+            <p className="text-sm font-medium text-muted">Tổng giá trị các sổ tới hôm nay</p>
+            <p className="mt-2 text-3xl font-bold tabular-nums tracking-tight text-emerald-950">{summary ? formatVnd(summary.total) : "—"}</p>
+            {summary && summary.scheduled > 0 ? <p className="mt-1 text-xs text-muted">Chưa tính {formatVnd(summary.scheduled)} ghi cho ngày mai trở đi.</p> : null}
+          </article>
+          <article className="panel p-4"><p className="text-xs font-medium text-muted">Tổng đã gửi</p><p className="mt-2 text-xl font-bold tabular-nums">{summary ? formatVnd(summary.deposited) : "—"}</p></article>
+          <article className="panel p-4"><p className="text-xs font-medium text-muted">Lãi đã sinh ra</p><p className="mt-2 text-xl font-bold tabular-nums text-positive">{summary ? formatVnd(summary.interest) : "—"}</p></article>
+          <article className="panel p-4"><p className="text-xs font-medium text-muted">Số khoản đang theo dõi</p><p className="mt-2 text-xl font-bold tabular-nums">{ready ? deposits.length : "—"} <span className="text-xs font-normal text-muted">sổ</span></p></article>
+        </section>
+
+        {reminder ? (
+          <section className={cn("panel p-4", reminder.tone === "due" && "border-danger", reminder.tone === "ok" && "border-positive")}>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div><p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">Nhắc việc tài chính</p><h2 className="mt-1 text-base font-semibold">{reminder.title}</h2><p className="mt-1 text-sm text-muted">{reminder.body}</p></div>
+              <div className="flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => { setTargetText(settings.monthlyTarget > 0 ? String(settings.monthlyTarget) : ""); setTargetError(""); setEditingTarget(v => !v); }}>{editingTarget ? "Đóng" : "Mục tiêu tháng"}</Button><Button size="sm" variant="secondary" onClick={() => void enableNotify()}><Bell className="size-4" /> Bật nhắc</Button></div>
             </div>
-            <nav aria-label="Điều hướng nhanh" className="flex flex-col gap-1">
-              {QUICK_LINKS.map(([id, label]) => (
-                <a key={id} href={`#${id}`} className="rounded-xl px-3 py-2 text-sm font-medium text-emerald-950 transition hover:bg-emerald-900/10 focus-visible:outline-2 focus-visible:outline-amber-700">
-                  {label}
-                </a>
-              ))}
-            </nav>
-            <details className="mt-3 border-t border-emerald-900/15 pt-3">
-              <summary className="cursor-pointer rounded-xl px-3 py-2 text-sm font-semibold text-emerald-950 hover:bg-emerald-900/10">Lãi suất 7 ngân hàng</summary>
-              <div className="mt-3"><BankRail /></div>
-            </details>
-          </div>
-        </aside>
-
-        <main className="flex min-w-0 flex-col gap-4">
-          <nav aria-label="Điều hướng nhanh" className="sticky top-0 z-20 -mx-1 flex gap-2 overflow-x-auto rounded-2xl border border-emerald-900/15 bg-white/85 p-2 shadow-sm backdrop-blur lg:hidden">
-            {QUICK_LINKS.map(([id, label]) => (
-              <a key={id} href={`#${id}`} className="shrink-0 rounded-xl bg-emerald-900/8 px-3 py-2 text-xs font-semibold text-emerald-950">{label}</a>
-            ))}
-          </nav>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button className="lg:hidden" variant="secondary" onClick={() => setBanksOpen(true)}>
-              <Landmark className="size-4" />
-              Top 7 ngân hàng
-            </Button>
-            <Button onClick={() => setEditor({ type: "new" })}>
-              <Plus className="size-4" />
-              Ghi lần gửi
-            </Button>
-          </div>
-
-          {reminder ? (
-            <section
-              className={cn(
-                "panel p-4",
-                reminder.tone === "due" && "border-danger",
-                reminder.tone === "ok" && "border-positive",
-              )}
-            >
-              <h2 className="text-base font-semibold">{reminder.title}</h2>
-              <p className="mt-1 text-sm">{reminder.body}</p>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Button variant="secondary" size="sm" onClick={() => {
-                  setTargetText(settings.monthlyTarget > 0 ? String(settings.monthlyTarget) : "");
-                  setTargetError("");
-                  setEditingTarget((value) => !value);
-                }}>
-                  {editingTarget ? "Đóng chỉnh sửa" : "Chỉnh mục tiêu"}
-                </Button>
-                <Button variant="secondary" size="sm" onClick={() => void enableNotify()}>
-                  <Bell className="size-4" />
-                  Bật nhắc trên máy
-                </Button>
-                {notifyNote ? <p className="text-sm text-muted">{notifyNote}</p> : null}
-              </div>
-              {editingTarget ? (
-                <form className="mt-3 rounded-xl border border-emerald-900/15 bg-white/65 p-3" onSubmit={(event) => {
-                  event.preventDefault();
-                  const value = targetText.trim() === "" ? 0 : parseVnd(targetText);
-                  if (value === null || value < 0) {
-                    setTargetError("Nhập số tiền hợp lệ, ví dụ 100000 hoặc 100.000.");
-                    return;
-                  }
-                  patchSettings({ monthlyTarget: value });
-                  setTargetText(value ? String(value) : "");
-                  setTargetError("");
-                  setEditingTarget(false);
-                }}>
-                  <label className="block text-sm font-medium">
-                    Mục tiêu muốn gửi mỗi tháng (đồng)
-                    <input
-                      autoFocus
-                      inputMode="numeric"
-                      value={targetText}
-                      onChange={(event) => { setTargetText(event.target.value); setTargetError(""); }}
-                      placeholder="Ví dụ 100000"
-                      className="mt-1 h-11 w-full rounded-lg border border-border bg-white px-3 font-normal tabular-nums text-slate-900"
-                    />
-                  </label>
-                  <p className="mt-1 text-xs text-muted">Nhập 100000 để đặt mục tiêu 100.000đ. Để trống hoặc chọn bỏ mục tiêu nếu không muốn theo dõi.</p>
-                  {targetError ? <p role="alert" className="mt-2 text-sm text-danger">{targetError}</p> : null}
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <Button type="submit" size="sm">Lưu mục tiêu</Button>
-                    <Button type="button" variant="secondary" size="sm" onClick={() => {
-                      patchSettings({ monthlyTarget: 0 });
-                      setTargetText("");
-                      setTargetError("");
-                      setEditingTarget(false);
-                    }}>Bỏ mục tiêu</Button>
-                    <Button type="button" variant="ghost" size="sm" onClick={() => setEditingTarget(false)}>Hủy</Button>
-                  </div>
-                </form>
-              ) : null}
-            </section>
-          ) : (
-            <section className="panel h-28 p-4" />
-          )}
-
-          <section id="overview" className="scroll-mt-24 grid gap-3 sm:grid-cols-2">
-            <article className="panel p-4 sm:col-span-2">
-              <h2 className="text-sm font-medium text-muted">Tổng cộng, gốc và lãi tới hôm nay</h2>
-              <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight">
-                {summary ? formatVnd(summary.total) : "—"}
-              </p>
-              {summary && summary.scheduled > 0 ? (
-                <p className="mt-2 text-sm text-muted">
-                  Chưa tính {formatVnd(summary.scheduled)} ghi cho ngày mai trở đi.
-                </p>
-              ) : null}
-            </article>
-            <article className="panel p-4">
-              <h2 className="text-sm font-medium text-muted">Tổng đã gửi</h2>
-              <p className="mt-2 text-2xl font-semibold tabular-nums">
-                {summary ? formatVnd(summary.deposited) : "—"}
-              </p>
-            </article>
-            <article className="panel p-4">
-              <h2 className="text-sm font-medium text-muted">Lãi đã sinh ra</h2>
-              <p className="mt-2 text-2xl font-semibold tabular-nums text-positive">
-                {summary ? formatVnd(summary.interest) : "—"}
-              </p>
-            </article>
+            {editingTarget ? <form className="mt-3 grid gap-2 rounded-xl border border-emerald-900/15 bg-white/70 p-3 sm:grid-cols-[1fr_auto]" onSubmit={(event) => { event.preventDefault(); const value = targetText.trim() === "" ? 0 : parseVnd(targetText); if (value === null || value < 0) { setTargetError("Nhập số tiền hợp lệ, ví dụ 100000."); return; } patchSettings({ monthlyTarget: value }); setTargetText(value ? String(value) : ""); setTargetError(""); setEditingTarget(false); }}><label className="text-sm font-medium">Mục tiêu gửi mỗi tháng (đồng)<input autoFocus inputMode="numeric" value={targetText} onChange={event => { setTargetText(event.target.value); setTargetError(""); }} placeholder="Ví dụ 2000000" className="mt-1 h-11 w-full rounded-xl border border-border bg-white px-3 font-normal" /></label><div className="flex items-end gap-2"><Button type="submit" size="sm">Lưu mục tiêu</Button><Button type="button" size="sm" variant="ghost" onClick={() => setEditingTarget(false)}>Hủy</Button></div>{targetError ? <p role="alert" className="text-sm text-danger sm:col-span-2">{targetError}</p> : null}</form> : null}
           </section>
+        ) : null}
 
-          <div id="simulator" className="scroll-mt-24"><DailySavingsSimulator /></div>
+        <section className="panel p-4">
+          <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800">Trung tâm chức năng</p><h2 className="mt-1 text-lg font-bold text-emerald-950">Bạn muốn làm gì hôm nay?</h2><p className="mt-1 text-sm text-muted">Chọn một khu vực để mở công cụ riêng, không cần cuộn cả trang.</p></div><Button size="sm" variant="secondary" onClick={() => { setActiveFeature(null); setDrawerOpen(true); }}>Tất cả</Button></div>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            <button type="button" onClick={() => openFeature("deposits")} className="feature-tile"><Wallet className="size-5" /><span>Các lần gửi</span><small>{ready ? deposits.length + " sổ" : "…"}</small></button>
+            <button type="button" onClick={() => openFeature("piggy-bank")} className="feature-tile"><PiggyBank className="size-5" /><span>Heo đất</span><small>Gom tiền nhỏ</small></button>
+            <button type="button" onClick={() => openFeature("schedule")} className="feature-tile"><CalendarDays className="size-5" /><span>Lịch gửi</span><small>Nhắc định kỳ</small></button>
+            <button type="button" onClick={() => openFeature("maturity")} className="feature-tile"><Clock3 className="size-5" /><span>Đáo hạn</span><small>Gốc và lãi dự kiến</small></button>
+            <button type="button" onClick={() => openFeature("planner")} className="feature-tile"><ChartNoAxesCombined className="size-5" /><span>Kế hoạch</span><small>Dài hạn</small></button>
+          </div>
+        </section>
 
-          <div id="piggy-bank" className="scroll-mt-24"><PiggyBankPanel /></div>
+        {notifyNote ? <p className="text-center text-xs text-muted" role="status">{notifyNote}</p> : null}
+      </main>
 
-          <div id="guide" className="scroll-mt-24"><HelpGuide /></div>
+      <footer className="mx-auto w-full max-w-6xl px-4 pb-8 text-center lg:px-6"><p className="border-t border-emerald-950/15 pt-5 text-sm font-medium tracking-wide text-emerald-950">Ứng dụng quản lý tài chính được phát triển bởi Q-89</p></footer>
 
-          <div id="backup" className="scroll-mt-24"><AccountBackupPanel /></div>
-
-          <div id="reports" className="scroll-mt-24"><SavingsReports deposits={deposits} settlements={settlements} /></div>
-          <div id="maturity" className="scroll-mt-24"><MaturityAlerts deposits={deposits} today={today ?? new Date()} /></div>
-          <MaturityCashflowPanel deposits={deposits} today={today ?? new Date()} />
-          <LongTermPlanner />
-          <div id="schedule" className="scroll-mt-24"><SchedulePanel today={today ?? new Date()} /></div>
-
-          <div id="settings" className="scroll-mt-24"><SettingsBar ready={ready} /></div>
-
-          {today && ready ? (
-            <GrowthChart points={points} showPlan={settings.monthlyTarget > 0} />
-          ) : null}
-
-          <section id="deposits" className="scroll-mt-24 panel p-4">
+      <div className={cn("feature-drawer-backdrop", drawerOpen && "is-open")} onClick={closeDrawer} aria-hidden={!drawerOpen}>
+        <aside className={cn("feature-drawer", drawerOpen && "is-open")} role="dialog" aria-modal="true" aria-label="Trung tâm tính năng" onClick={event => event.stopPropagation()}>
+          <div className="feature-drawer__header">
+            <div className="flex min-w-0 items-center gap-3">
+              {activeFeature ? <button type="button" className="drawer-icon-button" onClick={() => setActiveFeature(null)} aria-label="Quay lại danh sách tính năng"><ChevronLeft className="size-5" /></button> : <div className="grid size-10 place-items-center rounded-xl bg-emerald-950 text-amber-300"><Coins className="size-5" /></div>}
+              <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[0.15em] text-emerald-800">Q-89 • Lãi kép quyền năng</p><h2 className="truncate text-base font-bold text-emerald-950">{activeFeature ? FEATURE_TITLES[activeFeature] : "Trung tâm tính năng"}</h2></div>
+            </div>
+            <button type="button" className="drawer-icon-button" onClick={closeDrawer} aria-label="Đóng bảng tính năng"><X className="size-5" /></button>
+          </div>
+          {activeFeature === null ? (
+            <div className="feature-drawer__body">
+              <div className="rounded-2xl bg-emerald-950 p-4 text-white"><p className="text-xs text-emerald-100">Tổng giá trị các sổ</p><p className="mt-1 text-2xl font-bold tabular-nums">{summary ? formatVnd(summary.total) : "—"}</p><p className="mt-1 text-xs text-emerald-100">{ready ? deposits.length + " khoản đang theo dõi" : "Đang tải dữ liệu"}</p></div>
+              {FEATURE_GROUPS.map(group => <section key={group.title} className="mt-5"><h3 className="mb-2 px-1 text-[10px] font-bold tracking-[0.16em] text-emerald-800">{group.title}</h3><div className="flex flex-col gap-2">{group.items.map(item => { const Icon=item.icon; return <button key={item.id} type="button" className="feature-menu-item" onClick={() => setActiveFeature(item.id)}><span className="feature-menu-item__icon"><Icon className="size-5" /></span><span className="min-w-0 flex-1 text-left"><strong>{item.label}</strong><small>{item.description}</small></span><span className="feature-menu-item__meta">{item.meta}</span><ChevronLeft className="size-4 rotate-180 text-emerald-700" /></button>; })}</div></section>)}
+              <div className="mt-5"><Button className="w-full" onClick={() => { closeDrawer(); setEditor({ type: "new" }); }}><Plus className="size-4" /> Ghi lần gửi mới</Button><Button className="mt-2 w-full" variant="secondary" onClick={() => setBanksOpen(true)}><Landmark className="size-4" /> Lãi suất ngân hàng tham khảo</Button></div>
+            </div>
+          ) : (
+            <div key={activeFeature} className="feature-drawer__body feature-drawer__content">
+              {activeFeature === "deposits" ? <>          <section className="panel p-4">
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="text-base font-semibold">Các lần gửi</h2>
               <p className="text-sm text-muted">{ready ? `${deposits.length} dòng` : ""}</p>
@@ -407,60 +327,23 @@ export function Dashboard() {
                 </p>
               </div>
             ) : null}
-          </section>
-
-          <details className="panel p-4 text-sm">
-            <summary className="cursor-pointer font-medium">Ứng dụng tính tiền lãi ra sao?</summary>
-            <div className="mt-3 flex flex-col gap-3 text-muted">
-              <p>
-                Nói đơn giản, cứ đủ một tháng kể từ ngày gửi, tiền lãi của tháng đó được cộng vào
-                tiền gốc. Tháng sau, ứng dụng tính lãi trên số tiền mới này. Đó là cách tính thường
-                được gọi là “lãi kép”.
-              </p>
-              <div className="rounded-xl border border-emerald-900/15 bg-emerald-50/70 p-3 text-emerald-950">
-                <p className="font-semibold">Ví dụ dễ hiểu</p>
-                <p className="mt-1">Gửi 10.000.000 đồng, lãi suất 7%/năm trong 12 tháng:</p>
-                <ul className="ml-5 list-disc">
-                  <li>Tiền gửi ban đầu: 10.000.000 đồng.</li>
-                  <li>Tiền lãi ước tính: khoảng 722.901 đồng.</li>
-                  <li>Tổng tiền dự kiến nhận: khoảng 10.722.901 đồng.</li>
-                </ul>
-              </div>
-              <p>
-                Nếu còn vài ngày chưa đủ một tháng, ứng dụng tính thêm lãi theo số ngày thực tế,
-                lấy 365 ngày làm một năm. Số tiền hiển thị được làm tròn đến đồng.
-              </p>
-              <p>
-                Mỗi lần gửi có mức lãi riêng. Nếu bạn sửa bảng lãi suất ngân hàng, những khoản đã
-                ghi trước đó vẫn giữ nguyên mức lãi đã nhập. Khoản gửi trong tương lai chưa được
-                tính vào số tiền đã gửi hôm nay.
-              </p>
-              <p>
-                Đây là số tiền ước tính để bạn dễ theo dõi, không phải bảng tính chính thức của
-                ngân hàng. Khi nhận tiền, hãy đối chiếu số thực trả trên hợp đồng hoặc ứng dụng
-                ngân hàng.
-              </p>
+          </section></> : null}
+              {activeFeature === "simulator" ? <DailySavingsSimulator /> : null}
+              {activeFeature === "piggy-bank" ? <PiggyBankPanel /> : null}
+              {activeFeature === "schedule" ? <SchedulePanel today={today ?? new Date()} /> : null}
+              {activeFeature === "maturity" ? <div className="flex flex-col gap-4"><MaturityAlerts deposits={deposits} today={today ?? new Date()} /><MaturityCashflowPanel deposits={deposits} today={today ?? new Date()} /></div> : null}
+              {activeFeature === "planner" ? <div className="flex flex-col gap-4"><LongTermPlanner />{today && ready ? <GrowthChart points={points} showPlan={settings.monthlyTarget > 0} /> : null}</div> : null}
+              {activeFeature === "reports" ? <SavingsReports deposits={deposits} settlements={settlements} /> : null}
+              {activeFeature === "guide" ? <HelpGuide /> : null}
+              {activeFeature === "backup" ? <AccountBackupPanel /> : null}
+              {activeFeature === "settings" ? <div className="flex flex-col gap-4"><SettingsBar ready={ready} /><section className="panel p-4"><h3 className="font-semibold">Lãi suất tham khảo</h3><p className="mt-1 text-sm text-muted">Chỉ dùng để tham khảo; hãy nhập lãi suất thực tế trên hợp đồng mỗi lần gửi.</p><BankRail /></section></div> : null}
             </div>
-          </details>
-        </main>
+          )}
+        </aside>
       </div>
 
-      <footer className="mx-auto w-full max-w-6xl px-4 pb-8 text-center lg:px-6">
-        <p className="border-t border-emerald-950/15 pt-5 text-sm font-medium tracking-wide text-emerald-950">
-          Ứng dụng quản lý tài chính được phát triển bởi Q-89
-        </p>
-      </footer>
-
       <DepositDialog mode={editor} onClose={() => setEditor(null)} />
-      <Dialog
-        open={banksOpen}
-        onOpenChange={setBanksOpen}
-        title="7 ngân hàng lãi đều"
-        description="Chọn mức gần với sổ của bạn, rồi ghi lần gửi."
-        wide
-      >
-        <BankRail />
-      </Dialog>
+      <Dialog open={banksOpen} onOpenChange={setBanksOpen} title="7 ngân hàng lãi đều" description="Mức tham khảo; hãy đối chiếu hợp đồng thực tế." wide><BankRail /></Dialog>
     </div>
   );
 }
