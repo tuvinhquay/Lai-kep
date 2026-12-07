@@ -24,13 +24,13 @@ export function LoginScreen() {
     <main className="flex min-h-[100svh] items-center justify-center px-4 py-10">
       <section className="panel w-full max-w-md rounded-3xl p-6 sm:p-8">
         <div className="flex size-16 items-center justify-center overflow-hidden rounded-2xl border border-emerald-900/15 bg-white/80 p-1 shadow-sm">
-          <img src="/icons/app-icon.png.png" alt="Biểu tượng Lãi kép" className="size-full rounded-xl object-contain" />
+          <img src="/icons/app-icon.png.png" alt="Biểu tượng quản lý tài chính cá nhân" className="size-full rounded-xl object-contain" />
         </div>
         <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-emerald-900/75">
-          Sổ tiết kiệm cá nhân
+          Ứng dụng tài chính cá nhân
         </p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-emerald-950">
-          Chào mừng bạn
+          Quản lý tài chính cá nhân
         </h1>
         <p className="mt-3 text-sm leading-6 text-slate-700">
           Đăng nhập bằng tài khoản Google để mở không gian tiết kiệm riêng của bạn.
@@ -52,7 +52,7 @@ export function LoginScreen() {
         <div className="mt-6 flex items-start gap-3 border-t border-emerald-950/15 pt-5">
           <ShieldCheck className="mt-0.5 size-5 shrink-0 text-emerald-800" aria-hidden="true" />
           <p className="text-xs leading-5 text-slate-700">
-            Google chỉ xác thực danh tính. Nội dung sổ tiết kiệm được lưu trên thiết bị;
+            Google chỉ xác thực danh tính. Dữ liệu tài chính được lưu trên thiết bị;
             đăng nhập không tự động đồng bộ dữ liệu sang máy khác.
           </p>
         </div>
