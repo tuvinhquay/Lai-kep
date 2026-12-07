@@ -4,7 +4,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveCo
 import { CalendarClock, Coins, PiggyBank, Wallet } from "lucide-react";
 import type { Deposit } from "@/lib/interest";
 import type { ContributionSchedule } from "@/lib/contribution-schedules";
-import type { SettlementRecord } from "@/lib/deposit-contract";
+import { maturityProjection, type SettlementRecord } from "@/lib/deposit-contract";
 import type { PiggyEntry } from "@/lib/piggy-bank";
 import { formatVnd } from "@/lib/money";
 import { summarize } from "@/lib/interest";
@@ -41,9 +41,9 @@ export function FinancialAnalytics({ deposits, piggyEntries, schedules, settleme
     }));
     const maturity = deposits.filter((d) => d.termMonths && d.termMonths > 0).map((d) => {
       const date = addMonths(new Date(d.date + "T12:00:00"), d.termMonths!);
-      return { month: format(date, "MM/yyyy"), date, payout: d.amount * Math.pow(1 + d.annualRate / 1200, d.termMonths!), name: d.bankName };
+      return { month: format(date, "MM/yyyy"), date, payout: maturityProjection(d)?.estimatedTotal ?? d.amount, name: d.bankName };
     }).filter((item) => item.date >= today).sort((a, b) => a.date.getTime() - b.date.getTime());
-    const scheduleStats = schedules.map((s) => ({ name: s.title || s.bankName || "Lịch gửi", completed: (s.completedDates ?? []).length, planned: Math.max(0, 12 - (s.completedDates ?? []).length) }));
+    const scheduleStats = schedules.map((s) => ({ name: s.name || s.bankName || "Lịch gửi", completed: (s.completedDates ?? []).length, planned: Math.max(0, 12 - (s.completedDates ?? []).length) }));
     const settlementStats = [
       { name: "Tất toán", value: settlements.filter((s) => s.action === "settled").length },
       { name: "Tái tục gốc", value: settlements.filter((s) => s.action === "renewed-principal").length },
