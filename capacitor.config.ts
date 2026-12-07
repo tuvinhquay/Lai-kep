@@ -2,7 +2,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
   appId: "vn.q89.laikep",
-  appName: "Lãi kép",
+  appName: "Quản lý tài chính cá nhân",
   webDir: "dist-capacitor",
   plugins: {
     FirebaseAuthentication: {
