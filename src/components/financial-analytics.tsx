@@ -3,6 +3,7 @@ import { addMonths, format } from "date-fns";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CalendarClock, Coins, PiggyBank, Wallet } from "lucide-react";
 import type { Deposit } from "@/lib/interest";
+import type { ContributionSchedule } from "@/lib/contribution-schedules";
 import { maturityProjection, type SettlementRecord } from "@/lib/deposit-contract";
 import type { PiggyEntry } from "@/lib/piggy-bank";
 import { formatVnd } from "@/lib/money";
