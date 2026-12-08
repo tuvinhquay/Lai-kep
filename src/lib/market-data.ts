@@ -33,19 +33,23 @@ function saveMarketCache(snapshot: MarketSnapshot) {
   try { localStorage.setItem(CACHE_KEY, JSON.stringify(snapshot)); } catch { /* Storage may be full or disabled. */ }
 }
 
-async function getJson(url: string): Promise<any> {
+type OkxTickerResponse = { code?: string; data?: Array<{ last?: string; open24h?: string }> };
+type GoldPriceResponse = { price?: number | string; ch?: number | string };
+type ExchangeRateResponse = { rates?: { VND?: number } };
+
+async function getJson<T>(url: string): Promise<T> {
   const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(9000) });
   if (!response.ok) throw new Error("Market source unavailable");
-  return response.json();
+  return response.json() as Promise<T>;
 }
 
 export async function fetchMarketSnapshot(): Promise<MarketSnapshot> {
   const updatedAt = Date.now();
   const results = await Promise.allSettled([
-    getJson("https://www.okx.com/api/v5/market/ticker?instId=USDT-USDC"),
-    getJson("https://www.okx.com/api/v5/market/ticker?instId=USDG-USDT"),
-    getJson("https://api.gold-api.com/price/XAU"),
-    getJson("https://open.er-api.com/v6/latest/USD"),
+    getJson<OkxTickerResponse>("https://www.okx.com/api/v5/market/ticker?instId=USDT-USDC"),
+    getJson<OkxTickerResponse>("https://www.okx.com/api/v5/market/ticker?instId=USDG-USDT"),
+    getJson<GoldPriceResponse>("https://api.gold-api.com/price/XAU"),
+    getJson<ExchangeRateResponse>("https://open.er-api.com/v6/latest/USD"),
   ]);
 
   const quotes: MarketQuote[] = [];
