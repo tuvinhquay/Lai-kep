@@ -16,6 +16,8 @@ export type ContributionSchedule = {
   termMonths: number | null;
   renewalMode: "none" | "principal" | "principal-and-interest";
   active: boolean;
+  /** Local reminder time in HH:mm; old records fall back to 09:00. */
+  reminderTime?: string;
   completedDates: string[];
 };
 
