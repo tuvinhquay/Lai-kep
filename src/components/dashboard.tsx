@@ -5,9 +5,10 @@ import {
   Settings, FileText, Clock3, TrendingUp, Coins, BarChart3,
 } from "lucide-react";
 import { BankRail } from "@/components/bank-rail";
-import { MarketTicker } from "@/components/market-ticker";
+import { BankMinimumDirectory } from "@/components/bank-minimum-directory";
 import { CompoundInterestCalculator } from "@/components/compound-interest-calculator";
-import type { MarketSnapshot } from "@/lib/market-data";
+import { Capacitor } from "@capacitor/core";
+import { requestReminderPermission, scheduleSavingsReminders } from "@/lib/native-reminders";
 import { AccountBackupPanel } from "@/components/account-backup-panel";
 import { DepositDialog } from "@/components/deposit-dialog";
 import { GrowthChart } from "@/components/growth-chart";
@@ -100,8 +101,7 @@ export function Dashboard() {
   const [targetError, setTargetError] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [activeFeature, setActiveFeature] = useState<FeatureKey | null>(null);
-  const [marketSnapshot, setMarketSnapshot] = useState<MarketSnapshot | null>(null);
-  const [selectedRate, setSelectedRate] = useState<{ rate: number; label: string } | null>(null);
+  const [selectedRate] = useState<{ rate: number; label: string } | null>(null);
 
   useEffect(() => { setToday(new Date()); }, []);
   useEffect(() => {
@@ -114,7 +114,12 @@ export function Dashboard() {
   }, [drawerOpen]);
 
   useEffect(() => {
-    if (!ready || !today || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    if (!ready || !today) return;
+    if (Capacitor.isNativePlatform()) {
+      void scheduleSavingsReminders(deposits, schedules, today).catch(() => undefined);
+      return;
+    }
+    if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
     const key = formatDay(today);
     if (lastNotifiedOn === key) return;
     const reminder = reminderFor(deposits, settings, today);
@@ -136,10 +141,21 @@ export function Dashboard() {
 
   async function enableNotify() {
     if (!today) return;
-    if (typeof Notification === "undefined") { setNotifyNote("Máy này không hiện thông báo ngoài app. Nhắc trên trang vẫn còn."); return; }
-    const result = await Notification.requestPermission();
-    if (result !== "granted") { setNotifyNote("Chưa được phép thông báo. Bạn vẫn thấy nhắc ngay trên trang."); return; }
-    setNotifyNote("Đã bật nhắc trên máy này, mỗi ngày một lần khi quá ngày gửi.");
+    const permission = await requestReminderPermission();
+    if (permission !== "granted") {
+      setNotifyNote(permission === "unsupported" ? "Thiết bị chưa hỗ trợ thông báo; lời nhắc vẫn hiển thị trong ứng dụng." : "Bạn chưa cấp quyền thông báo. Hãy bật quyền trong Cài đặt Android để nhận nhắc khi đóng ứng dụng.");
+      return;
+    }
+    if (Capacitor.isNativePlatform()) {
+      try {
+        const count = await scheduleSavingsReminders(useSavings.getState().deposits, useSavings.getState().schedules, today);
+        setNotifyNote("Đã bật thông báo Android và lên lịch " + count + " lời nhắc. Thông báo sẽ đến cả khi ứng dụng đóng; lịch gửi chỉ là lời nhắc, không tự chuyển tiền.");
+      } catch {
+        setNotifyNote("Chưa lên lịch được thông báo Android. Hãy kiểm tra quyền thông báo và quyền báo thức của ứng dụng trong Cài đặt.");
+      }
+      return;
+    }
+    setNotifyNote("Đã bật nhắc trên trình duyệt này, mỗi ngày một lần khi đến hạn.");
     const state = useSavings.getState();
     const due = reminderFor(state.deposits, state.settings, today);
     const key = formatDay(today);
@@ -150,10 +166,10 @@ export function Dashboard() {
       if (maturedToday.length) parts.push(maturedToday.length + " khoản tiết kiệm đến hạn");
       if (dueSchedules.length) parts.push(dueSchedules.length + " lịch gửi đang đến kỳ/chưa ghi");
       const body = parts.length ? parts.join("; ") + ". Mở app để kiểm tra." : due.title + ". " + due.body;
-      new Notification("Quản lý tài chính cá nhân", { body }); state.markNotified(key);
+      if (typeof Notification !== "undefined") new Notification("Quản lý tài chính cá nhân", { body });
+      state.markNotified(key);
     }
   }
-
   function openFeature(id: FeatureKey) { setActiveFeature(id); setDrawerOpen(true); }
   function closeDrawer() { setDrawerOpen(false); setActiveFeature(null); }
 
@@ -177,7 +193,7 @@ export function Dashboard() {
       </header>
 
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 lg:px-6">
-        <MarketTicker onSnapshot={setMarketSnapshot} onSelectRate={(rate, label) => { setSelectedRate({ rate, label }); setActiveFeature("compound"); setDrawerOpen(true); }} />
+        <BankMinimumDirectory />
         <section className="brand-intro panel p-4 sm:p-5">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">Không gian quản lý tài chính của bạn</p>
           <h2 className="mt-1 text-xl font-bold tracking-tight text-emerald-950 sm:text-2xl">Ứng dụng Quản lý Tài chính Cá nhân</h2>
@@ -354,7 +370,7 @@ export function Dashboard() {
               </div>
             ) : null}
           </section></> : null}
-              {activeFeature === "compound" ? <CompoundInterestCalculator market={marketSnapshot} selectedRate={selectedRate} /> : null}
+              {activeFeature === "compound" ? <CompoundInterestCalculator market={null} selectedRate={selectedRate} /> : null}
               {activeFeature === "simulator" ? <DailySavingsSimulator /> : null}
               {activeFeature === "piggy-bank" ? <PiggyBankPanel /> : null}
               {activeFeature === "schedule" ? <SchedulePanel today={today ?? new Date()} /> : null}
