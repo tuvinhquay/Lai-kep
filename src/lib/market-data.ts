@@ -65,7 +65,7 @@ export async function fetchMarketSnapshot(): Promise<MarketSnapshot> {
   }
   const gold = results[2];
   if (gold.status === "fulfilled" && Number.isFinite(Number(gold.value?.price))) {
-    quotes.push({ id: "gold-xau", label: "Vàng quốc tế XAU", value: Number(gold.value.price), unit: "USD/oz", changePercent: Number.isFinite(Number(gold.value?.ch)) ? Number(gold.value.ch) : undefined, source: "Gold API · giá spot", updatedAt, kind: "price" });
+    quotes.push({ id: "gold-xau", label: "Vàng quốc tế XAU", value: Number(gold.value.price), unit: "USD/oz", source: "Gold API · giá spot", updatedAt, kind: "price" });
   }
   let usdVnd: number | null = null;
   const fx = results[3];
