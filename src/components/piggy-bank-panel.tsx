@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { formatDay, formatVnd, parsePercent, parseVnd } from "@/lib/money";
 import { canTransferFromPiggy, isPiggyReminderDue, summarizePiggy, type PiggyEntry } from "@/lib/piggy-bank";
 import { useSavings } from "@/lib/savings-store";
+import { mergeBankOptions } from "@/lib/banks";
 import { Button } from "@/components/ui/button";
 
 const fieldClass = "w-full rounded-xl border border-border bg-bg px-3 py-2 text-sm text-foreground";
@@ -18,8 +19,10 @@ export function PiggyBankPanel() {
   const setGoal = useSavings((state) => state.setPiggyGoal);
   const setReminder = useSavings((state) => state.setPiggyReminder);
   const addDeposit = useSavings((state) => state.addDeposit);
-  const banks = useSavings((state) => state.banks);
+  const savedBanks = useSavings((state) => state.banks);
+  const banks = mergeBankOptions(savedBanks);
   const settings = useSavings((state) => state.settings);
+  const bankOptions = banks;
 
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(formatDay(new Date()));
@@ -50,7 +53,7 @@ export function PiggyBankPanel() {
   const history = entries.filter((entry) => (entry.note + " " + entry.date + " " + entry.amount).toLowerCase().includes(historySearch.toLowerCase()));
   const progress = goal > 0 ? Math.min(100, (summary.balance / goal) * 100) : 0;
   const due = isPiggyReminderDue(new Date(), frequency, reminderDay);
-  const selectedBank = banks.find((bank) => bank.id === bankId) ?? banks[0];
+  const selectedBank = bankOptions.find((bank) => bank.id === bankId) ?? bankOptions[0];
 
   useEffect(() => setGoalText(String(goal)), [goal]);
 
@@ -234,11 +237,11 @@ export function PiggyBankPanel() {
           </label>
           <label className="text-sm font-medium">Ngân hàng
             <select className={fieldClass + " mt-1"} value={bankId} onChange={(event) => {
-              const bank = banks.find((item) => item.id === event.target.value);
+              const bank = bankOptions.find((item) => item.id === event.target.value);
               setBankId(event.target.value);
               if (bank) setRateText(String(bank.rate12).replace(".", ","));
             }}>
-              {banks.map((bank) => <option key={bank.id} value={bank.id}>{bank.name}</option>)}
+              {bankOptions.map((bank) => <option key={bank.id} value={bank.id}>{bank.name}</option>)}
             </select>
           </label>
           <label className="text-sm font-medium">Lãi suất (%/năm)

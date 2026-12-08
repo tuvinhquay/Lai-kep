@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CUSTOM_BANK_ID, MORE_BANKS } from "@/lib/banks";
+import { CUSTOM_BANK_ID, MORE_BANKS, mergeBankOptions } from "@/lib/banks";
 import type { Deposit } from "@/lib/interest";
 import { TERM_OPTIONS, type RenewalMode } from "@/lib/deposit-contract";
 import { formatDay, parsePercent, parseVnd, startOfDay } from "@/lib/money";
@@ -50,7 +50,8 @@ export function DepositDialog({
   mode: { type: "new" } | { type: "edit"; deposit: Deposit } | null;
   onClose: () => void;
 }) {
-  const banks = useSavings((state) => state.banks);
+  const savedBanks = useSavings((state) => state.banks);
+  const banks = mergeBankOptions(savedBanks);
   const settings = useSavings((state) => state.settings);
   const addDeposit = useSavings((state) => state.addDeposit);
   const updateDeposit = useSavings((state) => state.updateDeposit);
@@ -103,7 +104,7 @@ function DepositForm({
 
   const options = [
     ...banks.map((bank) => ({ id: bank.id, name: bank.name, rate12: bank.rate12 })),
-    ...MORE_BANKS.map((bank) => ({ id: bank.id, name: bank.name, rate12: bank.rate12 })),
+    ...MORE_BANKS.filter((item) => !banks.some((bank) => bank.id === item.id)).map((bank) => ({ id: bank.id, name: bank.name, rate12: bank.rate12 })),
     { id: CUSTOM_BANK_ID, name: "Ngân hàng khác", rate12: fallbackRate },
   ];
 

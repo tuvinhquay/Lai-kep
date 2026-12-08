@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { cloneTopBanks, type BankQuote } from "@/lib/banks";
+import { cloneTopBanks, findReferenceBank, type BankQuote } from "@/lib/banks";
 import { defaultSettings, type Deposit, type Settings } from "@/lib/interest";
 import type { ContributionSchedule } from "@/lib/contribution-schedules";
 import type { SettlementRecord } from "@/lib/deposit-contract";
@@ -139,9 +139,15 @@ export const useSavings = create<SavingsState>()(
       patchSettings: (patch) =>
         set((state) => ({ settings: { ...state.settings, ...patch } })),
       setBankRates: (id, rates) =>
-        set((state) => ({
-          banks: state.banks.map((bank) => (bank.id === id ? { ...bank, ...rates } : bank)),
-        })),
+        set((state) => {
+          const exists = state.banks.some((bank) => bank.id === id);
+          const reference = findReferenceBank(id);
+          return {
+            banks: exists
+              ? state.banks.map((bank) => (bank.id === id ? { ...bank, ...rates } : bank))
+              : reference ? [...state.banks, { ...reference, ...rates }] : state.banks,
+          };
+        }),
       resetBanks: () => set({ banks: cloneTopBanks() }),
       markNotified: (day) => set({ lastNotifiedOn: day }),
     }),
