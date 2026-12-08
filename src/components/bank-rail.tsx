@@ -25,12 +25,12 @@ export function BankRail() {
       return <li key={bank.id} className="rounded-2xl border border-border bg-surface">
         <button type="button" className="flex w-full items-start gap-3 rounded-2xl p-3 text-left hover:bg-sunken" onClick={() => setOpenId(open ? null : bank.id)} aria-expanded={open}>
           <span className="mt-0.5 w-6 text-sm font-medium tabular-nums text-muted">{index + 1}</span>
-          <span className="min-w-0 flex-1"><span className="flex items-baseline justify-between gap-2"><span className="font-medium">{bank.name}</span><span className="text-sm font-medium tabular-nums text-positive">{bank.rate12 > 0 ? formatPercent(bank.rate12) : "Chưa có số liệu"}</span></span><span className="mt-0.5 block text-sm text-muted">6 tháng {bank.rate6 > 0 ? formatPercent(bank.rate6).replace("/năm", "") : "chưa có số liệu"}{edited ? " · đã sửa" : ""}</span></span>
+          <span className="min-w-0 flex-1"><span className="flex items-baseline justify-between gap-2"><span className="font-medium">{bank.name}</span><span className="text-sm font-medium tabular-nums text-positive">{bank.rate12 > 0 ? formatPercent(bank.rate12) : "Chưa công bố"}</span></span><span className="mt-0.5 block text-sm text-muted">6 tháng {bank.rate6 > 0 ? formatPercent(bank.rate6).replace("/năm", "") : "chưa có số liệu"}{edited ? " · đã sửa" : ""}</span></span>
         </button>
         {open ? <div className="grid gap-3 border-t border-border px-3 pt-3 pb-3"><p className="text-sm text-muted">{bank.fullName}</p><p className="text-sm">{bank.note}</p><div className="grid grid-cols-2 gap-3"><RateField key={bank.id + "-12-" + bank.rate12} label="Kỳ 12 tháng" value={bank.rate12} onCommit={(rate12) => setBankRates(bank.id, { rate12 })} /><RateField key={bank.id + "-6-" + bank.rate6} label="Kỳ 6 tháng" value={bank.rate6} onCommit={(rate6) => setBankRates(bank.id, { rate6 })} /></div><p className="text-sm text-muted">Sửa ở đây chỉ đổi gợi ý khi tạo sổ mới. Sổ đã ghi giữ nguyên lãi đã thỏa thuận.</p></div> : null}
       </li>;
     })}</ol>
-    <Button variant="secondary" onClick={resetBanks}>Khôi phục 7 ngân hàng mặc định</Button>
+    <Button variant="secondary" onClick={resetBanks}>Khôi phục ngân hàng mặc định</Button>
     <p className="text-sm text-muted">{RATE_SOURCE}</p>
   </div>;
 }

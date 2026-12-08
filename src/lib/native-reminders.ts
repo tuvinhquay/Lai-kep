@@ -1,6 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
-import type { Deposit } from "@/lib/interest";
+import type { Deposit, Settings } from "@/lib/interest";
 import type { ContributionSchedule } from "@/lib/contribution-schedules";
 import { nextScheduleOccurrence } from "@/lib/contribution-schedules";
 import { maturityDateFor } from "@/lib/deposit-contract";
@@ -16,9 +16,10 @@ function notificationId(value: string): number {
   return (hash >>> 0) % 2_000_000_000 + 1;
 }
 
-function atNine(dateKey: string): Date {
+function atTime(dateKey: string, time = "09:00"): Date {
   const [year, month, day] = dateKey.split("-").map(Number);
-  return new Date(year, month - 1, day, 9, 0, 0, 0);
+  const [hours, minutes] = time.split(":").map(Number);
+  return new Date(year, month - 1, day, hours || 0, minutes || 0, 0, 0);
 }
 
 export async function getReminderPermission(): Promise<ReminderPermission> {
@@ -54,6 +55,7 @@ export async function scheduleSavingsReminders(
   deposits: Deposit[],
   schedules: ContributionSchedule[],
   today: Date,
+  settings: Settings,
 ): Promise<number> {
   if (!Capacitor.isNativePlatform()) return 0;
   const permission = await getReminderPermission();
@@ -73,7 +75,7 @@ export async function scheduleSavingsReminders(
   for (const deposit of deposits) {
     const dateKey = maturityDateFor(deposit);
     if (!dateKey || dateKey < todayKey) continue;
-    const at = atNine(dateKey);
+    const at = atTime(dateKey, settings.reminderTime ?? "09:00");
     if (at <= now) at.setTime(now.getTime() + 60_000);
     notifications.push({
       id: notificationId("maturity:" + deposit.id),
@@ -89,12 +91,31 @@ export async function scheduleSavingsReminders(
     if (!schedule.active) continue;
     const next = nextScheduleOccurrence(schedule, today);
     if (!next || (schedule.endDate && next > schedule.endDate)) continue;
-    const at = atNine(next);
+    const at = atTime(next, schedule.reminderTime ?? "09:00");
     if (at <= now) at.setTime(now.getTime() + 60_000);
     notifications.push({
       id: notificationId("schedule:" + schedule.id + ":" + next),
       title: "Đến lịch gửi tiết kiệm",
       body: schedule.name + " · " + new Intl.NumberFormat("vi-VN").format(schedule.amount) + " đồng. Đây là lời nhắc, ứng dụng không tự chuyển tiền.",
+      schedule: { at, allowWhileIdle: true },
+      channelId: "savings-reminders",
+      smallIcon: "ic_stat_icon",
+    });
+  }
+
+  // Schedule the user's monthly target reminder for the next 12 months at their chosen day and time.
+  for (let offset = 0; offset < 12; offset += 1) {
+    const monthDate = new Date(today.getFullYear(), today.getMonth() + offset, 1);
+    const year = monthDate.getFullYear();
+    const month = monthDate.getMonth();
+    const day = Math.min(Math.max(1, settings.reminderDay), new Date(year, month + 1, 0).getDate());
+    const dateKey = [year, String(month + 1).padStart(2, "0"), String(day).padStart(2, "0")].join("-");
+    const at = atTime(dateKey, settings.reminderTime ?? "09:00");
+    if (at <= now) continue;
+    notifications.push({
+      id: notificationId("monthly-target:" + dateKey),
+      title: "Nhắc mục tiêu tiết kiệm tháng",
+      body: "Đến ngày nhắc bạn đã chọn. Mở ứng dụng để cập nhật khoản gửi thực tế.",
       schedule: { at, allowWhileIdle: true },
       channelId: "savings-reminders",
       smallIcon: "ic_stat_icon",

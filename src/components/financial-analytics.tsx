@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { addMonths, format } from "date-fns";
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CalendarClock, Coins, PiggyBank, Wallet } from "lucide-react";
 import type { Deposit } from "@/lib/interest";
 import type { ContributionSchedule } from "@/lib/contribution-schedules";
@@ -35,7 +35,8 @@ export function FinancialAnalytics({ deposits, piggyEntries, schedules, settleme
       deposited: deposits.filter((d) => d.date.slice(0, 7) === month.key).reduce((sum, d) => sum + d.amount, 0),
       piggy: piggyEntries.filter((entry) => entry.date.slice(0, 7) === month.key && entry.kind === "add").reduce((sum, entry) => sum + entry.amount, 0),
     }));
-    const perDeposit = valued.slice().sort((a, b) => b.amount - a.amount).slice(0, 8).map((item) => ({
+    const perDeposit = valued.slice().sort((a, b) => b.amount - a.amount).map((item) => ({
+      id: item.id,
       name: item.bankName.length > 15 ? item.bankName.slice(0, 15) + "…" : item.bankName,
       principal: item.amount, interest: item.interest, balance: item.balance,
     }));
@@ -80,9 +81,56 @@ export function FinancialAnalytics({ deposits, piggyEntries, schedules, settleme
           <div><small>Lãi đã phát sinh</small><strong className="text-emerald-700">{money(data.interest)}</strong></div>
           <div><small>Giá trị hiện tại</small><strong>{money(data.balance)}</strong></div>
         </div>
-        <div className="mt-5 h-72"><ResponsiveContainer width="100%" height="100%"><BarChart data={data.perDeposit} margin={{ top: 8, right: 8, left: 4, bottom: 28 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="name" angle={-18} textAnchor="end" interval={0} height={48} tick={{ fontSize: 11 }} /><YAxis tickFormatter={shortMoney} width={62} tick={{ fontSize: 11 }} /><Tooltip formatter={(v, name) => [money(Number(v)), name === "principal" ? "Tiền gốc" : "Tiền lãi"]} /><Legend formatter={(v) => v === "principal" ? "Tiền gốc" : "Tiền lãi"} /><Bar dataKey="principal" stackId="a" fill="#2563eb" name="principal" radius={[0,0,0,0]} /><Bar dataKey="interest" stackId="a" fill="#d69e2e" name="interest" radius={[5,5,0,0]} /></BarChart></ResponsiveContainer></div>
-        <p className="analytics-note">Mỗi cột là một sổ (tối đa 8 sổ có tiền gốc lớn nhất). Xanh dương: tiền gốc; vàng: phần lãi. Sổ chưa đến ngày gửi không được tính vào tổng.</p>
-        <div className="mt-3 flex flex-col gap-2">{data.perDeposit.map((item) => <div key={item.name} className="flex flex-wrap justify-between gap-2 rounded-xl bg-white/70 p-3 text-sm"><strong>{item.name}</strong><span>Gốc {money(item.principal)} · Lãi <b className="text-emerald-700">{money(item.interest)}</b></span></div>)}</div>
+        {data.perDeposit.length ? <>
+          <div className="mt-5 rounded-2xl border border-emerald-900/10 bg-gradient-to-br from-white via-emerald-50/60 to-amber-50/60 p-2 shadow-inner">
+            <p className="px-2 pt-2 text-sm font-semibold text-emerald-950">Giá trị từng sổ tiết kiệm</p>
+            <div className="h-80">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data.perDeposit} margin={{ top: 18, right: 12, left: 4, bottom: 32 }}>
+                  <defs>
+                    <linearGradient id="principal3d" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#34d399" /><stop offset="100%" stopColor="#047857" /></linearGradient>
+                    <linearGradient id="interest3d" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#fde68a" /><stop offset="100%" stopColor="#d97706" /></linearGradient>
+                    <filter id="barShadow" x="-20%" y="-20%" width="150%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="2" floodColor="#064e3b" floodOpacity="0.18" /></filter>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#cbd5e1" />
+                  <XAxis dataKey="name" angle={-18} textAnchor="end" interval={0} height={56} tick={{ fontSize: 11, fill: "#334155" }} />
+                  <YAxis tickFormatter={shortMoney} width={62} tick={{ fontSize: 11, fill: "#475569" }} />
+                  <Tooltip formatter={(v, name) => [money(Number(v)), name === "principal" ? "Tiền gốc" : "Tiền lãi"]} />
+                  <Legend formatter={(v) => v === "principal" ? "Tiền gốc" : "Tiền lãi"} />
+                  <Bar dataKey="principal" stackId="a" fill="url(#principal3d)" name="principal" radius={[0,0,0,0]} filter="url(#barShadow)" />
+                  <Bar dataKey="interest" stackId="a" fill="url(#interest3d)" name="interest" radius={[6,6,0,0]} filter="url(#barShadow)" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+          <div className="mt-4 rounded-2xl border border-emerald-900/10 bg-white/80 p-3 shadow-sm">
+            <p className="text-sm font-semibold text-emerald-950">Tiền gửi thực tế theo tháng</p>
+            <p className="mt-1 text-xs text-muted">Tổng các giao dịch đã ghi nhận trong 6 tháng gần nhất; không tự cộng các lịch dự kiến.</p>
+            <div className="mt-2 h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={data.monthly} margin={{ top: 12, right: 10, left: 2, bottom: 4 }}>
+                  <defs>
+                    <linearGradient id="monthlyDepositFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#059669" stopOpacity={0.42} /><stop offset="100%" stopColor="#059669" stopOpacity={0.03} /></linearGradient>
+                    <linearGradient id="monthlyPiggyFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#d97706" stopOpacity={0.35} /><stop offset="100%" stopColor="#d97706" stopOpacity={0.02} /></linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#dbe4e0" />
+                  <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+                  <YAxis tickFormatter={shortMoney} width={60} tick={{ fontSize: 11 }} />
+                  <Tooltip formatter={(v, name) => [money(Number(v)), name === "deposited" ? "Tiền gửi vào sổ" : "Tiền bỏ heo"]} />
+                  <Legend formatter={(name) => name === "deposited" ? "Tiền gửi vào sổ" : "Tiền bỏ heo"} />
+                  <Area type="monotone" dataKey="deposited" name="deposited" stroke="#047857" strokeWidth={3} fill="url(#monthlyDepositFill)" activeDot={{ r: 6 }} />
+                  <Area type="monotone" dataKey="piggy" name="piggy" stroke="#d97706" strokeWidth={2.5} fill="url(#monthlyPiggyFill)" activeDot={{ r: 5 }} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+          <p className="analytics-note">Biểu đồ tính trực tiếp từ từng sổ và giao dịch heo đất đã lưu. Mỗi cột là một sổ; vùng màu là tổng giao dịch thực tế theo tháng. Chạm/nhấn vào điểm dữ liệu để xem số tiền chi tiết.</p>
+          <div className="mt-3 flex flex-col gap-2">{data.perDeposit.map((item) => <div key={item.id} className="flex flex-wrap justify-between gap-2 rounded-xl bg-white/70 p-3 text-sm"><strong>{item.name}</strong><span>Gốc {money(item.principal)} · Lãi <b className="text-emerald-700">{money(item.interest)}</b></span></div>)}</div>
+        </> : <div className="mt-5 rounded-2xl border border-dashed border-emerald-900/20 bg-white/70 p-6 text-center">
+          <Wallet className="mx-auto size-8 text-emerald-700" />
+          <p className="mt-2 font-semibold">Chưa có dữ liệu sổ tiết kiệm</p>
+          <p className="mt-1 text-sm text-muted">Khi bạn ghi nhận các khoản gửi, biểu đồ sẽ tự tính và hiển thị số liệu thực tế tại đây.</p>
+        </div>}
       </> : null}
       {tab === "piggy" ? <>
         <div className="analytics-kpis mt-4"><div><small>Tổng đã bỏ heo</small><strong>{money(data.piggyAdds)}</strong></div><div><small>Đã chuyển sang sổ</small><strong>{money(data.piggyTransfers)}</strong></div><div><small>Số dư heo đất</small><strong>{money(data.activePiggy)}</strong></div></div>
