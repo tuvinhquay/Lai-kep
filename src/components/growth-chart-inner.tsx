@@ -27,6 +27,10 @@ export function GrowthChartInner({
   return (
     <ResponsiveContainer width="100%" height="100%">
       <AreaChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <defs>
+          <linearGradient id="growthRecordedFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-accent)" stopOpacity={0.42} /><stop offset="100%" stopColor="var(--color-accent)" stopOpacity={0.02} /></linearGradient>
+          <linearGradient id="growthPlanFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-positive)" stopOpacity={0.2} /><stop offset="100%" stopColor="var(--color-positive)" stopOpacity={0} /></linearGradient>
+        </defs>
         <CartesianGrid stroke="var(--color-border)" vertical={false} />
         <XAxis
           dataKey="label"
@@ -68,7 +72,7 @@ export function GrowthChartInner({
             dataKey="ifRegular"
             name="ifRegular"
             stroke="var(--color-positive)"
-            fill="transparent"
+            fill="url(#growthPlanFill)"
             strokeWidth={2}
             strokeDasharray="4 4"
             dot={false}
