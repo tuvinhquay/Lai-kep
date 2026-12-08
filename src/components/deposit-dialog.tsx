@@ -103,7 +103,7 @@ function DepositForm({
 
   const options = [
     ...banks.map((bank) => ({ id: bank.id, name: bank.name, rate12: bank.rate12 })),
-    ...MORE_BANKS.map((bank) => ({ id: bank.id, name: bank.name, rate12: bank.rate12 })),
+    ...MORE_BANKS.filter((item) => !banks.some((bank) => bank.id === item.id)).map((bank) => ({ id: bank.id, name: bank.name, rate12: bank.rate12 })),
     { id: CUSTOM_BANK_ID, name: "Ngân hàng khác", rate12: fallbackRate },
   ];
 
