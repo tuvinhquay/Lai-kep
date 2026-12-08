@@ -220,7 +220,7 @@ export function Dashboard() {
             <button type="button" onClick={() => openFeature("schedule")} className="feature-tile"><CalendarDays className="size-5" /><span>Lịch gửi</span><small>Nhắc định kỳ</small></button>
             <button type="button" onClick={() => openFeature("maturity")} className="feature-tile"><Clock3 className="size-5" /><span>Đáo hạn</span><small>Gốc và lãi dự kiến</small></button>
             <button type="button" onClick={() => openFeature("planner")} className="feature-tile"><ChartNoAxesCombined className="size-5" /><span>Kế hoạch</span><small>Dài hạn</small></button><button type="button" onClick={() => openFeature("analytics")} className="feature-tile"><BarChart3 className="size-5" /><span>Phân tích</span><small>Biểu đồ tài chính</small></button>
-            <button type="button" onClick={() => openFeature("analytics")} className="feature-tile"><BarChart3 className="size-5" /><span>Phân tích</span><small>Biểu đồ tài chính</small></button>
+            <button type="button" onClick={() => openFeature("compound")} className="feature-tile"><TrendingUp className="size-5" /><span>Máy tính lãi kép</span><small>Tháng · ngày · giờ</small></button>
           </div>
         </section>
 
