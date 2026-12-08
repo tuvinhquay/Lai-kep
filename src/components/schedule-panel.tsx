@@ -24,6 +24,7 @@ export function SchedulePanel({ today }: { today: Date }) {
   const [amount, setAmount] = useState("100000");
   const [frequency, setFrequency] = useState<ContributionFrequency>("monthly");
   const [startDate, setStartDate] = useState(formatDay(today));
+  const [reminderTime, setReminderTime] = useState("09:00");
   const [endDate, setEndDate] = useState("");
   const [bankId, setBankId] = useState(banks[0]?.id ?? "custom");
   const [rate, setRate] = useState(String(banks[0]?.rate12 ?? 6.6).replace(".", ","));
@@ -68,6 +69,7 @@ export function SchedulePanel({ today }: { today: Date }) {
       amount: parsedAmount,
       frequency,
       startDate,
+      reminderTime,
       endDate: endDate || null,
       bankId,
       bankName: bank?.name ?? "Ngân hàng khác",
@@ -93,6 +95,7 @@ export function SchedulePanel({ today }: { today: Date }) {
     setAmount(String(item.amount));
     setFrequency(item.frequency);
     setStartDate(item.startDate);
+    setReminderTime(item.reminderTime ?? "09:00");
     setEndDate(item.endDate ?? "");
     setBankId(item.bankId);
     setRate(String(item.annualRate).replace(".", ","));
@@ -106,6 +109,7 @@ export function SchedulePanel({ today }: { today: Date }) {
     setAmount("100000");
     setFrequency("monthly");
     setStartDate(formatDay(today));
+    setReminderTime("09:00");
     setEndDate("");
     setBankId(banks[0]?.id ?? "custom");
     setRate(String(banks[0]?.rate12 ?? 6.6).replace(".", ","));
@@ -153,7 +157,7 @@ export function SchedulePanel({ today }: { today: Date }) {
         <label className="text-sm font-medium">Ngày bắt đầu
           <input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-border px-3 font-normal" />
         </label>
-        <label className="text-sm font-medium">Ngày kết thúc (không bắt buộc)
+        <label className="text-sm font-medium">Giờ nhận thông báo\n          <input type="time" value={reminderTime} onChange={(event) => setReminderTime(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-border px-3 font-normal" />\n        </label>\n        <label className="text-sm font-medium">Ngày kết thúc (không bắt buộc)
           <input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-border px-3 font-normal" />
         </label>
         <label className="text-sm font-medium">Ngân hàng
@@ -188,7 +192,7 @@ export function SchedulePanel({ today }: { today: Date }) {
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-medium">{schedule.name}</p>
-                      <p className="mt-1 text-sm text-muted">{formatVnd(schedule.amount)} · {FREQUENCY_LABELS[schedule.frequency]} · {schedule.bankName}</p>
+                      <p className="mt-1 text-sm text-muted">{formatVnd(schedule.amount)} · {FREQUENCY_LABELS[schedule.frequency]} · {schedule.bankName} · nhắc {schedule.reminderTime ?? "09:00"}</p>
                       <p className="text-xs text-muted">{formatPercent(schedule.annualRate)} {schedule.termMonths ? "· kỳ hạn " + schedule.termMonths + " tháng" : "· không kỳ hạn"}</p>
                       <p className={"mt-1 text-sm font-medium " + (overdue ? "text-danger" : "text-emerald-800")}>
                         {next ? (overdue ? "Chưa ghi kỳ đến " : "Kỳ tiếp theo: ") + next : "Đã hết lịch"}
