@@ -24,11 +24,11 @@ function atNine(dateKey: string): Date {
 export async function getReminderPermission(): Promise<ReminderPermission> {
   if (!Capacitor.isNativePlatform()) {
     if (typeof Notification === "undefined") return "unsupported";
-    return Notification.permission;
+    return Notification.permission === "default" ? "prompt" : Notification.permission;
   }
   try {
     const result = await LocalNotifications.checkPermissions();
-    return result.display;
+    return result.display === "granted" ? "granted" : result.display === "denied" ? "denied" : "prompt";
   } catch {
     return "unsupported";
   }
@@ -37,13 +37,14 @@ export async function getReminderPermission(): Promise<ReminderPermission> {
 export async function requestReminderPermission(): Promise<ReminderPermission> {
   if (!Capacitor.isNativePlatform()) {
     if (typeof Notification === "undefined") return "unsupported";
-    return await Notification.requestPermission();
+    const permission = await Notification.requestPermission();
+    return permission === "default" ? "prompt" : permission;
   }
   try {
     const current = await LocalNotifications.checkPermissions();
     if (current.display === "granted") return "granted";
     const requested = await LocalNotifications.requestPermissions();
-    return requested.display;
+    return requested.display === "granted" ? "granted" : requested.display === "denied" ? "denied" : "prompt";
   } catch {
     return "unsupported";
   }
