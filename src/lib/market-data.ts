@@ -73,6 +73,13 @@ export async function fetchMarketSnapshot(): Promise<MarketSnapshot> {
     usdVnd = Number(fx.value.rates.VND);
     quotes.push({ id: "usd-vnd", label: "USD/VND", value: usdVnd, unit: "₫", source: "ExchangeRate API", updatedAt, kind: "fx" });
   }
+  const previous = readMarketCache();
+  if (previous) {
+    for (const oldQuote of previous.quotes) {
+      if (!quotes.some((quote) => quote.id === oldQuote.id)) quotes.push(oldQuote);
+    }
+    if (usdVnd === null) usdVnd = previous.usdVnd;
+  }
   if (!quotes.length) throw new Error("Không lấy được dữ liệu thị trường.");
   const snapshot = { quotes, usdVnd, updatedAt };
   saveMarketCache(snapshot);
