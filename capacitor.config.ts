@@ -5,6 +5,7 @@ const config: CapacitorConfig = {
   appName: "Quản lý tài chính cá nhân",
   webDir: "dist-capacitor",
   plugins: {
+    LocalNotifications: { smallIcon: "ic_stat_icon", iconColor: "#0b5d49" },
     FirebaseAuthentication: {
       skipNativeAuth: true,
       providers: ["google.com"],
