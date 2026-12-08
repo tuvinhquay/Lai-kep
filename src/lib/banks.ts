@@ -72,3 +72,11 @@ export function withCurrentBankRates(bank: BankQuote): BankQuote {
   }
   return bank;
 }
+
+/** Build one deduplicated directory while retaining saved user rate overrides. */
+export function mergeBankOptions(savedBanks: BankQuote[]): BankQuote[] {
+  const saved = savedBanks.map(withCurrentBankRates);
+  const ids = new Set(saved.map((bank) => bank.id));
+  const reference = [...TOP_BANKS, ...MORE_BANKS].filter((bank) => !ids.has(bank.id));
+  return [...saved, ...reference];
+}
