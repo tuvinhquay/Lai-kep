@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { formatDay, formatVnd, parsePercent, parseVnd } from "@/lib/money";
 import { canTransferFromPiggy, isPiggyReminderDue, summarizePiggy, type PiggyEntry } from "@/lib/piggy-bank";
 import { useSavings } from "@/lib/savings-store";
-import { MORE_BANKS, withCurrentBankRates } from "@/lib/banks";
+import { mergeBankOptions } from "@/lib/banks";
 import { Button } from "@/components/ui/button";
 
 const fieldClass = "w-full rounded-xl border border-border bg-bg px-3 py-2 text-sm text-foreground";
@@ -20,9 +20,9 @@ export function PiggyBankPanel() {
   const setReminder = useSavings((state) => state.setPiggyReminder);
   const addDeposit = useSavings((state) => state.addDeposit);
   const savedBanks = useSavings((state) => state.banks);
-  const banks = savedBanks.map(withCurrentBankRates);
+  const banks = mergeBankOptions(savedBanks);
   const settings = useSavings((state) => state.settings);
-  const bankOptions = [...banks, ...MORE_BANKS.filter((item) => !banks.some((bank) => bank.id === item.id))];
+  const bankOptions = banks;
 
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(formatDay(new Date()));
