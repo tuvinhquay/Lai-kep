@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { ArrowLeftRight, Calculator, Coins } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeftRight, Calculator } from "lucide-react";
 import { calculateCompoundInterest, type CompoundingFrequency } from "@/lib/compound-interest";
 import type { MarketSnapshot } from "@/lib/market-data";
 
@@ -24,11 +24,13 @@ export function CompoundInterestCalculator({ market, selectedRate }: { market: M
   const [note, setNote] = useState("");
   const fx = market?.usdVnd ?? null;
 
+  useEffect(() => { if (selectedRate) { setRate(String(selectedRate.rate).replace(".", ",")); setNote("Đã điền lãi suất từ " + selectedRate.label + "."); } }, [selectedRate]);
+
   function switchCurrency() {
-    if (!fx || fx <= 0) { setNote("Chưa có tỷ giá USD/VND để quy đổi. Hãy kết nối mạng hoặc dùng dữ liệu tỷ giá đã lưu."); return; }
+    if (!fx || fx <= 0) { setNote("Chưa có tỷ giá USD/VND để quy đổi. Kết nối mạng hoặc chờ dữ liệu tỷ giá đã lưu."); return; }
     const factor = currency === "VND" ? 1 / fx : fx;
     const convert = (value: string) => { const amount = parseAmount(value); return amount === null ? value : String(Number((amount * factor).toFixed(currency === "VND" ? 2 : 0))); };
-    setPrincipal(convert(principal)); setMonthly(convert(monthly)); setCurrency(currency === "VND" ? "USD" : "VND"); setNote("Đã quy đổi theo tỷ giá " + new Intl.NumberFormat("vi-VN").format(fx) + " VND/USD. USDT được xem xấp xỉ 1 USD, không đảm bảo luôn bằng 1.");
+    setPrincipal(convert(principal)); setMonthly(convert(monthly)); setCurrency(currency === "VND" ? "USD" : "VND"); setNote("Đã quy đổi theo " + new Intl.NumberFormat("vi-VN").format(fx) + " VND/USD. USDT được xem xấp xỉ 1 USD, không đảm bảo luôn bằng 1.");
   }
 
   const parsedPrincipal = parseAmount(principal);
