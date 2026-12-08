@@ -41,10 +41,6 @@ export const MORE_BANKS: BankQuote[] = [
   quote("viet-a","VietABank","Ngân hàng TMCP Việt Á",5.5,5.6),
   quote("vietbank","VietBank","Ngân hàng TMCP Việt Nam Thương Tín",5.4,5.6),
   quote("vikki","Vikki Bank","Ngân hàng Số Vikki",6.0,6.1),
-  quote("cimb","CIMB","Ngân hàng TNHH MTV CIMB Việt Nam",0,0),
-  quote("uob","UOB","Ngân hàng United Overseas Bank Việt Nam",0,0),
-  quote("shinhan","Shinhan Bank","Ngân hàng TNHH MTV Shinhan Việt Nam",0,0),
-  quote("woori","Woori Bank","Ngân hàng TNHH MTV Woori Việt Nam",0,0),
 ];
 
 export const CUSTOM_BANK_ID = "khac";
