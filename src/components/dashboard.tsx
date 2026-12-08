@@ -5,6 +5,9 @@ import {
   Settings, FileText, Clock3, TrendingUp, Coins, BarChart3,
 } from "lucide-react";
 import { BankRail } from "@/components/bank-rail";
+import { MarketTicker } from "@/components/market-ticker";
+import { CompoundInterestCalculator } from "@/components/compound-interest-calculator";
+import type { MarketSnapshot } from "@/lib/market-data";
 import { AccountBackupPanel } from "@/components/account-backup-panel";
 import { DepositDialog } from "@/components/deposit-dialog";
 import { GrowthChart } from "@/components/growth-chart";
@@ -42,9 +45,12 @@ function useReady() {
   return ready;
 }
 
-type FeatureKey = "deposits" | "simulator" | "piggy-bank" | "schedule" | "maturity" | "planner" | "reports" | "analytics" | "guide" | "backup" | "settings";
+type FeatureKey = "compound" | "deposits" | "simulator" | "piggy-bank" | "schedule" | "maturity" | "planner" | "reports" | "analytics" | "guide" | "backup" | "settings";
 
 const FEATURE_GROUPS = [
+  { title: "TÍNH TOÁN", items: [
+    { id: "compound", label: "Máy tính lãi kép", description: "Tính vốn, lãi và tổng tiền theo tháng, ngày hoặc giờ", icon: TrendingUp, meta: "Lãi kép" },
+  ]},
   { title: "SỔ TIẾT KIỆM", items: [
     { id: "deposits", label: "Các lần gửi", description: "Quản lý từng sổ và khoản tiền gửi", icon: Wallet, meta: "Sổ" },
     { id: "simulator", label: "Mô phỏng từng sổ", description: "Tính lãi và ngày đáo hạn riêng", icon: TrendingUp, meta: "Tính lãi" },
@@ -67,7 +73,7 @@ const FEATURE_GROUPS = [
 ] as const;
 
 const FEATURE_TITLES: Record<FeatureKey, string> = {
-  deposits: "Các lần gửi", simulator: "Mô phỏng từng sổ", "piggy-bank": "Heo đất",
+  compound: "Máy tính lãi kép", deposits: "Các lần gửi", simulator: "Mô phỏng từng sổ", "piggy-bank": "Heo đất",
   schedule: "Lịch gửi định kỳ", maturity: "Đáo hạn & dòng tiền", planner: "Kế hoạch dài hạn",
   reports: "Báo cáo & lịch sử", analytics: "Phân tích & biểu đồ", guide: "Cẩm nang sử dụng", backup: "Sao lưu & tài khoản",
   settings: "Cài đặt & ngân hàng",
@@ -94,6 +100,8 @@ export function Dashboard() {
   const [targetError, setTargetError] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [activeFeature, setActiveFeature] = useState<FeatureKey | null>(null);
+  const [marketSnapshot, setMarketSnapshot] = useState<MarketSnapshot | null>(null);
+  const [selectedRate, setSelectedRate] = useState<{ rate: number; label: string } | null>(null);
 
   useEffect(() => { setToday(new Date()); }, []);
   useEffect(() => {
@@ -169,6 +177,7 @@ export function Dashboard() {
       </header>
 
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 lg:px-6">
+        <MarketTicker onSnapshot={setMarketSnapshot} onSelectRate={(rate, label) => { setSelectedRate({ rate, label }); setActiveFeature("compound"); setDrawerOpen(true); }} />
         <section className="brand-intro panel p-4 sm:p-5">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">Không gian quản lý tài chính của bạn</p>
           <h2 className="mt-1 text-xl font-bold tracking-tight text-emerald-950 sm:text-2xl">Ứng dụng Quản lý Tài chính Cá nhân</h2>
@@ -180,6 +189,7 @@ export function Dashboard() {
           <button type="button" className="dashboard-topnav__item" onClick={() => openFeature("piggy-bank")}>Tích lũy</button>
           <button type="button" className="dashboard-topnav__item" onClick={() => openFeature("maturity")}>Đáo hạn</button>
           <button type="button" className="dashboard-topnav__item" onClick={() => openFeature("analytics")}>Phân tích</button>
+          <button type="button" className="dashboard-topnav__item" onClick={() => openFeature("compound")}>Tính lãi kép</button>
         </nav>
         <section className="grid gap-3 sm:grid-cols-3">
           <article className="panel p-4 sm:col-span-3">
@@ -344,6 +354,7 @@ export function Dashboard() {
               </div>
             ) : null}
           </section></> : null}
+              {activeFeature === "compound" ? <CompoundInterestCalculator market={marketSnapshot} selectedRate={selectedRate} /> : null}
               {activeFeature === "simulator" ? <DailySavingsSimulator /> : null}
               {activeFeature === "piggy-bank" ? <PiggyBankPanel /> : null}
               {activeFeature === "schedule" ? <SchedulePanel today={today ?? new Date()} /> : null}
