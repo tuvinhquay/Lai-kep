@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, RefreshCw, WifiOff } from "lucide-react";
 import { MORE_BANKS, TOP_BANKS } from "@/lib/banks";
 import { fetchMarketSnapshot, readMarketCache, type MarketSnapshot } from "@/lib/market-data";
 
 const number = (value: number, digits = 2) => new Intl.NumberFormat("vi-VN", { maximumFractionDigits: digits }).format(value);
 
-export function MarketTicker({ onSelectRate }: { onSelectRate: (rate: number, label: string) => void }) {
+export function MarketTicker({ onSelectRate, onSnapshot }: { onSelectRate: (rate: number, label: string) => void; onSnapshot?: (snapshot: MarketSnapshot) => void }) {
   const [snapshot, setSnapshot] = useState<MarketSnapshot | null>(() => readMarketCache());
   const [loading, setLoading] = useState(false);
   const [lastError, setLastError] = useState(false);
@@ -13,23 +13,28 @@ export function MarketTicker({ onSelectRate }: { onSelectRate: (rate: number, la
   const [manualRate, setManualRate] = useState("");
   const [showManual, setShowManual] = useState(false);
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     setLoading(true);
     try {
       const fresh = await fetchMarketSnapshot();
       setSnapshot(fresh);
+      onSnapshot?.(fresh);
       setLastError(false);
     } catch {
       setLastError(true);
-      setSnapshot((current) => current ?? readMarketCache());
+      const cached = snapshot ?? readMarketCache();
+      setSnapshot(cached);
+      if (cached) onSnapshot?.(cached);
     } finally { setLoading(false); }
-  }
+  }, [onSnapshot, snapshot]);
 
   useEffect(() => {
+    const cached = readMarketCache();
+    if (cached) { setSnapshot(cached); onSnapshot?.(cached); }
     void refresh();
     const timer = window.setInterval(() => void refresh(), 60_000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [onSnapshot, refresh]);
 
   const bankItems = useMemo(() => [...TOP_BANKS, ...MORE_BANKS], []);
   const marketItems = snapshot?.quotes ?? [];
@@ -58,7 +63,7 @@ export function MarketTicker({ onSelectRate }: { onSelectRate: (rate: number, la
       <span>{snapshot ? "Cập nhật " + new Date(snapshot.updatedAt).toLocaleTimeString("vi-VN") : "Ngân hàng: dữ liệu tham khảo 08/12/2026"}</span>
     </div>
     <div className="market-earn-note">
-      <div><strong>OKX Earn · USDT / USDC / USDG</strong><p>Giá spot có thể lấy công khai; APY Earn thay đổi theo sản phẩm và tài khoản, hiện không có endpoint công khai ổn định để xác nhận APY chung. Không hiển thị APY giả.</p></div>
+      <div><strong>OKX Earn · USDT / USDC / USDG</strong><p>Giá giao dịch spot được lấy từ OKX khi cặp có thanh khoản. APY Earn phụ thuộc sản phẩm và tài khoản; API công khai hiện không xác nhận được APY chung cho ba tài sản, nên app không hiển thị số giả.</p></div>
       <button type="button" onClick={() => setShowManual((value) => !value)}>{showManual ? "Đóng" : "Nhập APY thủ công"}</button>
     </div>
     {showManual ? <form className="market-manual" onSubmit={(event) => { event.preventDefault(); const value = Number(manualRate.replace(",", ".")); if (Number.isFinite(value) && value >= 0 && value <= 100) onSelectRate(value, "OKX Earn " + manualAsset + " · nhập thủ công"); }}>
