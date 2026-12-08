@@ -5,20 +5,20 @@ import { TERM_OPTIONS } from "@/lib/deposit-contract";
 import { FREQUENCY_LABELS, nextScheduleOccurrence, type ContributionFrequency } from "@/lib/contribution-schedules";
 import { formatDay, formatPercent, formatVnd } from "@/lib/money";
 import { useSavings } from "@/lib/savings-store";
-import { MORE_BANKS, withCurrentBankRates } from "@/lib/banks";
+import { mergeBankOptions } from "@/lib/banks";
 
 const frequencies = Object.entries(FREQUENCY_LABELS) as [ContributionFrequency, string][];
 
 export function SchedulePanel({ today }: { today: Date }) {
   const schedules = useSavings((state) => state.schedules);
   const savedBanks = useSavings((state) => state.banks);
-  const banks = savedBanks.map(withCurrentBankRates);
+  const banks = mergeBankOptions(savedBanks);
   const addSchedule = useSavings((state) => state.addSchedule);
   const updateSchedule = useSavings((state) => state.updateSchedule);
   const removeSchedule = useSavings((state) => state.removeSchedule);
   const addDeposit = useSavings((state) => state.addDeposit);
   const completeScheduleOccurrence = useSavings((state) => state.completeScheduleOccurrence);
-  const bankOptions = [...banks, ...MORE_BANKS.filter((item) => !banks.some((bank) => bank.id === item.id))];
+  const bankOptions = banks;
 
   const [name, setName] = useState("Gửi tiết kiệm định kỳ");
   const [amount, setAmount] = useState("100000");
