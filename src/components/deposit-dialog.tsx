@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CUSTOM_BANK_ID, MORE_BANKS } from "@/lib/banks";
+import { CUSTOM_BANK_ID, MORE_BANKS, withCurrentBankRates } from "@/lib/banks";
 import type { Deposit } from "@/lib/interest";
 import { TERM_OPTIONS, type RenewalMode } from "@/lib/deposit-contract";
 import { formatDay, parsePercent, parseVnd, startOfDay } from "@/lib/money";
@@ -50,7 +50,8 @@ export function DepositDialog({
   mode: { type: "new" } | { type: "edit"; deposit: Deposit } | null;
   onClose: () => void;
 }) {
-  const banks = useSavings((state) => state.banks);
+  const savedBanks = useSavings((state) => state.banks);
+  const banks = savedBanks.map(withCurrentBankRates);
   const settings = useSavings((state) => state.settings);
   const addDeposit = useSavings((state) => state.addDeposit);
   const updateDeposit = useSavings((state) => state.updateDeposit);
