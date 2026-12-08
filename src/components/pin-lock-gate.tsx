@@ -3,7 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { Biometrics } from "@cap-kit/biometrics";
 import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
 import { GoogleAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup } from "firebase/auth";
-import { Lock, LockKeyhole, ShieldCheck } from "lucide-react";
+import { Fingerprint, Lock, LockKeyhole, ScanFace, ShieldCheck } from "lucide-react";
 import { firebaseAuth } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import { createPinVerifier, verifyPin, type PinVerifier } from "@/lib/pin-lock";
@@ -30,6 +30,7 @@ export function PinLockGate({ uid, children }: { uid: string; children: ReactNod
   const [biometricAvailable, setBiometricAvailable] = useState(false);
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [biometricLabel, setBiometricLabel] = useState("sinh trắc học");
+  const [biometricStrength, setBiometricStrength] = useState<"strong" | "weak" | "none" | "unknown">("unknown");
 
   useEffect(() => {
     setBiometricEnabled(window.localStorage.getItem(biometricStorageKey(uid)) === "1");
@@ -37,20 +38,25 @@ export function PinLockGate({ uid, children }: { uid: string; children: ReactNod
     let active = true;
     void (async () => {
       try {
-        const [available, enrolled, types, primary] = await Promise.all([
+        const [available, enrolled, types, primary, strength] = await Promise.all([
           Biometrics.isAvailable(),
           Biometrics.isEnrolled(),
           Biometrics.getBiometricTypes(),
           Biometrics.getBiometricType(),
+          Biometrics.getBiometricStrengthLevel(),
         ]);
         if (!active) return;
         const typeText = (JSON.stringify(types) + " " + JSON.stringify(primary)).toLowerCase();
         const hasFace = typeText.includes("face");
         const hasFingerprint = typeText.includes("finger") || typeText.includes("touch");
         setBiometricLabel(hasFace && hasFingerprint ? "khuôn mặt/vân tay" : hasFace ? "khuôn mặt" : hasFingerprint ? "vân tay" : "sinh trắc học");
+        setBiometricStrength(strength.strengthLevel ?? "unknown");
         setBiometricAvailable(available.isAvailable && enrolled.isEnrolled);
       } catch {
-        if (active) setBiometricAvailable(false);
+        if (active) {
+          setBiometricAvailable(false);
+          setBiometricStrength("none");
+        }
       }
     })();
     return () => { active = false; };
@@ -222,11 +228,12 @@ export function PinLockGate({ uid, children }: { uid: string; children: ReactNod
     return (
       <main className="flex min-h-[100svh] items-center justify-center px-4 py-8">
         <section className="panel w-full max-w-sm p-6">
-          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-emerald-900/10 text-emerald-900">
-            {status === "error" ? <ShieldCheck className="size-7" /> : isSetup ? <LockKeyhole className="size-7" /> : <Lock className="size-7" />}
+          <div className="mx-auto flex size-16 items-center justify-center rounded-2xl border border-amber-400/55 bg-gradient-to-br from-emerald-950 to-emerald-800 text-amber-200 shadow-lg">
+            {status === "error" ? <ShieldCheck className="size-8" /> : isSetup ? <LockKeyhole className="size-8" /> : <Lock className="size-8" />}
           </div>
-          <h1 className="mt-4 text-center text-xl font-semibold">
-            {status === "error" ? "Khóa bảo vệ cần kiểm tra" : isSetup ? "Tạo mã PIN bảo vệ" : "Ứng dụng đã khóa"}
+          <p className="mt-4 text-center text-[10px] font-bold uppercase tracking-[0.22em] text-amber-700">Q-89 · BẢO MẬT TÀI CHÍNH</p>
+          <h1 className="mt-1 text-center text-xl font-bold tracking-tight text-emerald-950">
+            {status === "error" ? "Khóa bảo vệ cần kiểm tra" : isSetup ? "Tạo mã PIN bảo vệ" : "Lãi kép quyền năng"}
           </h1>
           <p className="mt-2 text-center text-sm text-muted">
             {status === "error"
@@ -238,11 +245,26 @@ export function PinLockGate({ uid, children }: { uid: string; children: ReactNod
           {status === "error" ? (
             <p role="alert" className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{message}</p>
           ) : (
-            <form className="mt-5 flex flex-col gap-3" onSubmit={(event) => void handleSubmit(event)}>
+            <>
+              {status === "locked" && biometricAvailable ? (
+                <div className="mt-5 rounded-2xl border border-amber-400/70 bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 p-4 text-center text-white shadow-lg">
+                  <div className="mx-auto grid size-12 place-items-center rounded-xl border border-amber-300/50 bg-white/10 text-amber-200">
+                    {biometricLabel.includes("khuôn mặt") ? <ScanFace className="size-7" /> : <Fingerprint className="size-7" />}
+                  </div>
+                  <p className="mt-2 text-sm font-semibold text-amber-100">Mở khóa sinh trắc học</p>
+                  <p className="mt-1 text-xs leading-5 text-emerald-50/85">Chạm nút bên dưới để Android hiện hộp thoại quét {biometricLabel}. Thiết bị sẽ chọn cảm biến được phép dùng cho ứng dụng.</p>
+                  <p className="mt-1 text-[10px] text-amber-100/75">Mức bảo mật sinh trắc học: {biometricStrength === "strong" ? "Cao" : biometricStrength === "weak" ? "Cơ bản" : biometricStrength === "none" ? "Không khả dụng" : "Đang kiểm tra"}</p>
+                  <Button type="button" className="mt-3 h-12 w-full border border-amber-200/80 bg-gradient-to-r from-amber-200 to-yellow-400 font-bold text-emerald-950 shadow-md hover:from-amber-100 hover:to-amber-300" disabled={busy} onClick={() => void authenticateBiometric(!biometricEnabled)}>
+                    {busy ? "Đang mở trình xác thực…" : <><Fingerprint className="size-5" /> Chạm để quét {biometricLabel}</>}
+                  </Button>
+                </div>
+              ) : status === "locked" && Capacitor.isNativePlatform() ? (
+                <p className="mt-4 rounded-xl border border-amber-300/70 bg-amber-50 p-3 text-xs leading-5 text-amber-950">Thiết bị chưa cung cấp sinh trắc học đủ điều kiện cho ứng dụng. Hãy kiểm tra mục Vân tay / Mở khóa khuôn mặt trong Cài đặt Android; PIN vẫn dùng được bình thường.</p>
+              ) : null}
+              <form className="mt-5 flex flex-col gap-3" onSubmit={(event) => void handleSubmit(event)}>
               <label className="text-sm font-medium">
                 {isSetup ? "Mã PIN mới" : "Mã PIN"}
                 <input
-                  autoFocus
                   type="password"
                   inputMode="numeric"
                   autoComplete="one-time-code"
@@ -276,17 +298,13 @@ export function PinLockGate({ uid, children }: { uid: string; children: ReactNod
               <Button type="submit" className="w-full" disabled={busy || pin.length !== 6 || (isSetup && confirmPin.length !== 6)}>
                 {busy ? "Đang kiểm tra…" : isSetup ? "Lưu mã PIN và mở ứng dụng" : "Mở khóa"}
               </Button>
-              {biometricAvailable ? (
-                <Button type="button" variant="secondary" className="w-full" disabled={busy} onClick={() => void authenticateBiometric(!biometricEnabled)}>
-                  {busy ? "Đang xác minh…" : biometricEnabled ? "Mở khóa bằng " + biometricLabel : "Bật mở khóa bằng " + biometricLabel}
-                </Button>
-              ) : null}
               {status === "locked" ? (
                 <Button type="button" variant="ghost" className="w-full" disabled={busy} onClick={() => void recoverPin()}>
                   Quên PIN? Xác minh tài khoản Google
                 </Button>
               ) : null}
-            </form>
+              </form>
+            </>
           )}
           <p className="mt-4 text-center text-xs text-muted">
             PIN chỉ khóa giao diện ứng dụng; dữ liệu sổ hiện vẫn lưu trong bộ nhớ trình duyệt và chưa được mã hóa tại chỗ. Hãy bật khóa màn hình điện thoại, sao lưu định kỳ và ghi nhớ mã PIN.

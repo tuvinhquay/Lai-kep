@@ -176,19 +176,19 @@ export function Dashboard() {
 
   return (
     <div className="app-shell min-h-screen">
-      <header className="sticky top-0 z-30 border-b border-emerald-900/15">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 lg:px-6">
+      <header className="app-market-header sticky top-0 z-30 border-b border-amber-400/50">
+        <div className="app-market-header__masthead mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 lg:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="grid size-11 shrink-0 place-items-center rounded-2xl border border-amber-500/50 bg-emerald-950 text-amber-300 shadow-lg"><Coins className="size-5" /></div>
+            <div className="grid size-11 shrink-0 place-items-center rounded-xl border border-amber-300/70 bg-gradient-to-br from-amber-100 to-amber-400 text-emerald-950 shadow-[0_4px_14px_rgba(0,0,0,0.22)]"><Coins className="size-5" /></div>
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800">Quản lý tài chính cá nhân</p>
-              <h1 className="truncate text-xl font-bold tracking-tight text-emerald-950">Tài chính cá nhân</h1>
+              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-amber-200 sm:text-[10px]">Q-89 · TRUNG TÂM QUẢN LÝ TÀI CHÍNH</p>
+              <h1 className="truncate text-lg font-extrabold tracking-[0.02em] text-white sm:text-xl">Lãi kép quyền năng</h1>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden text-xs text-muted sm:block">{today ? formatVietnameseDate(today) : "Đang lấy ngày"}</span>
-            <Button variant="secondary" size="sm" onClick={() => { setActiveFeature(null); setDrawerOpen(true); }}><Menu className="size-4" /> Tính năng</Button>
-            <Button size="sm" onClick={() => setEditor({ type: "new" })}><Plus className="size-4" /><span className="hidden sm:inline">Ghi lần gửi</span><span className="sm:hidden">Ghi gửi</span></Button>
+            <span className="hidden text-[11px] font-medium text-emerald-100/80 sm:block">{today ? formatVietnameseDate(today) : "Đang lấy ngày"}</span>
+            <Button variant="secondary" size="sm" className="app-market-header__action" onClick={() => { setActiveFeature(null); setDrawerOpen(true); }}><Menu className="size-4" /> Tính năng</Button>
+            <Button size="sm" className="app-market-header__primary" onClick={() => setEditor({ type: "new" })}><Plus className="size-4" /><span className="hidden sm:inline">Ghi lần gửi</span><span className="sm:hidden">Ghi gửi</span></Button>
           </div>
         </div>
         <MarketTicker />

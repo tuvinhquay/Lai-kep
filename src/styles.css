@@ -632,3 +632,90 @@ textarea:focus {
   .compound-currency { align-items:flex-start; flex-direction:column; }
 }
 @media(prefers-reduced-motion:reduce) { .market-ticker__track { animation:none; } }
+
+
+/* Premium bullion-center masthead: compact emerald identity with champagne-gold hierarchy. */
+.app-content header.app-market-header {
+  overflow: hidden;
+  border-bottom: 1px solid rgb(226 190 105 / 78%);
+  background: linear-gradient(112deg, #062f25 0%, #0b4936 48%, #123d30 100%);
+  box-shadow: 0 8px 24px rgb(5 38 28 / 22%), inset 0 1px 0 rgb(255 255 255 / 9%);
+  backdrop-filter: blur(16px) saturate(1.18);
+}
+.app-market-header__masthead {
+  min-height: 66px;
+}
+.app-market-header__action {
+  border: 1px solid rgb(231 202 137 / 44%) !important;
+  background: rgb(255 255 255 / 8%) !important;
+  color: #fff7df !important;
+}
+.app-market-header__action:hover {
+  background: rgb(255 255 255 / 15%) !important;
+}
+.app-market-header__primary {
+  border: 1px solid #f2d58f !important;
+  background: linear-gradient(135deg, #f4dfa9, #d9b45f) !important;
+  color: #123b2d !important;
+  font-weight: 800 !important;
+  box-shadow: 0 3px 12px rgb(0 0 0 / 18%), inset 0 1px 0 rgb(255 255 255 / 72%);
+}
+.app-market-header__primary:hover {
+  background: linear-gradient(135deg, #ffedbd, #e7c979) !important;
+}
+.app-market-header > section {
+  border-top: 1px solid rgb(229 195 119 / 26%);
+  background: linear-gradient(90deg, #082f25, #0b4534 52%, #092f25);
+}
+.app-market-header > section > div {
+  min-height: 38px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+.app-market-header .bank-ticker-track {
+  align-items: center;
+}
+.feature-drawer__header {
+  border-bottom: 1px solid rgb(225 190 108 / 68%);
+  background: linear-gradient(112deg, #073729, #0c4a37 62%, #103b2e);
+  box-shadow: 0 5px 18px rgb(6 43 31 / 15%);
+}
+.feature-drawer__header .text-emerald-800 {
+  color: #f0d99d !important;
+}
+.feature-drawer__header .text-emerald-950 {
+  color: #fffdf5 !important;
+}
+.feature-drawer__header .drawer-icon-button {
+  border-color: rgb(235 202 128 / 62%);
+  color: #f6dfaa;
+  background: rgb(255 255 255 / 9%);
+}
+.feature-drawer__header .drawer-icon-button:hover {
+  background: rgb(255 255 255 / 17%);
+}
+@media (max-width: 640px) {
+  .app-market-header__masthead {
+    min-height: 62px;
+    gap: 8px;
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+  .app-market-header__masthead > div:first-child {
+    gap: 9px;
+  }
+  .app-market-header__masthead > div:last-child {
+    gap: 6px;
+  }
+  .app-market-header__action,
+  .app-market-header__primary {
+    min-height: 39px !important;
+    height: 39px !important;
+    padding-left: 9px !important;
+    padding-right: 9px !important;
+    font-size: 11px !important;
+  }
+  .app-market-header > section > div {
+    gap: 8px;
+  }
+}
