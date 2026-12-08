@@ -5,6 +5,7 @@ import { TERM_OPTIONS } from "@/lib/deposit-contract";
 import { FREQUENCY_LABELS, nextScheduleOccurrence, type ContributionFrequency } from "@/lib/contribution-schedules";
 import { formatDay, formatPercent, formatVnd } from "@/lib/money";
 import { useSavings } from "@/lib/savings-store";
+import { MORE_BANKS } from "@/lib/banks";
 
 const frequencies = Object.entries(FREQUENCY_LABELS) as [ContributionFrequency, string][];
 
@@ -16,6 +17,7 @@ export function SchedulePanel({ today }: { today: Date }) {
   const removeSchedule = useSavings((state) => state.removeSchedule);
   const addDeposit = useSavings((state) => state.addDeposit);
   const completeScheduleOccurrence = useSavings((state) => state.completeScheduleOccurrence);
+  const bankOptions = [...banks, ...MORE_BANKS.filter((item) => !banks.some((bank) => bank.id === item.id))];
 
   const [name, setName] = useState("Gửi tiết kiệm định kỳ");
   const [amount, setAmount] = useState("100000");
@@ -29,7 +31,7 @@ export function SchedulePanel({ today }: { today: Date }) {
   const [editingId, setEditingId] = useState<string | null>(null);
 
   function chooseBank(nextId: string) {
-    const bank = banks.find((item) => item.id === nextId);
+    const bank = bankOptions.find((item) => item.id === nextId);
     setBankId(nextId);
     if (bank) setRate(String(bank.rate12).replace(".", ","));
   }
@@ -39,7 +41,7 @@ export function SchedulePanel({ today }: { today: Date }) {
     const parsedAmount = Number(amount.replace(/[.,\s]/g, ""));
     const parsedRate = Number(rate.replace(",", "."));
     const termMonths = term ? Number(term) : null;
-    const bank = banks.find((item) => item.id === bankId);
+    const bank = bankOptions.find((item) => item.id === bankId);
     if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
       setError("Nhập số tiền gửi định kỳ lớn hơn 0.");
       return;
@@ -155,7 +157,7 @@ export function SchedulePanel({ today }: { today: Date }) {
         </label>
         <label className="text-sm font-medium">Ngân hàng
           <select value={bankId} onChange={(event) => chooseBank(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-border px-3 font-normal">
-            {banks.map((bank) => <option key={bank.id} value={bank.id}>{bank.name}</option>)}
+            {bankOptions.map((bank) => <option key={bank.id} value={bank.id}>{bank.name}</option>)}
           </select>
         </label>
         <label className="text-sm font-medium">Lãi suất (%/năm)
