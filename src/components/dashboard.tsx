@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { BankRail } from "@/components/bank-rail";
 import { BankMinimumDirectory } from "@/components/bank-minimum-directory";
+import { MarketTicker } from "@/components/market-ticker";
 import { CompoundInterestCalculator } from "@/components/compound-interest-calculator";
 import { Capacitor } from "@capacitor/core";
 import { requestReminderPermission, scheduleSavingsReminders } from "@/lib/native-reminders";
@@ -116,7 +117,7 @@ export function Dashboard() {
   useEffect(() => {
     if (!ready || !today) return;
     if (Capacitor.isNativePlatform()) {
-      void scheduleSavingsReminders(deposits, schedules, today).catch(() => undefined);
+      void scheduleSavingsReminders(deposits, schedules, today, settings).catch(() => undefined);
       return;
     }
     if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
@@ -148,7 +149,7 @@ export function Dashboard() {
     }
     if (Capacitor.isNativePlatform()) {
       try {
-        const count = await scheduleSavingsReminders(useSavings.getState().deposits, useSavings.getState().schedules, today);
+        const count = await scheduleSavingsReminders(useSavings.getState().deposits, useSavings.getState().schedules, today, useSavings.getState().settings);
         setNotifyNote("Đã bật thông báo Android và lên lịch " + count + " lời nhắc. Thông báo sẽ đến cả khi ứng dụng đóng; lịch gửi chỉ là lời nhắc, không tự chuyển tiền.");
       } catch {
         setNotifyNote("Chưa lên lịch được thông báo Android. Hãy kiểm tra quyền thông báo và quyền báo thức của ứng dụng trong Cài đặt.");
@@ -190,6 +191,7 @@ export function Dashboard() {
             <Button size="sm" onClick={() => setEditor({ type: "new" })}><Plus className="size-4" /><span className="hidden sm:inline">Ghi lần gửi</span><span className="sm:hidden">Ghi gửi</span></Button>
           </div>
         </div>
+        <MarketTicker />
       </header>
 
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 lg:px-6">
@@ -387,7 +389,7 @@ export function Dashboard() {
       </div>
 
       <DepositDialog mode={editor} onClose={() => setEditor(null)} />
-      <Dialog open={banksOpen} onOpenChange={setBanksOpen} title="7 ngân hàng lãi đều" description="Mức tham khảo; hãy đối chiếu hợp đồng thực tế." wide><BankRail /></Dialog>
+      <Dialog open={banksOpen} onOpenChange={setBanksOpen} title="Danh sách ngân hàng và lãi suất tham khảo" description="Mức tham khảo; hãy đối chiếu hợp đồng thực tế." wide><BankRail /></Dialog>
     </div>
   );
 }
@@ -398,6 +400,7 @@ function SettingsBar({ ready }: { ready: boolean }) {
   const [target, setTarget] = useState(() => defaultSettings.monthlyTarget.toLocaleString("vi-VN"));
   const [rate, setRate] = useState(() => String(defaultSettings.defaultRate).replace(".", ","));
   const [day, setDay] = useState(() => String(defaultSettings.reminderDay));
+  const [time, setTime] = useState(() => defaultSettings.reminderTime ?? "09:00");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -406,6 +409,7 @@ function SettingsBar({ ready }: { ready: boolean }) {
     setTarget(current.monthlyTarget.toLocaleString("vi-VN"));
     setRate(String(current.defaultRate).replace(".", ","));
     setDay(String(current.reminderDay));
+    setTime(current.reminderTime ?? "09:00");
   }, [ready]);
 
   function commit() {
@@ -425,7 +429,7 @@ function SettingsBar({ ready }: { ready: boolean }) {
       return;
     }
     setError("");
-    patchSettings({ monthlyTarget: nextTarget, defaultRate: nextRate, reminderDay: nextDay });
+    patchSettings({ monthlyTarget: nextTarget, defaultRate: nextRate, reminderDay: nextDay, reminderTime: time });
     setTarget(nextTarget.toLocaleString("vi-VN"));
     setRate(String(nextRate).replace(".", ","));
   }
@@ -435,6 +439,7 @@ function SettingsBar({ ready }: { ready: boolean }) {
     setTarget(defaultSettings.monthlyTarget.toLocaleString("vi-VN"));
     setRate(String(defaultSettings.defaultRate).replace(".", ","));
     setDay(String(defaultSettings.reminderDay));
+    setTime(defaultSettings.reminderTime ?? "09:00");
     setError("");
   }
 
@@ -484,6 +489,16 @@ function SettingsBar({ ready }: { ready: boolean }) {
                 className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3 font-normal tabular-nums"
               />
             </label>
+            <label className="block text-sm font-medium">
+              Giờ nhận thông báo
+              <input
+                type="time"
+                value={time}
+                onChange={(event) => { setTime(event.target.value); }}
+                onBlur={commit}
+                className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3 font-normal tabular-nums"
+              />
+            </label>
           </>
         ) : (
           <p className="text-sm text-muted sm:col-span-3">Đang mở thông số đã lưu trên máy này.</p>
@@ -492,7 +507,7 @@ function SettingsBar({ ready }: { ready: boolean }) {
       {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
       {ready ? (
         <p className="mt-3 text-sm text-muted">
-          Đang dùng: gửi {formatVnd(settings.monthlyTarget)} vào ngày {settings.reminderDay}, lãi
+          Đang dùng: gửi {formatVnd(settings.monthlyTarget)} vào ngày {settings.reminderDay}, lúc {settings.reminderTime ?? "09:00"}, lãi
           gợi ý {formatPercent(settings.defaultRate)}.
         </p>
       ) : null}
