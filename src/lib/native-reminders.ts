@@ -75,7 +75,7 @@ export async function scheduleSavingsReminders(
   for (const deposit of deposits) {
     const dateKey = maturityDateFor(deposit);
     if (!dateKey || dateKey < todayKey) continue;
-    const at = atTime(dateKey);
+    const at = atTime(dateKey, settings.reminderTime ?? "09:00");
     if (at <= now) at.setTime(now.getTime() + 60_000);
     notifications.push({
       id: notificationId("maturity:" + deposit.id),
