@@ -30,6 +30,7 @@ export function PinLockGate({ uid, children }: { uid: string; children: ReactNod
   const [biometricAvailable, setBiometricAvailable] = useState(false);
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [biometricLabel, setBiometricLabel] = useState("sinh trắc học");
+  const [biometricStrength, setBiometricStrength] = useState<"strong" | "weak" | "none" | "unknown">("unknown");
 
   useEffect(() => {
     setBiometricEnabled(window.localStorage.getItem(biometricStorageKey(uid)) === "1");
@@ -37,20 +38,25 @@ export function PinLockGate({ uid, children }: { uid: string; children: ReactNod
     let active = true;
     void (async () => {
       try {
-        const [available, enrolled, types, primary] = await Promise.all([
+        const [available, enrolled, types, primary, strength] = await Promise.all([
           Biometrics.isAvailable(),
           Biometrics.isEnrolled(),
           Biometrics.getBiometricTypes(),
           Biometrics.getBiometricType(),
+          Biometrics.getBiometricStrengthLevel(),
         ]);
         if (!active) return;
         const typeText = (JSON.stringify(types) + " " + JSON.stringify(primary)).toLowerCase();
         const hasFace = typeText.includes("face");
         const hasFingerprint = typeText.includes("finger") || typeText.includes("touch");
         setBiometricLabel(hasFace && hasFingerprint ? "khuôn mặt/vân tay" : hasFace ? "khuôn mặt" : hasFingerprint ? "vân tay" : "sinh trắc học");
+        setBiometricStrength(strength.strengthLevel ?? "unknown");
         setBiometricAvailable(available.isAvailable && enrolled.isEnrolled);
       } catch {
-        if (active) setBiometricAvailable(false);
+        if (active) {
+          setBiometricAvailable(false);
+          setBiometricStrength("none");
+        }
       }
     })();
     return () => { active = false; };
@@ -247,6 +253,7 @@ export function PinLockGate({ uid, children }: { uid: string; children: ReactNod
                   </div>
                   <p className="mt-2 text-sm font-semibold text-amber-100">Mở khóa sinh trắc học</p>
                   <p className="mt-1 text-xs leading-5 text-emerald-50/85">Chạm nút bên dưới để Android hiện hộp thoại quét {biometricLabel}. Thiết bị sẽ chọn cảm biến được phép dùng cho ứng dụng.</p>
+                  <p className="mt-1 text-[10px] text-amber-100/75">Mức bảo mật sinh trắc học: {biometricStrength === "strong" ? "Cao" : biometricStrength === "weak" ? "Cơ bản" : biometricStrength === "none" ? "Không khả dụng" : "Đang kiểm tra"}</p>
                   <Button type="button" className="mt-3 h-12 w-full border border-amber-200/80 bg-gradient-to-r from-amber-200 to-yellow-400 font-bold text-emerald-950 shadow-md hover:from-amber-100 hover:to-amber-300" disabled={busy} onClick={() => void authenticateBiometric(!biometricEnabled)}>
                     {busy ? "Đang mở trình xác thực…" : <><Fingerprint className="size-5" /> Chạm để quét {biometricLabel}</>}
                   </Button>
