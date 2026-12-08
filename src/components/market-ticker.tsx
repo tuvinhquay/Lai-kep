@@ -22,11 +22,10 @@ export function MarketTicker({ onSelectRate, onSnapshot }: { onSelectRate: (rate
       setLastError(false);
     } catch {
       setLastError(true);
-      const cached = snapshot ?? readMarketCache();
-      setSnapshot(cached);
-      if (cached) onSnapshot?.(cached);
+      const cached = readMarketCache();
+      if (cached) { setSnapshot(cached); onSnapshot?.(cached); }
     } finally { setLoading(false); }
-  }, [onSnapshot, snapshot]);
+  }, [onSnapshot]);
 
   useEffect(() => {
     const cached = readMarketCache();
