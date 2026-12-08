@@ -7,6 +7,7 @@ export type MarketQuote = {
   source: string;
   updatedAt: number;
   kind: "price" | "fx";
+  stale?: boolean;
 };
 
 export type MarketSnapshot = {
@@ -79,7 +80,7 @@ export async function fetchMarketSnapshot(): Promise<MarketSnapshot> {
   const previous = readMarketCache();
   if (previous) {
     for (const oldQuote of previous.quotes) {
-      if (!quotes.some((quote) => quote.id === oldQuote.id)) quotes.push(oldQuote);
+      if (!quotes.some((quote) => quote.id === oldQuote.id)) quotes.push({ ...oldQuote, stale: true });
     }
     if (usdVnd === null) usdVnd = previous.usdVnd;
   }
