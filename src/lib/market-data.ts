@@ -69,9 +69,12 @@ export async function fetchMarketSnapshot(): Promise<MarketSnapshot> {
   }
   let usdVnd: number | null = null;
   const fx = results[3];
-  if (fx.status === "fulfilled" && Number.isFinite(Number(fx.value?.rates?.VND))) {
-    usdVnd = Number(fx.value.rates.VND);
-    quotes.push({ id: "usd-vnd", label: "USD/VND", value: usdVnd, unit: "₫", source: "ExchangeRate API", updatedAt, kind: "fx" });
+  if (fx.status === "fulfilled") {
+    const fxRate = Number(fx.value.rates?.VND);
+    if (Number.isFinite(fxRate) && fxRate > 0) {
+      usdVnd = fxRate;
+      quotes.push({ id: "usd-vnd", label: "USD/VND", value: fxRate, unit: "₫", source: "ExchangeRate API", updatedAt, kind: "fx" });
+    }
   }
   const previous = readMarketCache();
   if (previous) {
