@@ -1,0 +1,76 @@
+export type MarketQuote = {
+  id: string;
+  label: string;
+  value: number;
+  unit: string;
+  changePercent?: number;
+  source: string;
+  updatedAt: number;
+  kind: "price" | "fx";
+};
+
+export type MarketSnapshot = {
+  quotes: MarketQuote[];
+  usdVnd: number | null;
+  updatedAt: number;
+};
+
+const CACHE_KEY = "q89-market-snapshot-v1";
+const CACHE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
+
+export function readMarketCache(): MarketSnapshot | null {
+  try {
+    const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as MarketSnapshot;
+    if (!parsed || !Array.isArray(parsed.quotes) || !Number.isFinite(parsed.updatedAt)) return null;
+    if (Date.now() - parsed.updatedAt > CACHE_MAX_AGE) return null;
+    return parsed;
+  } catch { return null; }
+}
+
+function saveMarketCache(snapshot: MarketSnapshot) {
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(snapshot)); } catch { /* Storage may be full or disabled. */ }
+}
+
+async function getJson(url: string): Promise<any> {
+  const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(9000) });
+  if (!response.ok) throw new Error("Market source unavailable");
+  return response.json();
+}
+
+export async function fetchMarketSnapshot(): Promise<MarketSnapshot> {
+  const updatedAt = Date.now();
+  const results = await Promise.allSettled([
+    getJson("https://www.okx.com/api/v5/market/ticker?instId=USDT-USDC"),
+    getJson("https://www.okx.com/api/v5/market/ticker?instId=USDG-USDT"),
+    getJson("https://api.gold-api.com/price/XAU"),
+    getJson("https://open.er-api.com/v6/latest/USD"),
+  ]);
+
+  const quotes: MarketQuote[] = [];
+  const okxUsdtUsdc = results[0];
+  if (okxUsdtUsdc.status === "fulfilled" && okxUsdtUsdc.value?.code === "0" && okxUsdtUsdc.value?.data?.[0]) {
+    const item = okxUsdtUsdc.value.data[0];
+    quotes.push({ id: "okx-usdt-usdc", label: "OKX USDT/USDC", value: Number(item.last), unit: "USDC", changePercent: item.open24h ? (Number(item.last) / Number(item.open24h) - 1) * 100 : undefined, source: "OKX Spot", updatedAt, kind: "price" });
+  }
+  const okxUsdg = results[1];
+  if (okxUsdg.status === "fulfilled" && okxUsdg.value?.code === "0" && okxUsdg.value?.data?.[0]) {
+    const item = okxUsdg.value.data[0];
+    quotes.push({ id: "okx-usdg-usdt", label: "OKX USDG/USDT", value: Number(item.last), unit: "USDT", changePercent: item.open24h ? (Number(item.last) / Number(item.open24h) - 1) * 100 : undefined, source: "OKX Spot", updatedAt, kind: "price" });
+  }
+  const gold = results[2];
+  if (gold.status === "fulfilled" && Number.isFinite(Number(gold.value?.price))) {
+    quotes.push({ id: "gold-xau", label: "Vàng quốc tế XAU", value: Number(gold.value.price), unit: "USD/oz", changePercent: Number.isFinite(Number(gold.value?.ch)) ? Number(gold.value.ch) : undefined, source: "Gold API · giá spot", updatedAt, kind: "price" });
+  }
+  let usdVnd: number | null = null;
+  const fx = results[3];
+  if (fx.status === "fulfilled" && Number.isFinite(Number(fx.value?.rates?.VND))) {
+    usdVnd = Number(fx.value.rates.VND);
+    quotes.push({ id: "usd-vnd", label: "USD/VND", value: usdVnd, unit: "₫", source: "ExchangeRate API", updatedAt, kind: "fx" });
+  }
+  if (!quotes.length) throw new Error("Không lấy được dữ liệu thị trường.");
+  const snapshot = { quotes, usdVnd, updatedAt };
+  saveMarketCache(snapshot);
+  return snapshot;
+}
