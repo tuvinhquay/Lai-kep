@@ -157,7 +157,10 @@ export function SchedulePanel({ today }: { today: Date }) {
         <label className="text-sm font-medium">Ngày bắt đầu
           <input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-border px-3 font-normal" />
         </label>
-        <label className="text-sm font-medium">Giờ nhận thông báo\n          <input type="time" value={reminderTime} onChange={(event) => setReminderTime(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-border px-3 font-normal" />\n        </label>\n        <label className="text-sm font-medium">Ngày kết thúc (không bắt buộc)
+        <label className="text-sm font-medium">Giờ nhận thông báo
+          <input type="time" value={reminderTime} onChange={(event) => setReminderTime(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-border px-3 font-normal" />
+        </label>
+        <label className="text-sm font-medium">Ngày kết thúc (không bắt buộc)
           <input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-border px-3 font-normal" />
         </label>
         <label className="text-sm font-medium">Ngân hàng
