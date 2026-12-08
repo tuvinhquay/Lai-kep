@@ -14,6 +14,7 @@ export const TOP_BANKS: BankQuote[] = [
 ];
 
 export const MORE_BANKS: BankQuote[] = [
+  { ...quote("mbv","MBV","Ngân hàng TNHH MTV Việt Nam Hiện Đại",0,0), note: "Chưa có mức lãi online trong bảng tham khảo ngày 08/12/2026. Nhập theo biểu lãi thực tế của ngân hàng." },
   quote("bvbank","BVBank","Ngân hàng TMCP Bản Việt",6.7,6.9),
   quote("msb","MSB","Ngân hàng TMCP Hàng Hải Việt Nam",6.3,6.8),
   quote("agribank","Agribank","Ngân hàng Nông nghiệp và Phát triển Nông thôn Việt Nam",6.6,6.8),
