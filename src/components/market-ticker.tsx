@@ -35,7 +35,7 @@ export function MarketTicker({ onSelectRate, onSnapshot }: { onSelectRate: (rate
     return () => window.clearInterval(timer);
   }, [onSnapshot, refresh]);
 
-  const bankItems = useMemo(() => [...TOP_BANKS, ...MORE_BANKS], []);
+  const bankItems = useMemo(() => [...TOP_BANKS, ...MORE_BANKS].filter((bank) => bank.rate12 > 0), []);
   const marketItems = snapshot?.quotes ?? [];
   const tickerItems = [
     ...bankItems.map((bank) => ({ id: bank.id, label: bank.name + " · 12T", value: bank.rate12, unit: "%/năm", source: "Bảng online 08/12/2026", rate: bank.rate12 })),
@@ -59,7 +59,7 @@ export function MarketTicker({ onSelectRate, onSnapshot }: { onSelectRate: (rate
     </div>
     <div className="market-board__footer">
       <span>{lastError ? <><WifiOff className="size-3" /> {snapshot ? "Mất kết nối · đang dùng dữ liệu lưu trên máy" : "Không có mạng · chưa có dữ liệu lưu"}</> : <><span className="market-live-dot" /> {snapshot ? "Dữ liệu thị trường đã đồng bộ" : "Đang kết nối nguồn dữ liệu"}</>}</span>
-      <span>{snapshot ? "Cập nhật " + new Date(snapshot.updatedAt).toLocaleTimeString("vi-VN") : "Ngân hàng: dữ liệu tham khảo 08/12/2026"}</span>
+      <span>{snapshot ? "Kiểm tra lúc " + new Date(snapshot.updatedAt).toLocaleTimeString("vi-VN") + " · làm mới mỗi 60 giây" : "Ngân hàng: dữ liệu tham khảo 08/12/2026"}</span>
     </div>
     <div className="market-earn-note">
       <div><strong>OKX Earn · USDT / USDC / USDG</strong><p>Giá giao dịch spot được lấy từ OKX khi cặp có thanh khoản. APY Earn phụ thuộc sản phẩm và tài khoản; API công khai hiện không xác nhận được APY chung cho ba tài sản, nên app không hiển thị số giả.</p></div>
