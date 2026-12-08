@@ -37,9 +37,10 @@ export function MarketTicker({ onSelectRate, onSnapshot }: { onSelectRate: (rate
 
   const bankItems = useMemo(() => [...TOP_BANKS, ...MORE_BANKS].filter((bank) => bank.rate12 > 0), []);
   const marketItems = snapshot?.quotes ?? [];
+  const hasStaleQuotes = marketItems.some((quote) => quote.stale);
   const tickerItems = [
     ...bankItems.map((bank) => ({ id: bank.id, label: bank.name + " · 12T", value: bank.rate12, unit: "%/năm", source: "Bảng online 08/12/2026", rate: bank.rate12 })),
-    ...marketItems.map((quote) => ({ id: quote.id, label: quote.label, value: quote.value, unit: quote.unit, source: quote.source, changePercent: quote.changePercent })),
+    ...marketItems.map((quote) => ({ id: quote.id, label: quote.label, value: quote.value, unit: quote.unit, source: quote.source, changePercent: quote.changePercent, stale: quote.stale })),
   ];
 
   return <section className="market-board" aria-label="Bảng lãi suất và thị trường">
@@ -52,13 +53,13 @@ export function MarketTicker({ onSelectRate, onSnapshot }: { onSelectRate: (rate
         {[0, 1].map((copy) => <div className="market-ticker__group" key={copy}>
           {tickerItems.map((item) => <button type="button" key={copy + "-" + item.id} className="market-ticker__item" onClick={() => "rate" in item && item.rate ? onSelectRate(item.rate, item.label) : undefined} disabled={!("rate" in item)}>
             <span className="market-ticker__name">{item.label}</span><strong>{number(item.value, item.unit === "%/năm" ? 2 : item.unit === "₫" ? 0 : 4)}{item.unit === "%/năm" ? "%" : " " + item.unit}</strong>
-            {"changePercent" in item && item.changePercent !== undefined ? <span className={item.changePercent >= 0 ? "market-up" : "market-down"}>{item.changePercent >= 0 ? <ArrowUpRight className="size-3" /> : <ArrowDownRight className="size-3" />}{number(Math.abs(item.changePercent), 2)}%</span> : <small>{item.source}</small>}
+            {"changePercent" in item && item.changePercent !== undefined ? <span className={item.changePercent >= 0 ? "market-up" : "market-down"}>{item.changePercent >= 0 ? <ArrowUpRight className="size-3" /> : <ArrowDownRight className="size-3" />}{number(Math.abs(item.changePercent), 2)}%</span> : <small>{"stale" in item && item.stale ? "Lưu tạm · " : ""}{item.source}</small>}
           </button>)}
         </div>)}
       </div>
     </div>
     <div className="market-board__footer">
-      <span>{lastError ? <><WifiOff className="size-3" /> {snapshot ? "Mất kết nối · đang dùng dữ liệu lưu trên máy" : "Không có mạng · chưa có dữ liệu lưu"}</> : <><span className="market-live-dot" /> {snapshot ? "Dữ liệu thị trường đã đồng bộ" : "Đang kết nối nguồn dữ liệu"}</>}</span>
+      <span>{lastError ? <><WifiOff className="size-3" /> {snapshot ? "Mất kết nối · đang dùng dữ liệu lưu trên máy" : "Không có mạng · chưa có dữ liệu lưu"}</> : <><span className="market-live-dot" /> {hasStaleQuotes ? "Một số nguồn đang dùng dữ liệu lưu tạm" : snapshot ? "Dữ liệu thị trường đã đồng bộ" : "Đang kết nối nguồn dữ liệu"}</>}</span>
       <span>{snapshot ? "Kiểm tra lúc " + new Date(snapshot.updatedAt).toLocaleTimeString("vi-VN") + " · làm mới mỗi 60 giây" : "Ngân hàng: dữ liệu tham khảo 08/12/2026"}</span>
     </div>
     <div className="market-earn-note">
