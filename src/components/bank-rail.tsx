@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { RATE_AS_OF, RATE_SOURCE, MORE_BANKS, findReferenceBank, withCurrentBankRates } from "@/lib/banks";
+import { RATE_AS_OF, RATE_SOURCE, findReferenceBank, mergeBankOptions } from "@/lib/banks";
 import { formatPercent, parsePercent } from "@/lib/money";
 import { useSavings } from "@/lib/savings-store";
 import { Button } from "@/components/ui/button";
@@ -15,8 +15,7 @@ export function BankRail() {
   const setBankRates = useSavings((state) => state.setBankRates);
   const resetBanks = useSavings((state) => state.resetBanks);
   const [openId, setOpenId] = useState<string | null>(null);
-  const currentBanks = banks.map(withCurrentBankRates);
-  const allBanks = [...currentBanks, ...MORE_BANKS.filter((item) => !currentBanks.some((bank) => bank.id === item.id))];
+  const allBanks = mergeBankOptions(banks);
   return <div className="flex flex-col gap-3">
     <div><h2 className="text-base font-semibold">{allBanks.length} ngân hàng trong danh sách</h2><p className="mt-1 text-sm text-muted">Lãi suất online kỳ 6 và 12 tháng, tham khảo ngày {RATE_AS_OF.split("-").reverse().join("/")}. Bấm một ngân hàng để xem/sửa mức lãi.</p></div>
     <ol className="flex flex-col gap-2">{allBanks.map((bank, index) => {
