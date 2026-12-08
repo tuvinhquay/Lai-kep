@@ -52,3 +52,22 @@ export function cloneTopBanks(): BankQuote[] { return TOP_BANKS.map((bank) => ({
 export function findReferenceBank(id: string): BankQuote | undefined {
   return TOP_BANKS.find((bank) => bank.id === id) ?? MORE_BANKS.find((bank) => bank.id === id);
 }
+
+/** Replace untouched legacy defaults with the current reference rates, but preserve user edits. */
+const LEGACY_DEFAULT_RATES: Record<string, [number, number]> = {
+  mbv: [6.5, 7.0],
+  lpbank: [6.5, 6.7],
+  saigonbank: [6.4, 6.7],
+  vpbank: [6.5, 6.6],
+  bacabank: [6.55, 6.6],
+  sacombank: [6.3, 6.5],
+  mb: [4.1, 5.7],
+};
+export function withCurrentBankRates(bank: BankQuote): BankQuote {
+  const legacy = LEGACY_DEFAULT_RATES[bank.id];
+  const latest = findReferenceBank(bank.id);
+  if (legacy && latest && bank.rate6 === legacy[0] && bank.rate12 === legacy[1]) {
+    return { ...bank, rate6: latest.rate6, rate12: latest.rate12, note: latest.note };
+  }
+  return bank;
+}
