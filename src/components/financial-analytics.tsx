@@ -35,7 +35,8 @@ export function FinancialAnalytics({ deposits, piggyEntries, schedules, settleme
       deposited: deposits.filter((d) => d.date.slice(0, 7) === month.key).reduce((sum, d) => sum + d.amount, 0),
       piggy: piggyEntries.filter((entry) => entry.date.slice(0, 7) === month.key && entry.kind === "add").reduce((sum, entry) => sum + entry.amount, 0),
     }));
-    const perDeposit = valued.slice().sort((a, b) => b.amount - a.amount).slice(0, 8).map((item) => ({
+    const perDeposit = valued.slice().sort((a, b) => b.amount - a.amount).map((item) => ({
+      id: item.id,
       name: item.bankName.length > 15 ? item.bankName.slice(0, 15) + "…" : item.bankName,
       principal: item.amount, interest: item.interest, balance: item.balance,
     }));
