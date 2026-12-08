@@ -116,6 +116,16 @@ jobs:
           cp public/icons/app-icon.png.png assets/icon.png
           cp public/icons/app-icon.png.png assets/splash.png
           npx cap add android
+          # Android 12+ requires this manifest permission for exact scheduled reminders.
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text()
+          permission = '    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />'
+          if permission not in source:
+              source = source.replace("    <application", permission + "\\n    <application", 1)
+              manifest.write_text(source)
+          PY
           mkdir -p android/app/src/main/res/drawable
           cat > android/app/src/main/res/drawable/ic_stat_icon.xml <<'XML'
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
