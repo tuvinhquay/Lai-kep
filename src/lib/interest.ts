@@ -22,12 +22,14 @@ export type Settings = {
   defaultRate: number;
   /** 1–28 để tháng nào cũng có ngày này. */
   reminderDay: number;
+  reminderTime?: string;
   monthlyTarget: number;
 };
 
 export const defaultSettings: Settings = {
   defaultRate: 6.6,
   reminderDay: 5,
+  reminderTime: "09:00",
   monthlyTarget: 2_000_000,
 };
 
