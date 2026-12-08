@@ -5,13 +5,14 @@ import { TERM_OPTIONS } from "@/lib/deposit-contract";
 import { FREQUENCY_LABELS, nextScheduleOccurrence, type ContributionFrequency } from "@/lib/contribution-schedules";
 import { formatDay, formatPercent, formatVnd } from "@/lib/money";
 import { useSavings } from "@/lib/savings-store";
-import { MORE_BANKS } from "@/lib/banks";
+import { MORE_BANKS, withCurrentBankRates } from "@/lib/banks";
 
 const frequencies = Object.entries(FREQUENCY_LABELS) as [ContributionFrequency, string][];
 
 export function SchedulePanel({ today }: { today: Date }) {
   const schedules = useSavings((state) => state.schedules);
-  const banks = useSavings((state) => state.banks);
+  const savedBanks = useSavings((state) => state.banks);
+  const banks = savedBanks.map(withCurrentBankRates);
   const addSchedule = useSavings((state) => state.addSchedule);
   const updateSchedule = useSavings((state) => state.updateSchedule);
   const removeSchedule = useSavings((state) => state.removeSchedule);
