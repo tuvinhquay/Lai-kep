@@ -456,7 +456,7 @@ function SettingsBar({ ready }: { ready: boolean }) {
           Về mặc định
         </Button>
       </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {ready ? (
           <>
             <label className="block text-sm font-medium">
