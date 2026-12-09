@@ -829,3 +829,13 @@ textarea:focus {
   .app-market-header__action { font-size: 0 !important; width: 34px; padding: 0 !important; }
   .app-market-header__action svg { margin: auto; }
 }
+
+@media (max-width: 420px) {
+  .app-market-header__action {
+    width: 36px;
+    padding: 0 !important;
+    font-size: 0 !important;
+  }
+  .app-market-header__action svg { margin: auto; }
+  .app-market-header__primary span { display: none; }
+}
