@@ -59,8 +59,8 @@ export function PinLockGate({ uid, children }: { uid: string; children: ReactNod
     }
     if (status !== "locked" || !Capacitor.isNativePlatform() || biometricAttemptedRef.current) return;
 
-    const timer = window.setTimeout(() => {
-      if (document.visibilityState !== "visible") return;
+    const requestFingerprint = () => {
+      if (document.visibilityState !== "visible" || biometricAttemptedRef.current) return;
       biometricAttemptedRef.current = true;
       void Biometrics.authenticate({
         title: "Mở khóa Lãi kép quyền năng",
@@ -75,9 +75,14 @@ export function PinLockGate({ uid, children }: { uid: string; children: ReactNod
       }).catch(() => {
         setMessage("Không xác thực được vân tay. Bạn có thể nhập mã PIN để mở ứng dụng.");
       });
-    }, 450);
+    };
+    const timer = window.setTimeout(requestFingerprint, 450);
+    document.addEventListener("visibilitychange", requestFingerprint);
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", requestFingerprint);
+    };
   }, [status]);
 
   useEffect(() => {
