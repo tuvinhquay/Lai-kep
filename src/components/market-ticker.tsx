@@ -24,7 +24,6 @@ export function MarketTicker() {
             ))}
           </div>
         </div>
-        </div>
       </div>
       <style>{`
         @keyframes bank-ticker-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
