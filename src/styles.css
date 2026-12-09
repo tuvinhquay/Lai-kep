@@ -719,3 +719,123 @@ textarea:focus {
     gap: 8px;
   }
 }
+
+
+/* Q-89 premium header: consistent masthead and full-width readable rate rail. */
+.app-market-header__masthead {
+  width: min(100%, 72rem);
+  min-height: 78px;
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+.app-market-header__masthead > div:first-child { min-width: 0; flex: 1 1 auto; }
+.app-market-header__masthead > div:first-child > div:last-child { min-width: 0; }
+.app-market-header__masthead > div:last-child { flex: 0 0 auto; }
+.app-market-header__title {
+  max-width: 100%;
+  overflow: hidden;
+  color: #fff9e9;
+  font-size: clamp(1.08rem, 3.5vw, 1.42rem);
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: .015em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 #b88a35, 0 2px 0 #8b682d, 0 3px 0 rgb(0 0 0 / 24%), 0 5px 12px rgb(0 0 0 / 30%);
+}
+.app-market-header__descriptor {
+  max-width: 100%;
+  margin-top: 3px;
+  overflow: hidden;
+  color: #e9d49e;
+  font-size: clamp(.62rem, 1.9vw, .72rem);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: .045em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 35%);
+}
+.app-market-header__masthead > div:first-child > div:last-child > p:first-child {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: clamp(.52rem, 1.8vw, .64rem);
+  line-height: 1.25;
+  letter-spacing: .12em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-market-ticker {
+  width: 100%;
+  border-top-color: rgb(231 202 137 / 28%);
+  background: linear-gradient(90deg, #062f25, #0b4936 50%, #062f25);
+}
+.app-market-ticker__inner { width: 100%; }
+.app-market-ticker .bank-ticker-track {
+  min-height: 34px;
+  gap: clamp(18px, 4vw, 36px);
+}
+.app-market-ticker .bank-ticker-track > span {
+  gap: 8px;
+  font-size: clamp(.68rem, 2vw, .78rem);
+}
+.app-market-ticker .bank-ticker-track strong {
+  color: #fff8e6;
+  font-weight: 800;
+}
+.app-market-ticker .bank-ticker-track span span {
+  color: #bde8d1;
+  font-variant-numeric: tabular-nums;
+}
+.app-market-ticker .bank-ticker-track span span:last-child {
+  color: #f2d58f;
+  font-weight: 800;
+}
+@media (max-width: 640px) {
+  .app-market-header__masthead {
+    min-height: 76px;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .app-market-header__masthead > div:first-child {
+    gap: 7px;
+  }
+  .app-market-header__masthead > div:first-child > div:first-child {
+    width: 36px;
+    height: 36px;
+  }
+  .app-market-header__masthead > div:last-child { gap: 5px; }
+  .app-market-header__action,
+  .app-market-header__primary {
+    min-height: 36px !important;
+    height: 36px !important;
+    padding-left: 7px !important;
+    padding-right: 7px !important;
+    font-size: 10px !important;
+  }
+  .app-market-header__masthead > div:first-child > div:last-child > p:first-child {
+    font-size: clamp(.48rem, 1.55vw, .58rem);
+    letter-spacing: .08em;
+  }
+  .app-market-header__title { font-size: clamp(.98rem, 4vw, 1.18rem); }
+  .app-market-header__descriptor { font-size: .61rem; }
+  .app-market-ticker .bank-ticker-track { min-height: 32px; }
+  .app-market-ticker .bank-ticker-track > span { font-size: .68rem; }
+}
+@media (max-width: 370px) {
+  .app-market-header__masthead { padding-inline: 8px; gap: 4px; }
+  .app-market-header__masthead > div:first-child { gap: 5px; }
+  .app-market-header__masthead > div:first-child > div:first-child { width: 32px; height: 32px; }
+  .app-market-header__action { font-size: 0 !important; width: 34px; padding: 0 !important; }
+  .app-market-header__action svg { margin: auto; }
+}
+
+@media (max-width: 420px) {
+  .app-market-header__action {
+    width: 36px;
+    padding: 0 !important;
+    font-size: 0 !important;
+  }
+  .app-market-header__action svg { margin: auto; }
+  .app-market-header__primary span { display: none; }
+}

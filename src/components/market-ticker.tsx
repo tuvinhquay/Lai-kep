@@ -7,11 +7,14 @@ export function MarketTicker() {
   const banks = mergeBankOptions(saved).filter((bank) => bank.rate6 > 0 || bank.rate12 > 0);
   const items = [...banks, ...banks];
   return (
-    <section className="border-t border-emerald-900/10 bg-emerald-950 text-white" aria-label="Bảng lãi suất ngân hàng tham khảo">
-      <div className="flex items-center gap-3 px-4 py-2">
-        <span className="shrink-0 rounded-md bg-amber-400/15 px-2 py-1 text-[10px] font-bold tracking-wider text-amber-200">LÃI SUẤT</span>
-        <div className="min-w-0 flex-1 overflow-hidden">
-          <div className="bank-ticker-track flex w-max items-center gap-7 whitespace-nowrap">
+    <section className="app-market-ticker border-t border-amber-300/20 bg-emerald-950 text-white" aria-label="Bảng lãi suất ngân hàng tham khảo">
+      <div className="app-market-ticker__inner mx-auto max-w-6xl px-4 lg:px-6">
+        <div className="flex items-center justify-between gap-3 pt-1.5">
+          <span className="shrink-0 rounded-md border border-amber-300/30 bg-amber-400/10 px-2.5 py-1 text-[10px] font-bold tracking-[0.14em] text-amber-200">LÃI SUẤT THAM KHẢO</span>
+          <a href={RATE_SOURCE_URL} target="_blank" rel="noreferrer" className="shrink-0 text-[10px] text-emerald-200/90 underline">Nguồn · {RATE_AS_OF.split("-").reverse().join("/")}</a>
+        </div>
+        <div className="min-w-0 overflow-hidden py-2">
+          <div className="bank-ticker-track flex w-max items-center gap-8 whitespace-nowrap">
             {items.map((bank, index) => (
               <span key={bank.id + "-" + index} className="inline-flex items-center gap-2 text-xs">
                 <strong className="text-white">{bank.name}</strong>
@@ -21,11 +24,10 @@ export function MarketTicker() {
             ))}
           </div>
         </div>
-        <a href={RATE_SOURCE_URL} target="_blank" rel="noreferrer" className="shrink-0 text-[10px] text-emerald-200 underline">Nguồn · {RATE_AS_OF.split("-").reverse().join("/")}</a>
       </div>
       <style>{`
         @keyframes bank-ticker-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-        .bank-ticker-track { animation: bank-ticker-scroll 90s linear infinite; }
+        .bank-ticker-track { animation: bank-ticker-scroll 72s linear infinite; }
         .bank-ticker-track:hover { animation-play-state: paused; }
         @media (prefers-reduced-motion: reduce) { .bank-ticker-track { animation: none; } }
       `}</style>
