@@ -181,9 +181,7 @@ export function Dashboard() {
           <div className="flex min-w-0 items-center gap-3">
             <div className="grid size-11 shrink-0 place-items-center rounded-xl border border-amber-300/70 bg-gradient-to-br from-amber-100 to-amber-400 text-emerald-950 shadow-[0_4px_14px_rgba(0,0,0,0.22)]"><Coins className="size-5" /></div>
             <div className="min-w-0">
-              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-amber-200 sm:text-[10px]">Q-89 · TRUNG TÂM QUẢN LÝ TÀI CHÍNH</p>
-              <h1 className="app-market-header__title">Lãi kép quyền năng</h1>
-              <p className="app-market-header__descriptor">Ứng dụng quản lý tài chính</p>
+              <h1 className="app-market-header__title">ỨNG DỤNG QUẢN LÝ TÀI CHÍNH</h1>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
