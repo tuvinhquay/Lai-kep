@@ -12,13 +12,15 @@
 - Chuyển thiết bị bằng cách xuất tệp JSON trên máy cũ và nhập tệp đó trên máy mới.
 - Người dùng cần giữ an toàn cho tệp JSON; tệp có thể chứa thông tin tài chính cá nhân.
 
-## Firebase + Google trên Vercel
+## Cloudflare và Đôla
 
-1. Firebase Console → Authentication → Sign-in method → bật Google.
-2. Authentication → Settings → Authorized domains: thêm đúng domain Vercel đang sử dụng và domain production nếu có.
-3. Firestore không cần tạo database để ứng dụng chỉ dùng Google Authentication. Nếu đã tạo, deploy file firestore.rules để chặn toàn bộ đọc/ghi.
-4. Vercel → Project Settings → Environment Variables: thêm các biến VITE_FIREBASE_* theo .env.example nếu muốn quản lý cấu hình theo môi trường.
-5. Redeploy Vercel sau khi thay đổi biến môi trường.
+- Định hướng triển khai mới: Cloudflare Workers phục vụ API Đôla và (sau khi hoàn tất chuyển đổi frontend) static app; không sử dụng Vercel làm máy chủ.
+- Worker cấu hình tại `cloudflare/wrangler.toml`, mã tại `cloudflare/worker.ts`.
+- Firebase Authentication tiếp tục dùng Google Sign-In; Worker xác minh Firebase ID token trước khi gọi Gemini.
+- Gemini API key chỉ được lưu bằng Cloudflare Worker Secret có tên `GEMINI_API_KEY`. Không đặt key trong `.env`, `VITE_*`, APK hoặc GitHub.
+- `VITE_DOLA_API_URL` là URL công khai của Worker, không phải khóa bí mật. Chỉ điền sau khi Worker được triển khai.
+- Hướng dẫn cấu hình Worker và secret: xem `cloudflare/README.md`.
+- Firestore hiện không lưu dữ liệu tài chính; dữ liệu vẫn lưu cục bộ theo vùng tài khoản trên từng thiết bị. Đăng nhập cùng Google trên thiết bị khác không tự đồng bộ dữ liệu.
 
 Firebase Web config/API key là cấu hình công khai của ứng dụng client; không dùng API key để bảo vệ dữ liệu. Không đưa service-account private key vào Vite/client environment. Firestore deny-all không thay thế bảo mật tài khoản Google; xác thực được thực hiện bởi Firebase Authentication.
 
