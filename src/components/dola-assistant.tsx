@@ -17,7 +17,7 @@ function buildFinancialSnapshot() {
   const state = useSavings.getState();
   const now = new Date();
   const asOf = formatDay(now);
-  const deposits = (state.deposits ?? []).map((deposit) => {
+  const deposits = (state.deposits ?? []).slice(0, 100).map((deposit) => {
     const valued = valueDeposit(deposit, now);
     return {
       amount: deposit.amount,
@@ -39,7 +39,8 @@ function buildFinancialSnapshot() {
     completedOccurrences: item.completedDates?.length ?? 0,
   }));
   const settlements = state.settlements ?? [];
-  const dailySimulation = simulateDailyInterest(state.dailyInterest, asOf);
+  const dailySettings = state.dailyInterest ?? { initialBalance: 0, annualRate: 0, startDate: asOf, transactions: [], holidays: [] };
+  const dailySimulation = simulateDailyInterest(dailySettings, asOf);
   const actualAssets = Math.round(recorded.total + piggy.balance);
 
   return {
@@ -60,14 +61,14 @@ function buildFinancialSnapshot() {
       reminderDay: state.settings?.reminderDay ?? null,
     },
     deposits,
-    piggyBankHistory: (state.piggyEntries ?? []).map((entry) => ({
+    piggyBankHistory: (state.piggyEntries ?? []).slice(0, 50).map((entry) => ({
       date: entry.date,
       type: entry.kind,
       amountVnd: entry.amount,
       // User notes are not sent to the external model.
     })),
     contributionSchedules: schedules,
-    settlementHistory: settlements.map((record) => ({
+    settlementHistory: settlements.slice(0, 30).map((record) => ({
       bank: record.bankName,
       originalDate: record.originalDate,
       maturityDate: record.maturityDate,
@@ -83,7 +84,7 @@ function buildFinancialSnapshot() {
       annualRatePercent: state.dailyInterest?.annualRate ?? 0,
       simulatedBalanceVnd: Math.round(dailySimulation.balance),
       simulatedInterestVnd: Math.round(dailySimulation.totalInterest),
-      transactions: (state.dailyInterest?.transactions ?? []).map((item) => ({
+      transactions: (dailySettings.transactions ?? []).slice(0, 50).map((item) => ({
         date: item.date,
         type: item.kind,
         amountVnd: item.amount,
@@ -140,7 +141,7 @@ export function DolaAssistant() {
         headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
         body: JSON.stringify({
           message,
-          history: lines.slice(-10).map((line) => ({ role: line.role, text: line.text })),
+          history: lines.slice(-6).map((line) => ({ role: line.role, text: line.text.slice(-2000) })),
           financialSnapshot: buildFinancialSnapshot(),
         }),
       });
