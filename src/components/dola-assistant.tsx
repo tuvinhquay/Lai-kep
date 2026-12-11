@@ -64,7 +64,7 @@ function buildFinancialSnapshot() {
       date: entry.date,
       type: entry.kind,
       amountVnd: entry.amount,
-      note: entry.note,
+      // User notes are not sent to the external model.
     })),
     contributionSchedules: schedules,
     settlementHistory: settlements.map((record) => ({
@@ -87,7 +87,7 @@ function buildFinancialSnapshot() {
         date: item.date,
         type: item.kind,
         amountVnd: item.amount,
-        note: item.note,
+        // User notes are not sent to the external model.
       })),
     },
     dataLimitations: [
@@ -138,7 +138,11 @@ export function DolaAssistant() {
       const response = await fetch(`${API_URL}/api/dola/chat`, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-        body: JSON.stringify({ message, financialSnapshot: buildFinancialSnapshot() }),
+        body: JSON.stringify({
+          message,
+          history: lines.slice(-10).map((line) => ({ role: line.role, text: line.text })),
+          financialSnapshot: buildFinancialSnapshot(),
+        }),
       });
       const payload = await response.json() as { answer?: string; error?: string };
       if (!response.ok || !payload.answer) {
