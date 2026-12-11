@@ -23,7 +23,7 @@ This Worker is the only server-side entry point planned for Gemini. It does not 
 - `GET /api/health`: public deployment health; reports only whether a secret is configured.
 - `POST /api/dola/chat`: requires a Firebase ID token in `Authorization: Bearer …`. Verifies RS256 signature, issuer and audience against Firebase Secure Token public keys.
 
-Request body:
+Conversation history is sent only as the latest 10 chat messages and is held in the app UI state; the Worker does not persist chat history. Personal notes attached to transactions are intentionally excluded from the model context.\n\nRequest body:
 
 ```json
 {
