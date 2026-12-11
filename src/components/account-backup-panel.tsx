@@ -41,7 +41,13 @@ function makeBackup(): BackupPayload {
     piggyReminderFrequency: state.piggyReminderFrequency,
     piggyReminderDay: state.piggyReminderDay,
     settings: state.settings,
-    banks: state.banks,\n    dailyInterest: state.dailyInterest,\n    marketAssets: state.marketAssets,\n    marketEndpoint: state.marketEndpoint,\n    zaloPayCheckins: state.zaloPayCheckins,\n    zaloPayReminderEnabled: state.zaloPayReminderEnabled,\n    zaloPayReminderTime: state.zaloPayReminderTime,
+    banks: state.banks,
+    dailyInterest: state.dailyInterest,
+    marketAssets: state.marketAssets,
+    marketEndpoint: state.marketEndpoint,
+    zaloPayCheckins: state.zaloPayCheckins,
+    zaloPayReminderEnabled: state.zaloPayReminderEnabled,
+    zaloPayReminderTime: state.zaloPayReminderTime,
   };
 }
 
@@ -107,7 +113,13 @@ function validateBackup(value: unknown): value is BackupPayload {
     Number.isFinite(settings.defaultRate) &&
     Number.isFinite(settings.reminderDay) &&
     Number.isFinite(settings.monthlyTarget) &&
-    Array.isArray(item.banks) &&\n    (item.dailyInterest === undefined || (!!item.dailyInterest && Number.isFinite(item.dailyInterest.initialBalance) && item.dailyInterest.initialBalance >= 0 && Number.isFinite(item.dailyInterest.annualRate) && Array.isArray(item.dailyInterest.transactions) && Array.isArray(item.dailyInterest.holidays))) &&\n    (item.marketAssets === undefined || (Array.isArray(item.marketAssets) && item.marketAssets.every((asset) => !!asset && typeof asset.id === "string" && typeof asset.symbol === "string" && typeof asset.name === "string"))) &&\n    (item.marketEndpoint === undefined || typeof item.marketEndpoint === "string") &&\n    (item.zaloPayCheckins === undefined || (Array.isArray(item.zaloPayCheckins) && item.zaloPayCheckins.every((record) => !!record && /^\\d{4}-\\d{2}-\\d{2}$/.test(record.date)))) &&\n    (item.zaloPayReminderEnabled === undefined || typeof item.zaloPayReminderEnabled === "boolean") &&\n    (item.zaloPayReminderTime === undefined || typeof item.zaloPayReminderTime === "string");
+    Array.isArray(item.banks) &&
+    (item.dailyInterest === undefined || (!!item.dailyInterest && Number.isFinite(item.dailyInterest.initialBalance) && item.dailyInterest.initialBalance >= 0 && Number.isFinite(item.dailyInterest.annualRate) && Array.isArray(item.dailyInterest.transactions) && Array.isArray(item.dailyInterest.holidays))) &&
+    (item.marketAssets === undefined || (Array.isArray(item.marketAssets) && item.marketAssets.every((asset) => !!asset && typeof asset.id === "string" && typeof asset.symbol === "string" && typeof asset.name === "string"))) &&
+    (item.marketEndpoint === undefined || typeof item.marketEndpoint === "string") &&
+    (item.zaloPayCheckins === undefined || (Array.isArray(item.zaloPayCheckins) && item.zaloPayCheckins.every((record) => !!record && /^\\d{4}-\\d{2}-\\d{2}$/.test(record.date)))) &&
+    (item.zaloPayReminderEnabled === undefined || typeof item.zaloPayReminderEnabled === "boolean") &&
+    (item.zaloPayReminderTime === undefined || typeof item.zaloPayReminderTime === "string");
 }
 
 export function AccountBackupPanel() {
@@ -184,6 +196,12 @@ export function AccountBackupPanel() {
       settings: confirmImport.settings,
       banks: confirmImport.banks,
       lastNotifiedOn: null,
+      dailyInterest: confirmImport.dailyInterest ?? { ...defaultDailyInterest, transactions: [], holidays: [] },
+      marketAssets: confirmImport.marketAssets ?? defaultMarketAssets.map((asset) => ({ ...asset })),
+      marketEndpoint: confirmImport.marketEndpoint ?? "",
+      zaloPayCheckins: confirmImport.zaloPayCheckins ?? [],
+      zaloPayReminderEnabled: confirmImport.zaloPayReminderEnabled ?? false,
+      zaloPayReminderTime: confirmImport.zaloPayReminderTime ?? "09:00",
     });
     setConfirmImport(null);
     setMessage("Đã nhập dữ liệu vào bộ nhớ trên thiết bị và tài khoản hiện tại.");
