@@ -42,6 +42,10 @@ Conversation history is sent only as the latest 10 chat messages and is held in 
 
 The financial snapshot is supplied by the authenticated app at request time. This Worker does not save it, log it, or accept client-supplied user IDs. The user ID comes only from the verified Firebase token.
 
+## Cloudflare edge protection
+
+Before adding the Gemini secret, create a Cloudflare Rate Limiting rule for `POST /api/dola/chat` (start with a conservative limit such as 15 requests per minute per IP, then tune after observing legitimate usage). Do not enable detailed request-body logging; financial snapshots must not appear in logs. The Worker itself never logs request bodies or Firebase tokens.
+
 ## Safety boundary
 
 - This first version is read-only. It cannot create/edit/delete financial transactions.
