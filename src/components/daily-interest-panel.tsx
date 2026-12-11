@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSavings } from "@/lib/savings-store";
-import { simulateDailyInterest, formatLocalDay, type DailyInterestSettings } from "@/lib/market-tools";
+import { simulateDailyInterest, formatLocalDay } from "@/lib/market-tools";
 import { Button } from "@/components/ui/button";
 const fmt=(n:number)=>new Intl.NumberFormat("vi-VN",{maximumFractionDigits:2}).format(n)+" đ";
 export function DailyInterestPanel(){
