@@ -4,8 +4,11 @@ This Worker is the only server-side entry point planned for Gemini. It does not 
 
 ## Required Cloudflare configuration
 
-1. Create a Worker named `lai-kep-dola-api`.
-2. From this folder, deploy with Wrangler after installing the Wrangler CLI in the development environment.
+The web app is built as a static Vite SPA into `dist/`; Cloudflare Workers Assets serves it on the same hostname as the API. The Android app will use the public Worker URL via `VITE_DOLA_API_URL` after deployment.
+
+1. Authenticate Wrangler with your Cloudflare account (`npx wrangler login`).
+2. From the repository root, deploy the static app and Worker together with `npm run deploy:cloudflare`.
+3. The first deployment can run without a Gemini key; `/api/health` should report `geminiConfigured: false`.
 3. Set Worker variables:
    - `FIREBASE_PROJECT_ID=q-bot-fx-c1d1e`
    - `GEMINI_MODEL` to a currently supported Gemini model
@@ -13,7 +16,7 @@ This Worker is the only server-side entry point planned for Gemini. It does not 
 4. Add the secret only after the Worker has been deployed and health/auth checks pass:
 
    ```sh
-   npx wrangler secret put GEMINI_API_KEY
+   npx wrangler secret put GEMINI_API_KEY --config cloudflare/wrangler.toml
    ```
 
    Paste the key only into the interactive secret prompt. Never commit it or put it in a `VITE_*` variable.
@@ -51,7 +54,7 @@ The financial snapshot is supplied by the authenticated app at request time. Thi
 ## Local validation
 
 ```sh
-npx wrangler deploy --dry-run --config cloudflare/wrangler.toml
+npm run test:cloudflare
 ```
 
 Do not add `GEMINI_API_KEY` to Wrangler vars or this repository.
