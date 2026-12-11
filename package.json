@@ -21,7 +21,8 @@
     "format": "prettier --write .",
     "build:capacitor": "vite build --config vite.capacitor.config.ts && node scripts/ensure-capacitor-index.mjs",
     "build:cloudflare": "node scripts/with-app-env.mjs vite build",
-    "deploy:cloudflare": "npm run build:cloudflare && npx wrangler deploy --config cloudflare/wrangler.toml"
+    "deploy:cloudflare": "npm run build:cloudflare && npx wrangler deploy --config cloudflare/wrangler.toml",
+    "test:cloudflare": "npm run build:cloudflare && npx --yes wrangler@latest deploy --dry-run --config cloudflare/wrangler.toml"
   },
   "dependencies": {
     "@capacitor-firebase/authentication": "^8.7.0",
