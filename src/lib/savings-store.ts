@@ -180,7 +180,7 @@ export const useSavings = create<SavingsState>()(
     }),
     {
       name: STORAGE_NAME,
-      version: 3,
+      version: 2,
       skipHydration: true,
       storage: createJSONStorage(() =>
         typeof window === "undefined" ? memoryStorage : scopedStorage,
