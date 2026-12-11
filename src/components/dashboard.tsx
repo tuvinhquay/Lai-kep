@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  Bell, Plus, Menu, X, ChevronLeft, Wallet, PiggyBank,
+  Bell, Plus, Menu, X, ChevronLeft, Wallet, PiggyBank, Bot,
   CalendarClock, ChartNoAxesCombined, CalendarDays, BookOpen, ShieldCheck,
   Settings, FileText, Clock3, TrendingUp, Coins, BarChart3,
 } from "lucide-react";
@@ -13,6 +13,7 @@ import { DepositDialog } from "@/components/deposit-dialog";
 import { DailyInterestPanel } from "@/components/daily-interest-panel";
 import { MarketTrackerPanel } from "@/components/market-ticker";
 import { ZaloPayCheckinPanel } from "@/components/zalopay-checkin-panel";
+import { DolaAssistant } from "@/components/dola-assistant";
 import { GrowthChart } from "@/components/growth-chart";
 import { SavingsReports } from "@/components/savings-reports";
 import { FinancialAnalytics } from "@/components/financial-analytics";
@@ -47,9 +48,12 @@ function useReady() {
   return ready;
 }
 
-type FeatureKey = "compound" | "deposits" | "simulator" | "piggy-bank" | "schedule" | "maturity" | "planner" | "reports" | "analytics" | "guide" | "backup" | "settings" | "market" | "daily-interest" | "zalopay";
+type FeatureKey = "dola" | "compound" | "deposits" | "simulator" | "piggy-bank" | "schedule" | "maturity" | "planner" | "reports" | "analytics" | "guide" | "backup" | "settings" | "market" | "daily-interest" | "zalopay";
 
 const FEATURE_GROUPS = [
+  { title: "TRỢ LÝ TÀI CHÍNH", items: [
+    { id: "dola", label: "Đôla – Trợ lý tài chính", description: "Phân tích tài sản và lập kế hoạch tích lũy linh hoạt", icon: Bot, meta: "Đôla" },
+  ]},
   { title: "TÍNH TOÁN", items: [
     { id: "compound", label: "Máy tính lãi kép", description: "Tính vốn, lãi và tổng tiền theo tháng, ngày hoặc giờ", icon: TrendingUp, meta: "Lãi kép" },
   ]},
@@ -82,6 +86,7 @@ const FEATURE_GROUPS = [
 ] as const;
 
 const FEATURE_TITLES: Record<FeatureKey, string> = {
+  dola: "Đôla – Trợ lý tài chính",
   compound: "Máy tính lãi kép", deposits: "Các lần gửi", simulator: "Mô phỏng từng sổ", "piggy-bank": "Heo đất",
   schedule: "Lịch gửi định kỳ", maturity: "Đáo hạn & dòng tiền", planner: "Kế hoạch dài hạn",
   reports: "Báo cáo & lịch sử", analytics: "Phân tích & biểu đồ", guide: "Cẩm nang sử dụng", backup: "Sao lưu & tài khoản",
@@ -379,6 +384,7 @@ export function Dashboard() {
               </div>
             ) : null}
           </section></> : null}
+              {activeFeature === "dola" ? <DolaAssistant /> : null}
               {activeFeature === "compound" ? <CompoundInterestCalculator market={null} selectedRate={selectedRate} /> : null}
               {activeFeature === "market" ? <MarketTrackerPanel /> : null}
               {activeFeature === "simulator" ? <DailySavingsSimulator /> : null}
