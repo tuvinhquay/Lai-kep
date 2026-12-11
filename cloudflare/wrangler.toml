@@ -1,0 +1,13 @@
+name = "lai-kep-dola-api"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+FIREBASE_PROJECT_ID = "q-bot-fx-c1d1e"
+GEMINI_MODEL = "gemini-2.5-flash"
+ALLOWED_ORIGINS = "https://lai-kep-q89.pages.dev"
+
+# Set GEMINI_API_KEY with:
+# npx wrangler secret put GEMINI_API_KEY
+# Never place the key in this file, a VITE_ variable, source code, or GitHub.
