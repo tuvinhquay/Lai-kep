@@ -28,6 +28,7 @@ type SavingsState = {
   zaloPayReminderTime: string;
   updateDailyInterest: (config: DailyInterestSettings) => void;
   addDailyTransaction: (transaction: Omit<DailyMoneyTransaction, "id">) => void;
+  updateDailyTransaction: (id: string, transaction: Omit<DailyMoneyTransaction, "id">) => void;
   removeDailyTransaction: (id: string) => void;
   setMarketAssets: (assets: MarketAsset[]) => void;
   setMarketEndpoint: (endpoint: string) => void;
@@ -113,6 +114,7 @@ export const useSavings = create<SavingsState>()(
       zaloPayReminderTime: "09:00",
       updateDailyInterest: (config) => set({ dailyInterest: config }),
       addDailyTransaction: (transaction) => set((state) => ({ dailyInterest: { ...state.dailyInterest, transactions: [{ ...transaction, id: crypto.randomUUID() }, ...state.dailyInterest.transactions] } })),
+      updateDailyTransaction: (id, transaction) => set((state) => ({ dailyInterest: { ...state.dailyInterest, transactions: state.dailyInterest.transactions.map((item) => item.id === id ? { ...transaction, id } : item) } })),
       removeDailyTransaction: (id) => set((state) => ({ dailyInterest: { ...state.dailyInterest, transactions: state.dailyInterest.transactions.filter((item) => item.id !== id) } })),
       setMarketAssets: (assets) => set({ marketAssets: assets }),
       setMarketEndpoint: (endpoint) => set({ marketEndpoint: endpoint }),

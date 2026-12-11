@@ -215,6 +215,7 @@ export function Dashboard() {
           <button type="button" className="dashboard-topnav__item" onClick={() => openFeature("daily-interest")}>Lãi kép theo ngày</button><button type="button" className="dashboard-topnav__item" onClick={() => openFeature("compound")}>Máy tính lãi kép</button>
         </nav>
         <ZaloPayCheckinPanel />
+        <DailyInterestPanel />
         <section className="grid gap-3 sm:grid-cols-3">
           <article className="panel p-4 sm:col-span-3">
             <p className="text-sm font-medium text-muted">Tổng giá trị các sổ tới hôm nay</p>
