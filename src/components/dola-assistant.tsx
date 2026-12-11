@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 
 type ChatLine = { role: "user" | "assistant"; text: string };
 
-const API_URL = (import.meta.env.VITE_DOLA_API_URL as string | undefined)?.replace(/\/$/, "") ?? "";
+const API_URL = (import.meta.env.VITE_DOLA_API_URL as string | undefined)?.replace(/\/$/, "") || (typeof window !== "undefined" ? window.location.origin : "");
 
 function buildFinancialSnapshot() {
   const state = useSavings.getState();
