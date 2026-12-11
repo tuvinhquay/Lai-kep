@@ -26,7 +26,6 @@ export function simulateDailyInterest(settings: DailyInterestSettings, today = f
   if (!/^\d{4}-\d{2}-\d{2}$/.test(settings.startDate) || settings.startDate > today) return { rows: [], balance: settings.initialBalance, totalInterest: 0, interestToday: 0 };
   const holidays = settings.holidays ?? [];
   const transactions = (settings.transactions ?? []).map(t => ({ ...t, effective: effectiveTransactionDate(t, holidays) }));
-  const pendingInterest = new Map<string, number>();
   let balance = Math.max(0, settings.initialBalance || 0), totalInterest = 0;
   const rows: DailyInterestRow[] = [];
   for (let date=parseLocalDay(settings.startDate); formatLocalDay(date)<=today; date=plusDay(date)) {
@@ -34,15 +33,15 @@ export function simulateDailyInterest(settings: DailyInterestSettings, today = f
     const openingBalance=balance;
     const due=transactions.filter(t=>t.effective===key);
     const deposits=due.filter(t=>t.kind==="deposit").reduce((s,t)=>s+t.amount,0);
-    const withdrawals=due.filter(t=>t.kind==="withdrawal").reduce((s,t)=>s+t.amount,0);
-    balance=Math.max(0,balance+deposits-withdrawals);
-    // Weekend/holiday earnings are accumulated and posted on the next working day.
-    balance += pendingInterest.get(key) ?? 0;
+    const requestedWithdrawals=due.filter(t=>t.kind==="withdrawal").reduce((s,t)=>s+t.amount,0);
+    balance+=deposits;
+    const withdrawals=Math.min(balance,requestedWithdrawals);
+    balance-=withdrawals;
+    // Accrue and compound every calendar day; weekends/holidays are only the displayed posting date.
     const interest=balance*(Math.max(0,settings.annualRate||0)/100)/365;
+    balance+=interest;
     totalInterest+=interest;
     const creditedOn=isBusinessDay(key,holidays)?key:nextBusinessDay(key,holidays);
-    if (creditedOn===key) balance+=interest;
-    else pendingInterest.set(creditedOn,(pendingInterest.get(creditedOn)??0)+interest);
     rows.push({date:key,openingBalance,deposits,withdrawals,interest,closingBalance:balance,creditedOn});
   }
   return { rows, balance, totalInterest, interestToday: rows.at(-1)?.interest ?? 0 };
