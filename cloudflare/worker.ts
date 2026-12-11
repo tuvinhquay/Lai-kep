@@ -122,8 +122,8 @@ export default {
       return json({ error: "financial_snapshot_invalid_or_too_large" }, 400, cors);
     }
 
-    const history = Array.isArray(body.history) ? body.history.slice(-10) : [];
-    if (history.some((item) => !isRecord(item) || !["user", "assistant"].includes(String(item.role)) || typeof item.text !== "string" || item.text.length > MAX_MESSAGE_CHARS)) {
+    const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
+    if (history.some((item) => !isRecord(item) || !["user", "assistant"].includes(String(item.role)) || typeof item.text !== "string" || item.text.length > 2_000)) {
       return json({ error: "conversation_history_invalid" }, 400, cors);
     }
     const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
@@ -134,16 +134,22 @@ export default {
         headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
         body: JSON.stringify({
           system_instruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
-          contents: [{
-            role: "user",
-            parts: [{ text: [
-              "DỮ LIỆU TÀI CHÍNH ĐƯỢC ỨNG DỤNG CUNG CẤP (JSON; chỉ đọc):",
-              JSON.stringify(snapshot),
-              "",
-              "YÊU CẦU NGƯỜI DÙNG:",
-              body.message,
-            ].join("\n") }],
-          }],
+          contents: [
+            ...history.map((item) => ({
+              role: item.role === "assistant" ? "model" : "user",
+              parts: [{ text: item.text as string }],
+            })),
+            {
+              role: "user",
+              parts: [{ text: [
+                "DỮ LIỆU TÀI CHÍNH ĐƯỢC ỨNG DỤNG CUNG CẤP (JSON; chỉ đọc):",
+                JSON.stringify(snapshot),
+                "",
+                "YÊU CẦU NGƯỜI DÙNG:",
+                body.message,
+              ].join("\n") }],
+            },
+          ],
           generationConfig: { temperature: 0.35, maxOutputTokens: 1_400 },
         }),
       },
