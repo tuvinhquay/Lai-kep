@@ -1,0 +1,18 @@
+{
+  "name": "Lãi kép",
+  "short_name": "Lãi kép",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#edf5f1",
+  "theme_color": "#123b30",
+  "icons": [
+    {
+      "src": "./icons/app-icon.png.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

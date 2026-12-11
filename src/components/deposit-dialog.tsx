@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CUSTOM_BANK_ID, MORE_BANKS } from "@/lib/banks";
+import { CUSTOM_BANK_ID, MORE_BANKS, mergeBankOptions } from "@/lib/banks";
 import type { Deposit } from "@/lib/interest";
 import { TERM_OPTIONS, type RenewalMode } from "@/lib/deposit-contract";
 import { formatDay, parsePercent, parseVnd, startOfDay } from "@/lib/money";
@@ -50,7 +50,8 @@ export function DepositDialog({
   mode: { type: "new" } | { type: "edit"; deposit: Deposit } | null;
   onClose: () => void;
 }) {
-  const banks = useSavings((state) => state.banks);
+  const savedBanks = useSavings((state) => state.banks);
+  const banks = mergeBankOptions(savedBanks);
   const settings = useSavings((state) => state.settings);
   const addDeposit = useSavings((state) => state.addDeposit);
   const updateDeposit = useSavings((state) => state.updateDeposit);
@@ -64,14 +65,14 @@ export function DepositDialog({
         if (!next) onClose();
       }}
       title={editing ? "Sửa lần gửi" : "Ghi một lần gửi"}
-      description="Mỗi lần gửi giữ riêng ngày, số tiền và lãi suất trên sổ."
+      description="Mỗi lần bạn mang tiền đi gửi, hãy ghi thành một khoản riêng để dễ theo dõi."
     >
       {open ? (
         <DepositForm
           key={editing?.id ?? "new"}
           editing={editing}
           banks={banks}
-          fallbackRate={banks[0]?.rate12 ?? settings.defaultRate}
+          fallbackRate={settings.defaultRate}
           onClose={onClose}
           onSave={(value) => {
             if (editing) updateDeposit(editing.id, value);
@@ -92,7 +93,7 @@ function DepositForm({
   onClose,
 }: {
   editing: Deposit | null;
-  banks: { id: string; name: string; rate12: number }[];
+  banks: { id: string; name: string }[];
   fallbackRate: number;
   onSave: (value: Omit<Deposit, "id">) => void;
   onClose: () => void;
@@ -102,18 +103,13 @@ function DepositForm({
   const [error, setError] = useState("");
 
   const options = [
-    ...banks.map((bank) => ({ id: bank.id, name: bank.name, rate12: bank.rate12 })),
-    ...MORE_BANKS.map((bank) => ({ id: bank.id, name: bank.name, rate12: bank.rate12 })),
-    { id: CUSTOM_BANK_ID, name: "Ngân hàng khác", rate12: fallbackRate },
+    ...banks.map((bank) => ({ id: bank.id, name: bank.name })),
+    ...MORE_BANKS.filter((item) => !banks.some((bank) => bank.id === item.id)).map((bank) => ({ id: bank.id, name: bank.name })),
+    { id: CUSTOM_BANK_ID, name: "Ngân hàng khác" },
   ];
 
   function chooseBank(id: string) {
-    const picked = options.find((item) => item.id === id);
-    setDraft((current) => ({
-      ...current,
-      bankId: id,
-      rate: picked ? String(picked.rate12).replace(".", ",") : current.rate,
-    }));
+    setDraft((current) => ({ ...current, bankId: id }));
   }
 
   function submit() {
@@ -162,7 +158,7 @@ function DepositForm({
       }}
     >
       <label className="block">
-        <span className="text-sm font-medium">Số tiền gửi</span>
+        <span className="text-sm font-medium">Bạn đã gửi bao nhiêu tiền?</span>
         <input
           inputMode="numeric"
           autoFocus
@@ -173,7 +169,7 @@ function DepositForm({
         />
       </label>
       <label className="block">
-        <span className="text-sm font-medium">Ngày gửi</span>
+        <span className="text-sm font-medium">Bạn gửi vào ngày nào?</span>
         <input
           type="date"
           value={draft.date}
@@ -207,7 +203,7 @@ function DepositForm({
         </label>
       ) : null}
       <label className="block">
-        <span className="text-sm font-medium">Lãi suất trên sổ (%/năm)</span>
+        <span className="text-sm font-medium">Lãi suất theo hợp đồng/sổ tiết kiệm (%/năm)</span>
         <input
           inputMode="decimal"
           value={draft.rate}
@@ -215,24 +211,24 @@ function DepositForm({
           className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3 tabular-nums"
         />
         <span className="mt-1 block text-sm text-muted">
-          Lấy từ kỳ 12 tháng của ngân hàng vừa chọn. Bạn sửa được nếu sổ của bạn là mức khác.
+          Nhập đúng mức lãi suất ghi trên sổ hoặc hợp đồng của bạn. Ứng dụng không tra cứu hay cung cấp lãi suất ngân hàng hiện tại.
         </span>
       </label>
       <label className="block">
-        <span className="text-sm font-medium">Kỳ hạn</span>
+        <span className="text-sm font-medium">Bạn gửi trong bao lâu?</span>
         <select value={draft.termMonths} onChange={(event) => setDraft({ ...draft, termMonths: event.target.value })} className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3">
           <option value="">Không kỳ hạn</option>
           {TERM_OPTIONS.map((term) => <option key={term.value} value={term.value}>{term.label}</option>)}
         </select>
-        <span className="mt-1 block text-sm text-muted">Ngày đáo hạn dự tính từ ngày gửi và kỳ hạn đã chọn.</span>
+        <span className="mt-1 block text-sm text-muted">Đây là khoảng thời gian ngân hàng giữ tiền trước khi trả lại cả tiền gửi và tiền lãi.</span>
       </label>
       {draft.termMonths ? (
         <label className="block">
-          <span className="text-sm font-medium">Khi đáo hạn</span>
+          <span className="text-sm font-medium">Đến ngày nhận tiền, bạn muốn làm gì?</span>
           <select value={draft.renewalMode} onChange={(event) => setDraft({ ...draft, renewalMode: event.target.value as RenewalMode })} className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3">
-            <option value="none">Không tự tái tục — nhắc mình xử lý</option>
-            <option value="principal">Tái tục gốc</option>
-            <option value="principal-and-interest">Tái tục cả gốc và lãi</option>
+            <option value="none">Nhận cả tiền gốc và lãi về, không tự gửi tiếp</option>
+            <option value="principal">Gửi tiếp tiền gốc, nhận phần lãi</option>
+            <option value="principal-and-interest">Gửi tiếp cả tiền gốc lẫn tiền lãi</option>
           </select>
         </label>
       ) : null}

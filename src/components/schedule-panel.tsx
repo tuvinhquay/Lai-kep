@@ -5,30 +5,35 @@ import { TERM_OPTIONS } from "@/lib/deposit-contract";
 import { FREQUENCY_LABELS, nextScheduleOccurrence, type ContributionFrequency } from "@/lib/contribution-schedules";
 import { formatDay, formatPercent, formatVnd } from "@/lib/money";
 import { useSavings } from "@/lib/savings-store";
+import { mergeBankOptions } from "@/lib/banks";
 
 const frequencies = Object.entries(FREQUENCY_LABELS) as [ContributionFrequency, string][];
 
 export function SchedulePanel({ today }: { today: Date }) {
   const schedules = useSavings((state) => state.schedules);
-  const banks = useSavings((state) => state.banks);
+  const savedBanks = useSavings((state) => state.banks);
+  const banks = mergeBankOptions(savedBanks);
   const addSchedule = useSavings((state) => state.addSchedule);
   const updateSchedule = useSavings((state) => state.updateSchedule);
   const removeSchedule = useSavings((state) => state.removeSchedule);
   const addDeposit = useSavings((state) => state.addDeposit);
   const completeScheduleOccurrence = useSavings((state) => state.completeScheduleOccurrence);
+  const bankOptions = banks;
 
   const [name, setName] = useState("Gửi tiết kiệm định kỳ");
   const [amount, setAmount] = useState("100000");
   const [frequency, setFrequency] = useState<ContributionFrequency>("monthly");
   const [startDate, setStartDate] = useState(formatDay(today));
+  const [reminderTime, setReminderTime] = useState("09:00");
   const [endDate, setEndDate] = useState("");
   const [bankId, setBankId] = useState(banks[0]?.id ?? "custom");
   const [rate, setRate] = useState(String(banks[0]?.rate12 ?? 6.6).replace(".", ","));
   const [term, setTerm] = useState("12");
   const [error, setError] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   function chooseBank(nextId: string) {
-    const bank = banks.find((item) => item.id === nextId);
+    const bank = bankOptions.find((item) => item.id === nextId);
     setBankId(nextId);
     if (bank) setRate(String(bank.rate12).replace(".", ","));
   }
@@ -38,7 +43,7 @@ export function SchedulePanel({ today }: { today: Date }) {
     const parsedAmount = Number(amount.replace(/[.,\s]/g, ""));
     const parsedRate = Number(rate.replace(",", "."));
     const termMonths = term ? Number(term) : null;
-    const bank = banks.find((item) => item.id === bankId);
+    const bank = bankOptions.find((item) => item.id === bankId);
     if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
       setError("Nhập số tiền gửi định kỳ lớn hơn 0.");
       return;
@@ -59,19 +64,56 @@ export function SchedulePanel({ today }: { today: Date }) {
       setError("Kỳ hạn không hợp lệ.");
       return;
     }
-    addSchedule({
+    const values = {
       name: name.trim() || "Gửi tiết kiệm định kỳ",
       amount: parsedAmount,
       frequency,
       startDate,
+      reminderTime,
       endDate: endDate || null,
       bankId,
       bankName: bank?.name ?? "Ngân hàng khác",
       annualRate: parsedRate,
       termMonths,
-      renewalMode: "none",
-      active: true,
-    });
+      renewalMode: "none" as const,
+    };
+    if (editingId) {
+      updateSchedule(editingId, values);
+      setEditingId(null);
+      setError("");
+      return;
+    }
+    addSchedule({ ...values, active: true });
+    setError("");
+  }
+
+  function editSchedule(id: string) {
+    const item = schedules.find((schedule) => schedule.id === id);
+    if (!item) return;
+    setEditingId(item.id);
+    setName(item.name);
+    setAmount(String(item.amount));
+    setFrequency(item.frequency);
+    setStartDate(item.startDate);
+    setReminderTime(item.reminderTime ?? "09:00");
+    setEndDate(item.endDate ?? "");
+    setBankId(item.bankId);
+    setRate(String(item.annualRate).replace(".", ","));
+    setTerm(item.termMonths ? String(item.termMonths) : "");
+    setError("");
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setName("Gửi tiết kiệm định kỳ");
+    setAmount("100000");
+    setFrequency("monthly");
+    setStartDate(formatDay(today));
+    setReminderTime("09:00");
+    setEndDate("");
+    setBankId(banks[0]?.id ?? "custom");
+    setRate(String(banks[0]?.rate12 ?? 6.6).replace(".", ","));
+    setTerm("12");
     setError("");
   }
 
@@ -115,12 +157,15 @@ export function SchedulePanel({ today }: { today: Date }) {
         <label className="text-sm font-medium">Ngày bắt đầu
           <input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-border px-3 font-normal" />
         </label>
+        <label className="text-sm font-medium">Giờ nhận thông báo
+          <input type="time" value={reminderTime} onChange={(event) => setReminderTime(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-border px-3 font-normal" />
+        </label>
         <label className="text-sm font-medium">Ngày kết thúc (không bắt buộc)
           <input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-border px-3 font-normal" />
         </label>
         <label className="text-sm font-medium">Ngân hàng
           <select value={bankId} onChange={(event) => chooseBank(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-border px-3 font-normal">
-            {banks.map((bank) => <option key={bank.id} value={bank.id}>{bank.name}</option>)}
+            {bankOptions.map((bank) => <option key={bank.id} value={bank.id}>{bank.name}</option>)}
           </select>
         </label>
         <label className="text-sm font-medium">Lãi suất (%/năm)
@@ -133,7 +178,7 @@ export function SchedulePanel({ today }: { today: Date }) {
           </select>
         </label>
         <div className="flex items-end sm:col-span-2">
-          <Button type="submit"><CalendarPlus className="size-4" /> Tạo lịch</Button>
+          <div className="flex flex-wrap gap-2"><Button type="submit"><CalendarPlus className="size-4" /> {editingId ? "Lưu chỉnh sửa" : "Tạo lịch"}</Button>{editingId ? <Button type="button" variant="secondary" onClick={cancelEdit}>Hủy sửa</Button> : null}</div>
         </div>
         {error ? <p className="text-sm text-danger sm:col-span-2">{error}</p> : null}
       </form>
@@ -150,7 +195,7 @@ export function SchedulePanel({ today }: { today: Date }) {
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-medium">{schedule.name}</p>
-                      <p className="mt-1 text-sm text-muted">{formatVnd(schedule.amount)} · {FREQUENCY_LABELS[schedule.frequency]} · {schedule.bankName}</p>
+                      <p className="mt-1 text-sm text-muted">{formatVnd(schedule.amount)} · {FREQUENCY_LABELS[schedule.frequency]} · {schedule.bankName} · nhắc {schedule.reminderTime ?? "09:00"}</p>
                       <p className="text-xs text-muted">{formatPercent(schedule.annualRate)} {schedule.termMonths ? "· kỳ hạn " + schedule.termMonths + " tháng" : "· không kỳ hạn"}</p>
                       <p className={"mt-1 text-sm font-medium " + (overdue ? "text-danger" : "text-emerald-800")}>
                         {next ? (overdue ? "Chưa ghi kỳ đến " : "Kỳ tiếp theo: ") + next : "Đã hết lịch"}
@@ -160,11 +205,17 @@ export function SchedulePanel({ today }: { today: Date }) {
                       {next && schedule.active && next <= formatDay(today) ? (
                         <Button size="sm" onClick={() => recordDeposit(schedule.id, next)}>Ghi đã gửi</Button>
                       ) : null}
+                      <Button size="sm" variant="secondary" onClick={() => editSchedule(schedule.id)}>Sửa</Button>
                       <Button size="sm" variant="secondary" onClick={() => updateSchedule(schedule.id, { active: !schedule.active })}>
                         {schedule.active ? <Pause className="size-4" /> : <Play className="size-4" />}
                         {schedule.active ? "Tạm dừng" : "Tiếp tục"}
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => removeSchedule(schedule.id)}><Trash2 className="size-4" /> Xóa</Button>
+                      <Button size="sm" variant="ghost" onClick={() => {
+                        if (window.confirm("Xóa lịch gửi định kỳ này? Các lần gửi đã ghi vẫn được giữ trong sổ.")) {
+                          removeSchedule(schedule.id);
+                          if (editingId === schedule.id) cancelEdit();
+                        }
+                      }}><Trash2 className="size-4" /> Xóa</Button>
                     </div>
                   </div>
                 </li>
