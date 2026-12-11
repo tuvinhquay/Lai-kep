@@ -1,0 +1,159 @@
+import { createRemoteJWKSet, jwtVerify } from "jose";
+
+interface Env {
+  GEMINI_API_KEY?: string;
+  FIREBASE_PROJECT_ID: string;
+  GEMINI_MODEL?: string;
+  ALLOWED_ORIGINS?: string;
+}
+
+const MAX_BODY_BYTES = 24 * 1024;
+const MAX_MESSAGE_CHARS = 4_000;
+const MAX_CONTEXT_CHARS = 16_000;
+const JWKS = createRemoteJWKSet(
+  new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"),
+);
+
+const SYSTEM_INSTRUCTION = `Bạn là Đôla, trợ lý tài chính cá nhân trong ứng dụng Lãi kép.
+Nguyên tắc bắt buộc:
+- Chỉ phân tích dữ liệu tài chính được ứng dụng gửi kèm; không bịa số dư, giao dịch, lãi suất hoặc ngày tháng.
+- Phân biệt dữ liệu thực tế, ước tính và dự báo. Nêu giả định khi lập kế hoạch.
+- Chủ động đề xuất kế hoạch tích lũy linh hoạt theo ngày, tuần, tháng; cân nhắc mục tiêu, thời hạn, tài sản hiện có, dòng tiền và mức đóng góp người dùng cung cấp.
+- Nếu thiếu thông tin về thu nhập, chi phí hoặc khả năng tiết kiệm, hỏi lại hoặc đưa ra nhiều kịch bản có ghi rõ giả định; không tự giả định người dùng có thể chi trả.
+- Đưa ra con số gợi ý hợp lý và giải thích cách tính, độ linh hoạt và phương án điều chỉnh khi tiến độ thay đổi.
+- Không khuyến nghị vay nợ, đầu cơ, giao dịch tài sản, hoặc chuyển tiền như thể bạn có quyền thực hiện.
+- Bạn không có quyền ghi dữ liệu, tạo giao dịch, sửa sổ hay chuyển tiền. Chỉ đề xuất; mọi thao tác ghi phải qua bộ kiểm soát quyền riêng của ứng dụng.
+- Bảo vệ quyền riêng tư; không yêu cầu mật khẩu, mã OTP hoặc API key.`;
+
+function json(data: unknown, status = 200, headers: HeadersInit = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers },
+  });
+}
+
+function allowedOrigin(request: Request, env: Env): string | null {
+  const origin = request.headers.get("Origin");
+  if (!origin) return null;
+  const allowed = (env.ALLOWED_ORIGINS ?? "").split(",").map((item) => item.trim()).filter(Boolean);
+  return allowed.includes(origin) ? origin : null;
+}
+
+function corsHeaders(origin: string | null): HeadersInit {
+  return origin ? {
+    "access-control-allow-origin": origin,
+    "access-control-allow-methods": "GET, POST, OPTIONS",
+    "access-control-allow-headers": "authorization, content-type",
+    "access-control-max-age": "86400",
+    "vary": "Origin",
+  } : {};
+}
+
+async function verifyFirebaseUser(request: Request, env: Env): Promise<string | null> {
+  const authorization = request.headers.get("Authorization") ?? "";
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!match || !env.FIREBASE_PROJECT_ID) return null;
+  try {
+    const { payload } = await jwtVerify(match[1], JWKS, {
+      algorithms: ["RS256"],
+      issuer: `https://securetoken.google.com/${env.FIREBASE_PROJECT_ID}`,
+      audience: env.FIREBASE_PROJECT_ID,
+    });
+    if (typeof payload.sub !== "string" || payload.sub.length < 1) return null;
+    return payload.sub;
+  } catch {
+    return null;
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const origin = allowedOrigin(request, env);
+    const cors = corsHeaders(origin);
+    if (request.headers.has("Origin") && !origin) return json({ error: "origin_not_allowed" }, 403);
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: cors });
+    }
+
+    const url = new URL(request.url);
+    if (request.method === "GET" && url.pathname === "/api/health") {
+      return json({ ok: true, service: "lai-kep-dola-api", geminiConfigured: Boolean(env.GEMINI_API_KEY) }, 200, cors);
+    }
+
+    if (request.method !== "POST" || url.pathname !== "/api/dola/chat") {
+      return json({ error: "not_found" }, 404, cors);
+    }
+
+    if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
+      return json({ error: "content_type_must_be_json" }, 415, cors);
+    }
+
+    const userId = await verifyFirebaseUser(request, env);
+    if (!userId) return json({ error: "unauthorized" }, 401, cors);
+    if (!env.GEMINI_API_KEY) return json({ error: "ai_not_configured" }, 503, cors);
+
+    const declaredLength = Number(request.headers.get("content-length") ?? 0);
+    if (declaredLength > MAX_BODY_BYTES) return json({ error: "request_too_large" }, 413, cors);
+
+    let body: unknown;
+    try {
+      const raw = await request.text();
+      if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return json({ error: "request_too_large" }, 413, cors);
+      body = JSON.parse(raw);
+    } catch {
+      return json({ error: "invalid_json" }, 400, cors);
+    }
+
+    if (!isRecord(body) || typeof body.message !== "string" || !body.message.trim()) {
+      return json({ error: "message_required" }, 400, cors);
+    }
+    if (body.message.length > MAX_MESSAGE_CHARS) return json({ error: "message_too_long" }, 400, cors);
+
+    const snapshot = body.financialSnapshot ?? {};
+    if (!isRecord(snapshot) || JSON.stringify(snapshot).length > MAX_CONTEXT_CHARS) {
+      return json({ error: "financial_snapshot_invalid_or_too_large" }, 400, cors);
+    }
+
+    const model = env.GEMINI_MODEL || "gemini-2.5-flash";
+    const geminiResponse = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+          contents: [{
+            role: "user",
+            parts: [{ text: [
+              "DỮ LIỆU TÀI CHÍNH ĐƯỢC ỨNG DỤNG CUNG CẤP (JSON; chỉ đọc):",
+              JSON.stringify(snapshot),
+              "",
+              "YÊU CẦU NGƯỜI DÙNG:",
+              body.message,
+            ].join("\n") }],
+          }],
+          generationConfig: { temperature: 0.35, maxOutputTokens: 1_400 },
+        }),
+      },
+    );
+
+    if (!geminiResponse.ok) {
+      // Do not forward provider response bodies; they may contain operational details.
+      return json({ error: geminiResponse.status === 429 ? "ai_rate_limited" : "ai_provider_unavailable" }, 502, cors);
+    }
+
+    const result = await geminiResponse.json() as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> }; finishReason?: string }>;
+    };
+    const answer = result.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim();
+    if (!answer) return json({ error: "empty_ai_response" }, 502, cors);
+
+    // userId is verified for authorization only; financial data is not persisted by this Worker.
+    return json({ answer, finishReason: result.candidates?.[0]?.finishReason ?? null }, 200, cors);
+  },
+};
