@@ -9,7 +9,7 @@ GEMINI_MODEL = "gemini-3.5-flash-lite"
 ALLOWED_ORIGINS = "capacitor://localhost,http://localhost,https://localhost"
 
 # Set GEMINI_API_KEY with:
-# npx wrangler secret put GEMINI_API_KEY
+# npx wrangler secret put GEMINI_API_KEY --config cloudflare/wrangler.toml
 # Never place the key in this file, a VITE_ variable, source code, or GitHub.
 
 [assets]
