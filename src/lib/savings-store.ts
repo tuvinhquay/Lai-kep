@@ -105,6 +105,19 @@ export const useSavings = create<SavingsState>()(
       settings: defaultSettings,
       banks: cloneTopBanks(),
       lastNotifiedOn: null,
+      dailyInterest: { ...defaultDailyInterest, transactions: [], holidays: [] },
+      marketAssets: defaultMarketAssets.map((asset) => ({ ...asset })),
+      marketEndpoint: "",
+      zaloPayCheckins: [],
+      zaloPayReminderEnabled: false,
+      zaloPayReminderTime: "09:00",
+      updateDailyInterest: (config) => set({ dailyInterest: config }),
+      addDailyTransaction: (transaction) => set((state) => ({ dailyInterest: { ...state.dailyInterest, transactions: [{ ...transaction, id: crypto.randomUUID() }, ...state.dailyInterest.transactions] } })),
+      removeDailyTransaction: (id) => set((state) => ({ dailyInterest: { ...state.dailyInterest, transactions: state.dailyInterest.transactions.filter((item) => item.id !== id) } })),
+      setMarketAssets: (assets) => set({ marketAssets: assets }),
+      setMarketEndpoint: (endpoint) => set({ marketEndpoint: endpoint }),
+      addZaloPayCheckin: (record) => set((state) => ({ zaloPayCheckins: [...state.zaloPayCheckins.filter((item) => item.date !== record.date), record].sort((a, b) => b.date.localeCompare(a.date)) })),
+      setZaloPayReminder: (enabled, time) => set({ zaloPayReminderEnabled: enabled, zaloPayReminderTime: time }),
       addDeposit: (deposit, id) =>
         set((state) => ({
           deposits: [{ ...deposit, id: id ?? crypto.randomUUID() }, ...state.deposits],
@@ -195,6 +208,12 @@ export async function setSavingsAccountScope(uid: string | null): Promise<void> 
       settings: defaultSettings,
       banks: cloneTopBanks(),
       lastNotifiedOn: null,
+      dailyInterest: { ...defaultDailyInterest, transactions: [], holidays: [] },
+      marketAssets: defaultMarketAssets.map((asset) => ({ ...asset })),
+      marketEndpoint: "",
+      zaloPayCheckins: [],
+      zaloPayReminderEnabled: false,
+      zaloPayReminderTime: "09:00",
     });
   } finally {
     suppressScopedWrites = false;
