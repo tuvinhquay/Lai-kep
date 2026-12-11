@@ -93,6 +93,9 @@ export function Dashboard() {
   const schedules = useSavings((state) => state.schedules);
   const settlements = useSavings((state) => state.settlements);
   const piggyEntries = useSavings((state) => state.piggyEntries);
+  const piggyGoal = useSavings((state) => state.piggyGoal);
+  const piggyReminderFrequency = useSavings((state) => state.piggyReminderFrequency);
+  const piggyReminderDay = useSavings((state) => state.piggyReminderDay);
   const settings = useSavings((state) => state.settings);
   const patchSettings = useSavings((state) => state.patchSettings);
   const lastNotifiedOn = useSavings((state) => state.lastNotifiedOn);
@@ -122,7 +125,7 @@ export function Dashboard() {
   useEffect(() => {
     if (!ready || !today) return;
     if (Capacitor.isNativePlatform()) {
-      void scheduleSavingsReminders(deposits, schedules, today, settings).catch(() => undefined);
+      void scheduleSavingsReminders(deposits, schedules, today, settings, { entries: piggyEntries, goal: piggyGoal, frequency: piggyReminderFrequency, day: piggyReminderDay }).catch(() => undefined);
       return;
     }
     if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
@@ -139,7 +142,7 @@ export function Dashboard() {
       const body = parts.length ? parts.join("; ") + ". Mở app để kiểm tra." : reminder.title + ". " + reminder.body;
       new Notification("Quản lý tài chính cá nhân", { body }); markNotified(key);
     } catch { /* Trình duyệt chặn thông báo — nhắc trên trang vẫn còn. */ }
-  }, [ready, today, deposits, schedules, settings, lastNotifiedOn, markNotified]);
+  }, [ready, today, deposits, schedules, settings, piggyEntries, piggyGoal, piggyReminderFrequency, piggyReminderDay, lastNotifiedOn, markNotified]);
 
   const summary = ready && today ? summarize(deposits, today) : null;
   const reminder = ready && today ? reminderFor(deposits, settings, today) : null;
@@ -154,7 +157,8 @@ export function Dashboard() {
     }
     if (Capacitor.isNativePlatform()) {
       try {
-        const count = await scheduleSavingsReminders(useSavings.getState().deposits, useSavings.getState().schedules, today, useSavings.getState().settings);
+        const state = useSavings.getState();
+        const count = await scheduleSavingsReminders(state.deposits, state.schedules, today, state.settings, { entries: state.piggyEntries, goal: state.piggyGoal, frequency: state.piggyReminderFrequency, day: state.piggyReminderDay });
         setNotifyNote("Đã bật thông báo Android và lên lịch " + count + " lời nhắc. Thông báo sẽ đến cả khi ứng dụng đóng; lịch gửi chỉ là lời nhắc, không tự chuyển tiền.");
       } catch {
         setNotifyNote("Chưa lên lịch được thông báo Android. Hãy kiểm tra quyền thông báo và quyền báo thức của ứng dụng trong Cài đặt.");
