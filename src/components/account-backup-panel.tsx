@@ -114,10 +114,24 @@ function validateBackup(value: unknown): value is BackupPayload {
     Number.isFinite(settings.reminderDay) &&
     Number.isFinite(settings.monthlyTarget) &&
     Array.isArray(item.banks) &&
-    (item.dailyInterest === undefined || (!!item.dailyInterest && Number.isFinite(item.dailyInterest.initialBalance) && item.dailyInterest.initialBalance >= 0 && Number.isFinite(item.dailyInterest.annualRate) && Array.isArray(item.dailyInterest.transactions) && Array.isArray(item.dailyInterest.holidays))) &&
-    (item.marketAssets === undefined || (Array.isArray(item.marketAssets) && item.marketAssets.every((asset) => !!asset && typeof asset.id === "string" && typeof asset.symbol === "string" && typeof asset.name === "string"))) &&
+    (item.dailyInterest === undefined || (!!item.dailyInterest &&
+      Number.isFinite(item.dailyInterest.initialBalance) && item.dailyInterest.initialBalance >= 0 &&
+      Number.isFinite(item.dailyInterest.annualRate) && item.dailyInterest.annualRate >= 0 &&
+      typeof item.dailyInterest.startDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.dailyInterest.startDate) &&
+      Array.isArray(item.dailyInterest.holidays) && item.dailyInterest.holidays.every((day) => typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day)) &&
+      Array.isArray(item.dailyInterest.transactions) && item.dailyInterest.transactions.every((tx) => !!tx &&
+        typeof tx.id === "string" && typeof tx.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(tx.date) &&
+        (tx.kind === "deposit" || tx.kind === "withdrawal") && Number.isFinite(tx.amount) && tx.amount > 0 && typeof tx.note === "string")))) &&
+    (item.marketAssets === undefined || (Array.isArray(item.marketAssets) && item.marketAssets.every((asset) => !!asset &&
+      typeof asset.id === "string" && typeof asset.symbol === "string" && typeof asset.name === "string" &&
+      (asset.price === null || (typeof asset.price === "number" && Number.isFinite(asset.price) && asset.price >= 0)) &&
+      (asset.previousPrice === null || (typeof asset.previousPrice === "number" && Number.isFinite(asset.previousPrice))) &&
+      (asset.source === "manual" || asset.source === "automatic" || asset.source === "none") && typeof asset.visible === "boolean"))) &&
     (item.marketEndpoint === undefined || typeof item.marketEndpoint === "string") &&
-    (item.zaloPayCheckins === undefined || (Array.isArray(item.zaloPayCheckins) && item.zaloPayCheckins.every((record) => !!record && /^\d{4}-\d{2}-\d{2}$/.test(record.date)))) &&
+    (item.zaloPayCheckins === undefined || (Array.isArray(item.zaloPayCheckins) && item.zaloPayCheckins.every((record) => !!record &&
+      typeof record.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(record.date) &&
+      (record.coins === undefined || (typeof record.coins === "number" && Number.isFinite(record.coins) && record.coins >= 0)) &&
+      typeof record.note === "string"))) &&
     (item.zaloPayReminderEnabled === undefined || typeof item.zaloPayReminderEnabled === "boolean") &&
     (item.zaloPayReminderTime === undefined || typeof item.zaloPayReminderTime === "string");
 }
