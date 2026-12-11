@@ -4,6 +4,7 @@ import { firebaseAuth } from "@/lib/firebase";
 import { useSavings } from "@/lib/savings-store";
 import { summarize, valueDeposit } from "@/lib/interest";
 import { summarizePiggy } from "@/lib/piggy-bank";
+import { simulateDailyInterest } from "@/lib/market-tools";
 import { nextScheduleOccurrence } from "@/lib/contribution-schedules";
 import { formatDay, formatVnd } from "@/lib/money";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ function buildFinancialSnapshot() {
     completedOccurrences: item.completedDates?.length ?? 0,
   }));
   const settlements = state.settlements ?? [];
+  const dailySimulation = simulateDailyInterest(state.dailyInterest, asOf);
   const actualAssets = Math.round(recorded.total + piggy.balance);
 
   return {
@@ -58,8 +60,36 @@ function buildFinancialSnapshot() {
       reminderDay: state.settings?.reminderDay ?? null,
     },
     deposits,
+    piggyBankHistory: (state.piggyEntries ?? []).map((entry) => ({
+      date: entry.date,
+      type: entry.kind,
+      amountVnd: entry.amount,
+      note: entry.note,
+    })),
     contributionSchedules: schedules,
-    settlementHistoryCount: settlements.length,
+    settlementHistory: settlements.map((record) => ({
+      bank: record.bankName,
+      originalDate: record.originalDate,
+      maturityDate: record.maturityDate,
+      settledAt: record.settledAt,
+      principalVnd: record.principal,
+      estimatedInterestVnd: record.estimatedInterest,
+      actualPayoutVnd: record.actualPayout,
+      action: record.action,
+    })),
+    dailyCompoundSimulation: {
+      label: "Mô phỏng riêng, không phải tài sản thực tế",
+      initialBalanceVnd: state.dailyInterest?.initialBalance ?? 0,
+      annualRatePercent: state.dailyInterest?.annualRate ?? 0,
+      simulatedBalanceVnd: Math.round(dailySimulation.balance),
+      simulatedInterestVnd: Math.round(dailySimulation.totalInterest),
+      transactions: (state.dailyInterest?.transactions ?? []).map((item) => ({
+        date: item.date,
+        type: item.kind,
+        amountVnd: item.amount,
+        note: item.note,
+      })),
+    },
     dataLimitations: [
       "Tài sản chỉ phản ánh dữ liệu đã lưu trên thiết bị và tài khoản hiện tại.",
       "Lịch gửi chưa thực hiện không được cộng vào tài sản.",
