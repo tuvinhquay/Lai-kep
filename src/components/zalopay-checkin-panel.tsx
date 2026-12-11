@@ -18,7 +18,7 @@ async function cancelZaloPayNotifications() {
   if (notifications.length) await LocalNotifications.cancel({ notifications });
 }
 
-async function scheduleZaloPayNotifications(time: string) {
+async function scheduleZaloPayNotifications(time: string, skipToday: boolean) {
   await cancelZaloPayNotifications();
   await LocalNotifications.createChannel({
     id: "savings-reminders",
@@ -79,10 +79,10 @@ export function ZaloPayCheckinPanel() {
   // Rebuild the next seven Android reminders after opening the app or changing the reminder time.
   useEffect(() => {
     if (!enabled || !Capacitor.isNativePlatform()) return;
-    void scheduleZaloPayNotifications(time).catch(() => {
+    void scheduleZaloPayNotifications(time, done).catch(() => {
       setMessage("Không lên lịch được thông báo Android. Hãy kiểm tra quyền thông báo trong Cài đặt.");
     });
-  }, [enabled, time]);
+  }, [enabled, time, done]);
 
   // Browsers can notify only while this app page is open; the in-app badge always remains available.
   useEffect(() => {
