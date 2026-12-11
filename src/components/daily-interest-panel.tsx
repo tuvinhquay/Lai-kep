@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSavings } from "@/lib/savings-store";
 import { simulateDailyInterest, formatLocalDay } from "@/lib/market-tools";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,9 @@ export function DailyInterestPanel(){
  const config=useSavings(s=>s.dailyInterest), update=useSavings(s=>s.updateDailyInterest), add=useSavings(s=>s.addDailyTransaction), remove=useSavings(s=>s.removeDailyTransaction);
  const [balance,setBalance]=useState(String(config.initialBalance)),[rate,setRate]=useState(String(config.annualRate)),[start,setStart]=useState(config.startDate),[holidays,setHolidays]=useState(config.holidays.join(", "));
  const [kind,setKind]=useState<"deposit"|"withdrawal">("deposit"),[amount,setAmount]=useState(""),[date,setDate]=useState(formatLocalDay(new Date())),[note,setNote]=useState(""),[error,setError]=useState("");
- const today=formatLocalDay(new Date()), result=simulateDailyInterest(config,today);
+ const [today,setToday]=useState(()=>formatLocalDay(new Date()));
+ useEffect(()=>{const now=new Date(),midnight=new Date(now);midnight.setHours(24,0,0,50);const timer=window.setTimeout(()=>setToday(formatLocalDay(new Date())),midnight.getTime()-now.getTime());return()=>window.clearTimeout(timer);},[today]);
+ const result=simulateDailyInterest(config,today);
  function save(){const b=Number(balance),r=Number(rate.replace(",","."));if(!Number.isFinite(b)||b<0||!Number.isFinite(r)||r<0||r>100){setError("Số dư phải từ 0; lãi suất từ 0 đến 100%/năm.");return;}if(!/^\d{4}-\d{2}-\d{2}$/.test(start)){setError("Ngày bắt đầu không hợp lệ.");return;}const days=holidays.split(",").map(x=>x.trim()).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x));update({...config,initialBalance:b,annualRate:r,startDate:start,holidays:days});setError("Đã lưu thông số mô phỏng.");}
  function addTx(){const value=Number(amount.replace(/\s/g,"").replace(",","."));if(!Number.isFinite(value)||value<=0){setError("Nhập số tiền hợp lệ.");return;}add({date,kind,amount:value,note});setAmount("");setNote("");setError("Đã ghi giao dịch vào lịch sử.");}
  return <section className="panel p-4"><h2 className="text-base font-semibold">Lãi kép theo ngày</h2><p className="mt-1 text-xs text-muted">Mô phỏng độc lập, không thay đổi các sổ tiết kiệm theo kỳ hạn hiện có.</p>
