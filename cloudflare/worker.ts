@@ -1,6 +1,7 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
 interface Env {
+  ASSETS: { fetch(request: Request): Promise<Response> };
   GEMINI_API_KEY?: string;
   FIREBASE_PROJECT_ID: string;
   GEMINI_MODEL?: string;
@@ -86,6 +87,7 @@ export default {
     }
 
     if (request.method !== "POST" || url.pathname !== "/api/dola/chat") {
+      if (request.method === "GET" || request.method === "HEAD") return env.ASSETS.fetch(request);
       return json({ error: "not_found" }, 404, cors);
     }
 
