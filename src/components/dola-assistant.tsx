@@ -4,6 +4,7 @@ import { firebaseAuth } from "@/lib/firebase";
 import { useSavings } from "@/lib/savings-store";
 import { summarize, valueDeposit } from "@/lib/interest";
 import { summarizePiggy } from "@/lib/piggy-bank";
+import { nextScheduleOccurrence } from "@/lib/contribution-schedules";
 import { formatDay, formatVnd } from "@/lib/money";
 import { Button } from "@/components/ui/button";
 
@@ -33,8 +34,8 @@ function buildFinancialSnapshot() {
   const schedules = (state.schedules ?? []).filter((item) => item.active).map((item) => ({
     amount: item.amount,
     frequency: item.frequency,
-    nextDate: item.nextDate,
-    completedDates: item.completedDates?.length ?? 0,
+    nextDueDate: nextScheduleOccurrence(item, now),
+    completedOccurrences: item.completedDates?.length ?? 0,
   }));
   const settlements = state.settlements ?? [];
   const actualAssets = Math.round(recorded.total + piggy.balance);
