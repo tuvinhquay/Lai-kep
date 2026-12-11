@@ -19,6 +19,7 @@
 - Firebase Authentication tiếp tục dùng Google Sign-In; Worker xác minh Firebase ID token trước khi gọi Gemini.
 - Gemini API key chỉ được lưu bằng Cloudflare Worker Secret có tên `GEMINI_API_KEY`. Không đặt key trong `.env`, `VITE_*`, APK hoặc GitHub.
 - `VITE_DOLA_API_URL` là URL công khai của Worker, không phải khóa bí mật. Chỉ điền sau khi Worker được triển khai.
+- Build/deploy: `npm run deploy:cloudflare`; kiểm tra cấu hình Worker: `npm run test:cloudflare`.
 - Hướng dẫn cấu hình Worker và secret: xem `cloudflare/README.md`.
 - Firestore hiện không lưu dữ liệu tài chính; dữ liệu vẫn lưu cục bộ theo vùng tài khoản trên từng thiết bị. Đăng nhập cùng Google trên thiết bị khác không tự đồng bộ dữ liệu.
 
