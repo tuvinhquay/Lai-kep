@@ -3,7 +3,6 @@ export type DailyInterestSettings = { initialBalance: number; annualRate: number
 export type DailyInterestRow = { date: string; openingBalance: number; deposits: number; withdrawals: number; interest: number; closingBalance: number; creditedOn: string };
 export type MarketAsset = { id: string; symbol: string; name: string; unit: string; price: number | null; previousPrice: number | null; updatedAt: string | null; source: "manual" | "automatic" | "none"; visible: boolean; custom?: boolean };
 export type ZaloPayCheckin = { date: string; coins?: number; note: string };
-export const defaultDailyInterest: DailyInterestSettings = { initialBalance: 0, annualRate: 4, startDate: formatLocalDay(new Date()), transactions: [], holidays: [] };
 export const defaultMarketAssets: MarketAsset[] = [
   { id: "usd-vnd", symbol: "USDVND", name: "USD/VND", unit: "VND", price: null, previousPrice: null, updatedAt: null, source: "none", visible: true },
   { id: "gold-sjc", symbol: "SJC", name: "Vàng miếng SJC", unit: "đ/lượng", price: null, previousPrice: null, updatedAt: null, source: "none", visible: true },
@@ -15,6 +14,7 @@ export const defaultMarketAssets: MarketAsset[] = [
 ];
 const parseLocalDay = (day: string) => { const [y,m,d] = day.split("-").map(Number); return new Date(y, m - 1, d, 12); };
 export const formatLocalDay = (date: Date) => [date.getFullYear(), String(date.getMonth()+1).padStart(2,"0"), String(date.getDate()).padStart(2,"0")].join("-");
+export const defaultDailyInterest: DailyInterestSettings = { initialBalance: 0, annualRate: 4, startDate: formatLocalDay(new Date()), transactions: [], holidays: [] };
 const plusDay = (date: Date) => { const next = new Date(date); next.setDate(next.getDate()+1); return next; };
 export function isBusinessDay(day: string, holidays: string[] = []) { const d=parseLocalDay(day).getDay(); return d!==0 && d!==6 && !holidays.includes(day); }
 export function nextBusinessDay(day: string, holidays: string[] = []) { let date=parseLocalDay(day); do { date=plusDay(date); } while (!isBusinessDay(formatLocalDay(date), holidays)); return formatLocalDay(date); }
