@@ -23,7 +23,7 @@ export function effectiveTransactionDate(transaction: DailyMoneyTransaction, hol
   return isBusinessDay(transaction.date, holidays) ? transaction.date : nextBusinessDay(transaction.date, holidays);
 }
 export function simulateDailyInterest(settings: DailyInterestSettings, today = formatLocalDay(new Date())): { rows: DailyInterestRow[]; balance: number; totalInterest: number; interestToday: number } {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(settings.startDate) || settings.startDate > today) return { rows: [], balance: settings.initialBalance, totalInterest: 0, interestToday: 0 };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(settings.startDate) || settings.startDate > today) return { rows: [], balance: settings.initialBalance, totalInterest: 0, interestToday: 0 };
   const holidays = settings.holidays ?? [];
   const transactions = (settings.transactions ?? []).map(t => ({ ...t, effective: effectiveTransactionDate(t, holidays) }));
   const pendingInterest = new Map<string, number>();
