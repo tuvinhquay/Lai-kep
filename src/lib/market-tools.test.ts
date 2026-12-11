@@ -21,7 +21,7 @@ test("daily interest compounds and credits weekend earnings on Monday", () => {
   assert.equal(result.rows[0].interest, 1);
   assert.equal(result.rows[1].interest, 1);
   assert.equal(result.rows[2].interest, 1);
-  assert.ok(result.rows[3].openingBalance > 1000);
+  assert.ok(result.rows[3].closingBalance > 1004);
   assert.ok(result.balance > 1004);
 });
 
