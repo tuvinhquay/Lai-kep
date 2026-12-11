@@ -8,9 +8,9 @@ interface Env {
   ALLOWED_ORIGINS?: string;
 }
 
-const MAX_BODY_BYTES = 24 * 1024;
+const MAX_BODY_BYTES = 48 * 1024;
 const MAX_MESSAGE_CHARS = 4_000;
-const MAX_CONTEXT_CHARS = 16_000;
+const MAX_CONTEXT_CHARS = 24_000;
 const JWKS = createRemoteJWKSet(
   new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"),
 );
@@ -122,7 +122,11 @@ export default {
       return json({ error: "financial_snapshot_invalid_or_too_large" }, 400, cors);
     }
 
-    const model = env.GEMINI_MODEL || "gemini-2.5-flash";
+    const history = Array.isArray(body.history) ? body.history.slice(-10) : [];
+    if (history.some((item) => !isRecord(item) || !["user", "assistant"].includes(String(item.role)) || typeof item.text !== "string" || item.text.length > MAX_MESSAGE_CHARS)) {
+      return json({ error: "conversation_history_invalid" }, 400, cors);
+    }
+    const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
     const geminiResponse = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       {
