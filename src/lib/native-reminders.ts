@@ -5,6 +5,7 @@ import type { ContributionSchedule } from "@/lib/contribution-schedules";
 import { nextScheduleOccurrence } from "@/lib/contribution-schedules";
 import { maturityDateFor } from "@/lib/deposit-contract";
 import { summarizePiggy, type PiggyEntry } from "@/lib/piggy-bank";
+import { localDateKey, nextPiggyReminderDate } from "@/lib/reminder-dates";
 
 export type ReminderPermission = "granted" | "denied" | "prompt" | "unsupported";
 export type PiggyReminderConfig = {
@@ -29,30 +30,6 @@ function atTime(dateKey: string, time = "09:00"): Date {
   const [year, month, day] = dateKey.split("-").map(Number);
   const [hours, minutes] = time.split(":").map(Number);
   return new Date(year, month - 1, day, hours || 0, minutes || 0, 0, 0);
-}
-
-function todayKey(date: Date): string {
-  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
-}
-
-export function nextPiggyReminderDate(
-  today: Date,
-  frequency: "weekly" | "monthly",
-  day: number,
-): string | null {
-  if (!Number.isInteger(day)) return null;
-  const date = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  if (frequency === "weekly") {
-    if (day < 0 || day > 6) return null;
-    date.setDate(date.getDate() + ((day - date.getDay() + 7) % 7));
-    return todayKey(date);
-  }
-  if (day < 1 || day > 28) return null;
-  date.setDate(day);
-  if (date.getTime() < new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) {
-    date.setMonth(date.getMonth() + 1);
-  }
-  return todayKey(date);
 }
 
 function accountReminderKey(): string {
@@ -129,7 +106,7 @@ export async function scheduleSavingsReminders(
     smallIcon: string;
   }> = [];
   const now = new Date();
-  const key = todayKey(today);
+  const key = localDateKey(today);
   const push = (id: string, title: string, body: string, dateKey: string, time: string) => {
     const at = atTime(dateKey, time);
     if (at <= now) at.setTime(now.getTime() + 60_000);
@@ -193,7 +170,7 @@ export async function scheduleSavingsReminders(
     if (date.getTime() < new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) {
       date = new Date(year, month + 1, Math.min(settings.reminderDay, new Date(year, month + 2, 0).getDate()));
     }
-    const dateKey = todayKey(date);
+    const dateKey = localDateKey(date);
     push(
       "monthly-target:" + dateKey,
       "Nhắc mục tiêu tiết kiệm tháng",
