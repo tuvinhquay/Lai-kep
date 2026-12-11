@@ -1,6 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
-import type { Deposit, Settings } from "@/lib/interest";
+import { summarize, type Deposit, type Settings } from "@/lib/interest";
 import type { ContributionSchedule } from "@/lib/contribution-schedules";
 import { nextScheduleOccurrence } from "@/lib/contribution-schedules";
 import { maturityDateFor } from "@/lib/deposit-contract";
@@ -160,20 +160,29 @@ export async function scheduleSavingsReminders(
     }
   }
 
-  // Keep the existing monthly target reminder, but only maintain one upcoming reminder.
+  // Smart monthly reminder: skip this month when the target is already met.
   if (settings.monthlyTarget > 0) {
+    const actualThisMonth = summarize(deposits, today).deposited;
+    const targetStillOpen = actualThisMonth < settings.monthlyTarget;
     const year = today.getFullYear();
     const month = today.getMonth();
     const day = Math.min(Math.max(1, settings.reminderDay), new Date(year, month + 1, 0).getDate());
     let date = new Date(year, month, day);
-    if (date.getTime() < new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) {
+    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    if (!targetStillOpen) {
       date = new Date(year, month + 1, Math.min(settings.reminderDay, new Date(year, month + 2, 0).getDate()));
+    } else if (date.getTime() < todayStart.getTime()) {
+      // If the selected reminder day has passed and the target is still short,
+      // issue one catch-up reminder now rather than silently waiting a month.
+      date = todayStart;
     }
     const dateKey = localDateKey(date);
     push(
       "monthly-target:" + dateKey,
       "Nhắc mục tiêu tiết kiệm tháng",
-      "Đến ngày nhắc bạn đã chọn. Mở ứng dụng để cập nhật khoản gửi thực tế.",
+      targetStillOpen
+        ? "Mục tiêu tháng còn thiếu " + new Intl.NumberFormat("vi-VN").format(settings.monthlyTarget - actualThisMonth) + " đồng. Chỉ gửi trong khả năng của bạn."
+        : "Mục tiêu tháng này đã hoàn thành. Đây là lời nhắc cho chu kỳ tiếp theo.",
       dateKey,
       settings.reminderTime ?? "09:00",
     );
