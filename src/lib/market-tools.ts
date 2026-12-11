@@ -3,7 +3,7 @@ export type DailyInterestSettings = { initialBalance: number; annualRate: number
 export type DailyInterestRow = { date: string; openingBalance: number; deposits: number; withdrawals: number; interest: number; closingBalance: number; creditedOn: string };
 export type MarketAsset = { id: string; symbol: string; name: string; unit: string; price: number | null; previousPrice: number | null; updatedAt: string | null; source: "manual" | "automatic" | "none"; visible: boolean; custom?: boolean };
 export type ZaloPayCheckin = { date: string; coins?: number; note: string };
-export const defaultDailyInterest: DailyInterestSettings = { initialBalance: 0, annualRate: 4, startDate: new Date().toLocaleDateString("en-CA"), transactions: [], holidays: [] };
+export const defaultDailyInterest: DailyInterestSettings = { initialBalance: 0, annualRate: 4, startDate: formatLocalDay(new Date()), transactions: [], holidays: [] };
 export const defaultMarketAssets: MarketAsset[] = [
   { id: "usd-vnd", symbol: "USDVND", name: "USD/VND", unit: "VND", price: null, previousPrice: null, updatedAt: null, source: "none", visible: true },
   { id: "gold-sjc", symbol: "SJC", name: "Vàng miếng SJC", unit: "đ/lượng", price: null, previousPrice: null, updatedAt: null, source: "none", visible: true },
@@ -23,9 +23,10 @@ export function effectiveTransactionDate(transaction: DailyMoneyTransaction, hol
   return isBusinessDay(transaction.date, holidays) ? transaction.date : nextBusinessDay(transaction.date, holidays);
 }
 export function simulateDailyInterest(settings: DailyInterestSettings, today = formatLocalDay(new Date())): { rows: DailyInterestRow[]; balance: number; totalInterest: number; interestToday: number } {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(settings.startDate) || settings.startDate > today) return { rows: [], balance: settings.initialBalance, totalInterest: 0, interestToday: 0 };
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(settings.startDate) || settings.startDate > today) return { rows: [], balance: settings.initialBalance, totalInterest: 0, interestToday: 0 };
   const holidays = settings.holidays ?? [];
   const transactions = (settings.transactions ?? []).map(t => ({ ...t, effective: effectiveTransactionDate(t, holidays) }));
+  const pendingInterest = new Map<string, number>();
   let balance = Math.max(0, settings.initialBalance || 0), totalInterest = 0;
   const rows: DailyInterestRow[] = [];
   for (let date=parseLocalDay(settings.startDate); formatLocalDay(date)<=today; date=plusDay(date)) {
@@ -35,9 +36,14 @@ export function simulateDailyInterest(settings: DailyInterestSettings, today = f
     const deposits=due.filter(t=>t.kind==="deposit").reduce((s,t)=>s+t.amount,0);
     const withdrawals=due.filter(t=>t.kind==="withdrawal").reduce((s,t)=>s+t.amount,0);
     balance=Math.max(0,balance+deposits-withdrawals);
+    // Weekend/holiday earnings are accumulated and posted on the next working day.
+    balance += pendingInterest.get(key) ?? 0;
     const interest=balance*(Math.max(0,settings.annualRate||0)/100)/365;
-    balance+=interest; totalInterest+=interest;
-    rows.push({date:key,openingBalance,deposits,withdrawals,interest,closingBalance:balance,creditedOn:isBusinessDay(key,holidays)?key:nextBusinessDay(key,holidays)});
+    totalInterest+=interest;
+    const creditedOn=isBusinessDay(key,holidays)?key:nextBusinessDay(key,holidays);
+    if (creditedOn===key) balance+=interest;
+    else pendingInterest.set(creditedOn,(pendingInterest.get(creditedOn)??0)+interest);
+    rows.push({date:key,openingBalance,deposits,withdrawals,interest,closingBalance:balance,creditedOn});
   }
   return { rows, balance, totalInterest, interestToday: rows.at(-1)?.interest ?? 0 };
 }
