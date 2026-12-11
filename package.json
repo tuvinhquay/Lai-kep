@@ -19,7 +19,10 @@
     "test": "node --test 'scripts/**/*.test.mjs' && node --experimental-strip-types --test src/lib/backup-crypto.test.ts src/lib/deposit-contract.test.ts src/lib/contribution-schedules.test.ts src/lib/app-data/app-data.test.ts src/lib/app-data/readiness-schedule.test.ts src/lib/auth/gate-identity.test.ts src/lib/auth/sign-in-gate.test.ts src/lib/preview-path-prefix.test.ts src/lib/piggy-bank.test.ts src/lib/pin-lock.test.ts src/lib/future-cashflow.test.ts src/lib/compound-interest.test.ts src/lib/market-tools.test.ts",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "build:capacitor": "vite build --config vite.capacitor.config.ts && node scripts/ensure-capacitor-index.mjs"
+    "build:capacitor": "vite build --config vite.capacitor.config.ts && node scripts/ensure-capacitor-index.mjs",
+    "build:cloudflare": "node scripts/with-app-env.mjs vite build",
+    "deploy:cloudflare": "npm run build:cloudflare && npx wrangler deploy --config cloudflare/wrangler.toml",
+    "test:cloudflare": "npm run build:cloudflare && npx --yes wrangler@latest deploy --dry-run --config cloudflare/wrangler.toml"
   },
   "dependencies": {
     "@capacitor-firebase/authentication": "^8.7.0",
@@ -51,7 +54,6 @@
     "@tailwindcss/vite": "^4.3.0",
     "@tanstack/react-query": "^5.101.0",
     "@tanstack/react-router": "^1.170.0",
-    "@tanstack/react-start": "^1.168.60",
     "@tanstack/react-table": "^8.21.0",
     "@tanstack/router-plugin": "^1.168.0",
     "@vitejs/plugin-react": "^5.2.0",
@@ -65,7 +67,6 @@
     "kysely": "^0.28.5",
     "lightningcss": "^1.28.0",
     "lucide-react": "^0.510.0",
-    "nitro": "3.0.260610-beta",
     "pg": "^8.16.3",
     "react": "^19.2.0",
     "react-day-picker": "^9.14.0",

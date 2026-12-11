@@ -524,19 +524,29 @@ test("renders the manifest with the per-app name", () => {
   assert.equal(manifest.icons[1].src, "/__grok/icon-180.png");
 });
 
-// Tripwires: the deployed-app path only works if Nitro scans server/ — an
-// accidental edit that drops serverDir or the middleware file would otherwise
-// fail silently (published apps would just render the app for ?install=1).
-test("vite config keeps the nitro serverDir wiring", () => {
+// Deployment now uses a static Vite SPA and Cloudflare Workers Assets.
+// The PWA plugin remains for local dev/preview only; no Nitro server is wired.
+test("vite config builds a static app without TanStack Start or Nitro", () => {
   const viteConfig = readFileSync(join(TEMPLATE_ROOT, "vite.config.ts"), "utf8");
-  assert.match(viteConfig, /serverDir:\s*"\.\/server"/);
+  assert.match(viteConfig, /outDir:\s*"dist"/);
   assert.match(viteConfig, /grokPwaPlugin\(\)/);
+  assert.doesNotMatch(viteConfig, /tanstackStart|nitro\(/);
 });
 
-test("nitro middleware and its bundled assets exist", () => {
-  const middleware = readFileSync(join(TEMPLATE_ROOT, "server/middleware/grok-pwa.ts"), "utf8");
-  assert.match(middleware, /install-page\.html\?raw/);
-  assert.match(middleware, /virtual:grok-og-identity/);
+test("Cloudflare Worker serves the static app and protects the Gemini API", () => {
+  const wrangler = readFileSync(join(TEMPLATE_ROOT, "cloudflare/wrangler.toml"), "utf8");
+  const worker = readFileSync(join(TEMPLATE_ROOT, "cloudflare/worker.ts"), "utf8");
+  assert.match(wrangler, /directory\s*=\s*"\.\.\/dist"/);
+  assert.match(wrangler, /run_worker_first\s*=\s*\["\/api\/\*"\]/);
+  assert.match(worker, /verifyFirebaseUser/);
+  assert.match(worker, /GEMINI_API_KEY/);
+  assert.match(worker, /env\.ASSETS\.fetch\(request\)/);
+  assert.doesNotMatch(worker, /VITE_GEMINI_API_KEY|process\.env\.GEMINI_API_KEY/);
+});
+
+test("static PWA assets exist for Cloudflare deployment", () => {
+  readFileSync(join(TEMPLATE_ROOT, "public/manifest.webmanifest"));
+  readFileSync(join(TEMPLATE_ROOT, "public/icons/app-icon.png.png"));
   readFileSync(join(TEMPLATE_ROOT, "scripts/install-page.html"));
   readFileSync(join(TEMPLATE_ROOT, "public/__grok/icon-180.png"));
   readFileSync(join(TEMPLATE_ROOT, "public/__grok/install/styles.css"));

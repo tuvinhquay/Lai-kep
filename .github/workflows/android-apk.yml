@@ -6,6 +6,7 @@ on:
       - feat/android-offline-capacitor
       - feat/android-capacitor-rebuild
       - feat/android-reminders-bank-minimum-biometric
+      - feat/dola-cloudflare-foundation
   workflow_dispatch:
 
 concurrency:

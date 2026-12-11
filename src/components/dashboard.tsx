@@ -1,18 +1,16 @@
 import { useEffect, useState } from "react";
 import {
-  Bell, Plus, Menu, X, ChevronLeft, Wallet, PiggyBank,
+  Bell, Plus, Menu, X, ChevronLeft, Wallet, PiggyBank, Bot,
   CalendarClock, ChartNoAxesCombined, CalendarDays, BookOpen, ShieldCheck,
   Settings, FileText, Clock3, TrendingUp, Coins, BarChart3,
 } from "lucide-react";
-import { MarketTicker } from "@/components/market-ticker";
 import { CompoundInterestCalculator } from "@/components/compound-interest-calculator";
 import { Capacitor } from "@capacitor/core";
 import { requestReminderPermission, scheduleSavingsReminders } from "@/lib/native-reminders";
 import { AccountBackupPanel } from "@/components/account-backup-panel";
 import { DepositDialog } from "@/components/deposit-dialog";
 import { DailyInterestPanel } from "@/components/daily-interest-panel";
-import { MarketTrackerPanel } from "@/components/market-ticker";
-import { ZaloPayCheckinPanel } from "@/components/zalopay-checkin-panel";
+import { DolaAssistant } from "@/components/dola-assistant";
 import { GrowthChart } from "@/components/growth-chart";
 import { SavingsReports } from "@/components/savings-reports";
 import { FinancialAnalytics } from "@/components/financial-analytics";
@@ -47,14 +45,16 @@ function useReady() {
   return ready;
 }
 
-type FeatureKey = "compound" | "deposits" | "simulator" | "piggy-bank" | "schedule" | "maturity" | "planner" | "reports" | "analytics" | "guide" | "backup" | "settings" | "market" | "daily-interest" | "zalopay";
+type FeatureKey = "dola" | "compound" | "deposits" | "simulator" | "piggy-bank" | "schedule" | "maturity" | "planner" | "reports" | "analytics" | "guide" | "backup" | "settings" | "daily-interest";
 
 const FEATURE_GROUPS = [
+  { title: "TRỢ LÝ TÀI CHÍNH", items: [
+    { id: "dola", label: "Đôla – Trợ lý tài chính", description: "Phân tích tài sản và lập kế hoạch tích lũy linh hoạt", icon: Bot, meta: "Đôla" },
+  ]},
   { title: "TÍNH TOÁN", items: [
     { id: "compound", label: "Máy tính lãi kép", description: "Tính vốn, lãi và tổng tiền theo tháng, ngày hoặc giờ", icon: TrendingUp, meta: "Lãi kép" },
   ]},
   { title: "TÀI SẢN & MÔ PHỎNG", items: [
-    { id: "market", label: "Giá tài sản thị trường", description: "Theo dõi USD, vàng, bạc, crypto và tài sản tự thêm", icon: BarChart3, meta: "Thị trường" },
     { id: "daily-interest", label: "Lãi kép theo ngày", description: "Mô phỏng số dư, nạp/rút và lãi tích lũy từng ngày", icon: TrendingUp, meta: "Lãi ngày" },
   ]},
   { title: "SỔ TIẾT KIỆM", items: [
@@ -69,9 +69,6 @@ const FEATURE_GROUPS = [
     { id: "maturity", label: "Đáo hạn & dòng tiền", description: "Theo dõi sổ đến hạn và tiền dự kiến nhận", icon: Clock3, meta: "Đáo hạn" },
     { id: "planner", label: "Kế hoạch dài hạn", description: "Mô phỏng thói quen tích lũy theo thời gian", icon: ChartNoAxesCombined, meta: "Dự phóng" },
   ]},
-  { title: "NHẮC NHỞ", items: [
-    { id: "zalopay", label: "Điểm danh Xu ZaloPay", description: "Ghi nhận 7 ngày liên tiếp và nhắc mỗi ngày", icon: Bell, meta: "Hằng ngày" },
-  ]},
   { title: "PHÂN TÍCH & HỆ THỐNG", items: [
     { id: "analytics", label: "Phân tích & biểu đồ", description: "Số liệu riêng cho sổ, heo đất, lịch gửi, đáo hạn", icon: BarChart3, meta: "Phân tích" },
     { id: "reports", label: "Báo cáo & lịch sử", description: "Xem dòng tiền và tổng hợp theo kỳ", icon: FileText, meta: "Thống kê" },
@@ -82,11 +79,12 @@ const FEATURE_GROUPS = [
 ] as const;
 
 const FEATURE_TITLES: Record<FeatureKey, string> = {
+  dola: "Đôla – Trợ lý tài chính",
   compound: "Máy tính lãi kép", deposits: "Các lần gửi", simulator: "Mô phỏng từng sổ", "piggy-bank": "Heo đất",
   schedule: "Lịch gửi định kỳ", maturity: "Đáo hạn & dòng tiền", planner: "Kế hoạch dài hạn",
   reports: "Báo cáo & lịch sử", analytics: "Phân tích & biểu đồ", guide: "Cẩm nang sử dụng", backup: "Sao lưu & tài khoản",
   settings: "Cài đặt",
-  market: "Giá tài sản thị trường", "daily-interest": "Lãi kép theo ngày", zalopay: "Điểm danh Xu ZaloPay",
+  "daily-interest": "Lãi kép theo ngày",
 };
 
 export function Dashboard() {
@@ -197,7 +195,6 @@ export function Dashboard() {
             <Button size="sm" className="app-market-header__primary" onClick={() => setEditor({ type: "new" })}><Plus className="size-4" /><span className="hidden sm:inline">Ghi lần gửi</span><span className="sm:hidden">Ghi gửi</span></Button>
           </div>
         </div>
-        <MarketTicker />
       </header>
 
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 lg:px-6">
@@ -214,7 +211,6 @@ export function Dashboard() {
           <button type="button" className="dashboard-topnav__item" onClick={() => openFeature("analytics")}>Phân tích</button>
           <button type="button" className="dashboard-topnav__item" onClick={() => openFeature("daily-interest")}>Lãi kép theo ngày</button><button type="button" className="dashboard-topnav__item" onClick={() => openFeature("compound")}>Máy tính lãi kép</button>
         </nav>
-        <ZaloPayCheckinPanel />
         <DailyInterestPanel />
         <section className="grid gap-3 sm:grid-cols-3">
           <article className="panel p-4 sm:col-span-3">
@@ -266,7 +262,7 @@ export function Dashboard() {
           {activeFeature === null ? (
             <div className="feature-drawer__body">
               <div className="rounded-2xl bg-emerald-950 p-4 text-white"><p className="text-xs text-emerald-100">Tổng giá trị các sổ</p><p className="mt-1 text-2xl font-bold tabular-nums">{summary ? formatVnd(summary.total) : "—"}</p><p className="mt-1 text-xs text-emerald-100">{ready ? deposits.length + " khoản đang theo dõi" : "Đang tải dữ liệu"}</p></div>
-              {FEATURE_GROUPS.map(group => <section key={group.title} className="mt-5"><h3 className="mb-2 px-1 text-[10px] font-bold tracking-[0.16em] text-emerald-800">{group.title}</h3><div className="flex flex-col gap-2">{group.items.map(item => { const Icon=item.icon; return <button key={item.id} type="button" className="feature-menu-item" onClick={() => { if (item.id === "zalopay") { closeDrawer(); document.getElementById("zalopay-checkin-card")?.scrollIntoView({ behavior: "smooth", block: "center" }); } else if (item.id === "daily-interest") { closeDrawer(); document.getElementById("daily-interest-dashboard-card")?.scrollIntoView({ behavior: "smooth", block: "start" }); } else { setActiveFeature(item.id); } }}><span className="feature-menu-item__icon"><Icon className="size-5" /></span><span className="min-w-0 flex-1 text-left"><strong>{item.label}</strong><small>{item.description}</small></span><span className="feature-menu-item__meta">{item.meta}</span><ChevronLeft className="size-4 rotate-180 text-emerald-700" /></button>; })}</div></section>)}
+              {FEATURE_GROUPS.map(group => <section key={group.title} className="mt-5"><h3 className="mb-2 px-1 text-[10px] font-bold tracking-[0.16em] text-emerald-800">{group.title}</h3><div className="flex flex-col gap-2">{group.items.map(item => { const Icon=item.icon; return <button key={item.id} type="button" className="feature-menu-item" onClick={() => { if (item.id === "daily-interest") { closeDrawer(); document.getElementById("daily-interest-dashboard-card")?.scrollIntoView({ behavior: "smooth", block: "start" }); } else { setActiveFeature(item.id); } }}><span className="feature-menu-item__icon"><Icon className="size-5" /></span><span className="min-w-0 flex-1 text-left"><strong>{item.label}</strong><small>{item.description}</small></span><span className="feature-menu-item__meta">{item.meta}</span><ChevronLeft className="size-4 rotate-180 text-emerald-700" /></button>; })}</div></section>)}
               <div className="mt-5"><Button className="w-full" onClick={() => { closeDrawer(); setEditor({ type: "new" }); }}><Plus className="size-4" /> Ghi lần gửi mới</Button></div>
             </div>
           ) : (
@@ -379,8 +375,8 @@ export function Dashboard() {
               </div>
             ) : null}
           </section></> : null}
+              {activeFeature === "dola" ? <DolaAssistant /> : null}
               {activeFeature === "compound" ? <CompoundInterestCalculator market={null} selectedRate={selectedRate} /> : null}
-              {activeFeature === "market" ? <MarketTrackerPanel /> : null}
               {activeFeature === "simulator" ? <DailySavingsSimulator /> : null}
               {activeFeature === "piggy-bank" ? <PiggyBankPanel /> : null}
               {activeFeature === "schedule" ? <SchedulePanel today={today ?? new Date()} /> : null}
