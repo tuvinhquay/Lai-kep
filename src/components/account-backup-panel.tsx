@@ -121,7 +121,7 @@ function validateBackup(value: unknown): value is BackupPayload {
       Array.isArray(item.dailyInterest.holidays) && item.dailyInterest.holidays.every((day) => typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day)) &&
       Array.isArray(item.dailyInterest.transactions) && item.dailyInterest.transactions.every((tx) => !!tx &&
         typeof tx.id === "string" && typeof tx.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(tx.date) &&
-        (tx.kind === "deposit" || tx.kind === "withdrawal") && Number.isFinite(tx.amount) && tx.amount > 0 && typeof tx.note === "string")))) &&
+        (tx.kind === "deposit" || tx.kind === "withdrawal") && Number.isFinite(tx.amount) && tx.amount > 0 && typeof tx.note === "string"))) &&
     (item.marketAssets === undefined || (Array.isArray(item.marketAssets) && item.marketAssets.every((asset) => !!asset &&
       typeof asset.id === "string" && typeof asset.symbol === "string" && typeof asset.name === "string" &&
       (asset.price === null || (typeof asset.price === "number" && Number.isFinite(asset.price) && asset.price >= 0)) &&
