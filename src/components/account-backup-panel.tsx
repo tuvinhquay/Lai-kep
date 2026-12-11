@@ -92,7 +92,7 @@ function validateBackup(value: unknown): value is BackupPayload {
       typeof entry.id === "string" &&
       (entry.kind === "add" || entry.kind === "transfer") &&
       typeof entry.date === "string" &&
-      /^\\d{4}-\\d{2}-\\d{2}$/.test(entry.date) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(entry.date) &&
       typeof entry.amount === "number" &&
       Number.isSafeInteger(entry.amount) &&
       entry.amount > 0 &&
@@ -117,7 +117,7 @@ function validateBackup(value: unknown): value is BackupPayload {
     (item.dailyInterest === undefined || (!!item.dailyInterest && Number.isFinite(item.dailyInterest.initialBalance) && item.dailyInterest.initialBalance >= 0 && Number.isFinite(item.dailyInterest.annualRate) && Array.isArray(item.dailyInterest.transactions) && Array.isArray(item.dailyInterest.holidays))) &&
     (item.marketAssets === undefined || (Array.isArray(item.marketAssets) && item.marketAssets.every((asset) => !!asset && typeof asset.id === "string" && typeof asset.symbol === "string" && typeof asset.name === "string"))) &&
     (item.marketEndpoint === undefined || typeof item.marketEndpoint === "string") &&
-    (item.zaloPayCheckins === undefined || (Array.isArray(item.zaloPayCheckins) && item.zaloPayCheckins.every((record) => !!record && /^\\d{4}-\\d{2}-\\d{2}$/.test(record.date)))) &&
+    (item.zaloPayCheckins === undefined || (Array.isArray(item.zaloPayCheckins) && item.zaloPayCheckins.every((record) => !!record && /^\d{4}-\d{2}-\d{2}$/.test(record.date)))) &&
     (item.zaloPayReminderEnabled === undefined || typeof item.zaloPayReminderEnabled === "boolean") &&
     (item.zaloPayReminderTime === undefined || typeof item.zaloPayReminderTime === "string");
 }
