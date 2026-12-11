@@ -265,7 +265,7 @@ export function Dashboard() {
           {activeFeature === null ? (
             <div className="feature-drawer__body">
               <div className="rounded-2xl bg-emerald-950 p-4 text-white"><p className="text-xs text-emerald-100">Tổng giá trị các sổ</p><p className="mt-1 text-2xl font-bold tabular-nums">{summary ? formatVnd(summary.total) : "—"}</p><p className="mt-1 text-xs text-emerald-100">{ready ? deposits.length + " khoản đang theo dõi" : "Đang tải dữ liệu"}</p></div>
-              {FEATURE_GROUPS.map(group => <section key={group.title} className="mt-5"><h3 className="mb-2 px-1 text-[10px] font-bold tracking-[0.16em] text-emerald-800">{group.title}</h3><div className="flex flex-col gap-2">{group.items.map(item => { const Icon=item.icon; return <button key={item.id} type="button" className="feature-menu-item" onClick={() => setActiveFeature(item.id)}><span className="feature-menu-item__icon"><Icon className="size-5" /></span><span className="min-w-0 flex-1 text-left"><strong>{item.label}</strong><small>{item.description}</small></span><span className="feature-menu-item__meta">{item.meta}</span><ChevronLeft className="size-4 rotate-180 text-emerald-700" /></button>; })}</div></section>)}
+              {FEATURE_GROUPS.map(group => <section key={group.title} className="mt-5"><h3 className="mb-2 px-1 text-[10px] font-bold tracking-[0.16em] text-emerald-800">{group.title}</h3><div className="flex flex-col gap-2">{group.items.map(item => { const Icon=item.icon; return <button key={item.id} type="button" className="feature-menu-item" onClick={() => { if (item.id === "zalopay") { closeDrawer(); document.getElementById("zalopay-checkin-card")?.scrollIntoView({ behavior: "smooth", block: "center" }); } else { setActiveFeature(item.id); } }}><span className="feature-menu-item__icon"><Icon className="size-5" /></span><span className="min-w-0 flex-1 text-left"><strong>{item.label}</strong><small>{item.description}</small></span><span className="feature-menu-item__meta">{item.meta}</span><ChevronLeft className="size-4 rotate-180 text-emerald-700" /></button>; })}</div></section>)}
               <div className="mt-5"><Button className="w-full" onClick={() => { closeDrawer(); setEditor({ type: "new" }); }}><Plus className="size-4" /> Ghi lần gửi mới</Button></div>
             </div>
           ) : (
@@ -381,7 +381,6 @@ export function Dashboard() {
               {activeFeature === "compound" ? <CompoundInterestCalculator market={null} selectedRate={selectedRate} /> : null}
               {activeFeature === "market" ? <MarketTrackerPanel /> : null}
               {activeFeature === "daily-interest" ? <DailyInterestPanel /> : null}
-              {activeFeature === "zalopay" ? <ZaloPayCheckinPanel /> : null}
               {activeFeature === "simulator" ? <DailySavingsSimulator /> : null}
               {activeFeature === "piggy-bank" ? <PiggyBankPanel /> : null}
               {activeFeature === "schedule" ? <SchedulePanel today={today ?? new Date()} /> : null}
