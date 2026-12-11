@@ -19,10 +19,10 @@ test("daily interest compounds and credits weekend earnings on Monday", () => {
   const result = simulateDailyInterest(config, "2026-12-21");
   assert.equal(result.rows.length, 4);
   assert.equal(result.rows[0].interest, 1);
-  assert.equal(result.rows[1].interest, 1);
-  assert.equal(result.rows[2].interest, 1);
-  assert.ok(result.rows[3].closingBalance > 1004);
-  assert.ok(result.balance > 1004);
+  assert.ok(result.rows[1].interest > result.rows[0].interest);
+  assert.ok(result.rows[2].interest > result.rows[1].interest);
+  assert.ok(result.rows[3].closingBalance > 1004.005);
+  assert.ok(result.balance > 1004.005);
 });
 
 test("check-in streak counts consecutive local calendar dates", () => {
