@@ -5,6 +5,7 @@ import { defaultSettings, type Deposit, type Settings } from "@/lib/interest";
 import type { ContributionSchedule } from "@/lib/contribution-schedules";
 import type { SettlementRecord } from "@/lib/deposit-contract";
 import { canTransferFromPiggy, type PiggyEntry } from "@/lib/piggy-bank";
+import { defaultDailyInterest, defaultMarketAssets, type DailyInterestSettings, type DailyMoneyTransaction, type MarketAsset, type ZaloPayCheckin } from "@/lib/market-tools";
 
 type Updater = Omit<Deposit, "id">;
 
@@ -19,6 +20,19 @@ type SavingsState = {
   settings: Settings;
   banks: BankQuote[];
   lastNotifiedOn: string | null;
+  dailyInterest: DailyInterestSettings;
+  marketAssets: MarketAsset[];
+  marketEndpoint: string;
+  zaloPayCheckins: ZaloPayCheckin[];
+  zaloPayReminderEnabled: boolean;
+  zaloPayReminderTime: string;
+  updateDailyInterest: (config: DailyInterestSettings) => void;
+  addDailyTransaction: (transaction: Omit<DailyMoneyTransaction, "id">) => void;
+  removeDailyTransaction: (id: string) => void;
+  setMarketAssets: (assets: MarketAsset[]) => void;
+  setMarketEndpoint: (endpoint: string) => void;
+  addZaloPayCheckin: (record: ZaloPayCheckin) => void;
+  setZaloPayReminder: (enabled: boolean, time: string) => void;
   addDeposit: (deposit: Updater, id?: string) => void;
   addSchedule: (schedule: Omit<ContributionSchedule, "id" | "completedDates">) => void;
   updateSchedule: (id: string, patch: Partial<ContributionSchedule>) => void;
@@ -153,7 +167,7 @@ export const useSavings = create<SavingsState>()(
     }),
     {
       name: STORAGE_NAME,
-      version: 2,
+      version: 3,
       skipHydration: true,
       storage: createJSONStorage(() =>
         typeof window === "undefined" ? memoryStorage : scopedStorage,
