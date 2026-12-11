@@ -33,10 +33,9 @@ function atTime(dateKey: string, time = "09:00"): Date {
 }
 
 function accountReminderKey(): string {
-  const account = typeof window === "undefined"
-    ? "guest"
-    : window.localStorage.getItem("lai-kep-active-uid") || "guest";
-  return OWNED_REMINDER_IDS_KEY + ":" + account;
+  // One device-wide ownership list prevents reminders from a previous signed-in account
+  // remaining scheduled after the active local-data scope changes.
+  return OWNED_REMINDER_IDS_KEY;
 }
 
 function readOwnedReminderIds(): number[] {
