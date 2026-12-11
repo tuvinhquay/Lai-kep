@@ -8,6 +8,7 @@ const money=(v:number,u:string)=>new Intl.NumberFormat("vi-VN",{maximumFractionD
 const stamp=(v:string|null)=>v?new Date(v).toLocaleString("vi-VN"):"Chưa cập nhật";
 
 export function MarketTicker(){
+ useEffect(()=>{const current=useSavings.getState().marketAssets;const known=new Set(current.map(a=>a.symbol));const missing=defaultMarketAssets.filter(a=>!known.has(a.symbol));if(missing.length)useSavings.getState().setMarketAssets([...current,...missing.map(a=>({...a}))]);},[]);
  const assets=useSavings(s=>s.marketAssets).filter(a=>a.visible);
  return <section className="app-market-ticker border-t border-amber-300/20 bg-emerald-950 text-white" aria-label="Theo dõi giá tài sản thị trường">
   <div className="mx-auto max-w-6xl px-4 py-2 lg:px-6"><div className="flex items-center gap-4 overflow-x-auto whitespace-nowrap">
@@ -25,7 +26,6 @@ export function MarketTrackerPanel(){
  const assets=useSavings(s=>s.marketAssets),endpoint=useSavings(s=>s.marketEndpoint),setAssets=useSavings(s=>s.setMarketAssets),setEndpoint=useSavings(s=>s.setMarketEndpoint);
  const [url,setUrl]=useState(endpoint),[status,setStatus]=useState("Chưa kết nối nguồn giá. Cấu hình máy chủ dữ liệu thị trường để tự động cập nhật."),[busy,setBusy]=useState(false),[autoRefresh,setAutoRefresh]=useState(true),[drafts,setDrafts]=useState<Record<string,string>>({});
  const [newSymbol,setNewSymbol]=useState(""),[newName,setNewName]=useState(""),[newUnit,setNewUnit]=useState("VND"),[newPrice,setNewPrice]=useState("");
- useEffect(()=>{const current=useSavings.getState().marketAssets;const known=new Set(current.map(a=>a.symbol));const missing=defaultMarketAssets.filter(a=>!known.has(a.symbol));if(missing.length)useSavings.getState().setMarketAssets([...current,...missing.map(a=>({...a}))]);},[]);
  const refresh=useCallback(async()=>{
   const savedEndpoint=useSavings.getState().marketEndpoint;
   if(!savedEndpoint.trim()){setStatus("Chưa có endpoint nguồn giá. Không hiển thị số liệu giả; hãy kết nối nguồn DNSE hoặc máy chủ dữ liệu của bạn.");return;}
