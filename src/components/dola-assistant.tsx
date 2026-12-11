@@ -3,6 +3,7 @@ import { Bot, Send, LoaderCircle, Sparkles, ShieldCheck } from "lucide-react";
 import { firebaseAuth } from "@/lib/firebase";
 import { useSavings } from "@/lib/savings-store";
 import { summarize, valueDeposit } from "@/lib/interest";
+import { depositStatus, maturityDateFor } from "@/lib/deposit-contract";
 import { summarizePiggy } from "@/lib/piggy-bank";
 import { simulateDailyInterest } from "@/lib/market-tools";
 import { nextScheduleOccurrence } from "@/lib/contribution-schedules";
@@ -27,7 +28,8 @@ function buildFinancialSnapshot() {
       termMonths: deposit.termMonths ?? null,
       estimatedBalance: Math.round(valued.balance),
       estimatedInterest: Math.round(valued.interest),
-      status: valued.scheduled ? "scheduled" : "recorded",
+      status: depositStatus(deposit, now),
+      maturityDate: maturityDateFor(deposit),
     };
   });
   const recorded = summarize(state.deposits ?? [], now);
@@ -50,6 +52,8 @@ function buildFinancialSnapshot() {
     assetTotals: {
       totalEstimatedVnd: actualAssets,
       piggyBankBalanceVnd: Math.round(piggy.balance),
+      immediatelyAvailableVnd: Math.round(piggy.balance),
+      savingsHeldInTermDepositsVnd: Math.round(recorded.total),
       savingsPrincipalVnd: Math.round(recorded.deposited),
       savingsEstimatedInterestVnd: Math.round(recorded.interest),
       savingsEstimatedTotalVnd: Math.round(recorded.total),
