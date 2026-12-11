@@ -1,36 +1,23 @@
+import { useState } from "react";
+import { Activity, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useSavings } from "@/lib/savings-store";
-import { mergeBankOptions, RATE_AS_OF, RATE_SOURCE_URL } from "@/lib/banks";
-import { formatPercent } from "@/lib/money";
-
-export function MarketTicker() {
-  const saved = useSavings((state) => state.banks);
-  const banks = mergeBankOptions(saved).filter((bank) => bank.rate6 > 0 || bank.rate12 > 0);
-  const items = [...banks, ...banks];
-  return (
-    <section className="app-market-ticker border-t border-amber-300/20 bg-emerald-950 text-white" aria-label="Bảng lãi suất ngân hàng tham khảo">
-      <div className="app-market-ticker__inner mx-auto max-w-6xl px-4 lg:px-6">
-        <div className="flex items-center justify-between gap-3 pt-1.5">
-          <span className="shrink-0 rounded-md border border-amber-300/30 bg-amber-400/10 px-2.5 py-1 text-[10px] font-bold tracking-[0.14em] text-amber-200">LÃI SUẤT THAM KHẢO</span>
-          <a href={RATE_SOURCE_URL} target="_blank" rel="noreferrer" className="shrink-0 text-[10px] text-emerald-200/90 underline">Nguồn · {RATE_AS_OF.split("-").reverse().join("/")}</a>
-        </div>
-        <div className="min-w-0 overflow-hidden py-2">
-          <div className="bank-ticker-track flex w-max items-center gap-8 whitespace-nowrap">
-            {items.map((bank, index) => (
-              <span key={bank.id + "-" + index} className="inline-flex items-center gap-2 text-xs">
-                <strong className="text-white">{bank.name}</strong>
-                <span className="text-emerald-200">6T {formatPercent(bank.rate6).replace("/năm", "")}</span>
-                <span className="font-semibold text-amber-300">12T {formatPercent(bank.rate12).replace("/năm", "")}</span>
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-      <style>{`
-        @keyframes bank-ticker-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-        .bank-ticker-track { animation: bank-ticker-scroll 72s linear infinite; }
-        .bank-ticker-track:hover { animation-play-state: paused; }
-        @media (prefers-reduced-motion: reduce) { .bank-ticker-track { animation: none; } }
-      `}</style>
-    </section>
-  );
+import { Button } from "@/components/ui/button";
+const money=(v:number,u:string)=>new Intl.NumberFormat("vi-VN",{maximumFractionDigits:4}).format(v)+" "+u;
+const stamp=(v:string|null)=>v?new Date(v).toLocaleString("vi-VN"):"Chưa cập nhật";
+export function MarketTicker(){
+ const assets=useSavings(s=>s.marketAssets).filter(a=>a.visible);
+ return <section className="app-market-ticker border-t border-amber-300/20 bg-emerald-950 text-white" aria-label="Theo dõi giá tài sản thị trường"><div className="mx-auto max-w-6xl px-4 py-2 lg:px-6"><div className="flex items-center gap-4 overflow-x-auto whitespace-nowrap"><span className="shrink-0 rounded-md border border-amber-300/30 bg-amber-400/10 px-2 py-1 text-[10px] font-bold tracking-wider text-amber-200">GIÁ TÀI SẢN</span>{assets.map(a=><span key={a.id} className="inline-flex shrink-0 items-center gap-2 text-xs"><strong>{a.name}</strong><b className="text-amber-200">{a.price===null?"Chưa có giá":money(a.price,a.unit)}</b><span className="text-emerald-200">{a.price!==null&&a.previousPrice!==null?((a.price-a.previousPrice)>=0?"+":"")+new Intl.NumberFormat("vi-VN",{maximumFractionDigits:3}).format(a.price-a.previousPrice):"—"}</span><small className="text-emerald-100/60">{stamp(a.updatedAt)}</small></span>)}</div></div></section>;
+}
+export function MarketTrackerPanel(){
+ const assets=useSavings(s=>s.marketAssets),endpoint=useSavings(s=>s.marketEndpoint),setAssets=useSavings(s=>s.setMarketAssets),setEndpoint=useSavings(s=>s.setMarketEndpoint);
+ const [url,setUrl]=useState(endpoint),[status,setStatus]=useState("Giá được lưu cục bộ. Chưa có nguồn tự động nếu bạn chưa cấu hình endpoint."),[busy,setBusy]=useState(false),[drafts,setDrafts]=useState<Record<string,string>>({});
+ const [newSymbol,setNewSymbol]=useState(""),[newName,setNewName]=useState(""),[newUnit,setNewUnit]=useState("VND"),[newPrice,setNewPrice]=useState("");
+ function savePrice(id:string){const raw=drafts[id]??"",value=Number(raw.replace(/\s/g,"").replace(",", "."));if(!raw.trim()||!Number.isFinite(value)||value<0){setStatus("Giá nhập không hợp lệ.");return;}setAssets(assets.map(a=>a.id===id?{...a,previousPrice:a.price,price:value,updatedAt:new Date().toISOString(),source:"manual"}:a));setDrafts(p=>({...p,[id]:""}));setStatus("Đã lưu giá nhập tay trên thiết bị.");}
+ async function refresh(){if(!endpoint.trim()){setStatus("Chưa cấu hình endpoint. Có thể nhập giá thủ công.");return;}let target:URL;try{target=new URL(endpoint);if(target.protocol!=="https:")throw new Error();}catch{setStatus("Endpoint phải là URL HTTPS hợp lệ.");return;}setBusy(true);const controller=new AbortController(),timer=window.setTimeout(()=>controller.abort(),5000);try{const response=await fetch(target,{signal:controller.signal,headers:{Accept:"application/json"}});if(!response.ok)throw new Error("HTTP "+response.status);const payload=await response.json() as Record<string,unknown>,data=(payload.data&&typeof payload.data==="object"?payload.data:payload) as Record<string,unknown>;let count=0;const next=assets.map(a=>{const raw=data[a.symbol];if(!raw||typeof raw!=="object")return a;const price=Number((raw as {price?:unknown}).price);if(!Number.isFinite(price)||price<0)return a;count++;return {...a,previousPrice:a.price,price,updatedAt:new Date().toISOString(),source:"automatic" as const};});if(!count)throw new Error("JSON không có mã tài sản trùng danh sách");setAssets(next);setStatus("Đã cập nhật tự động "+count+" tài sản. Mục thiếu dữ liệu vẫn giữ giá gần nhất.");}catch(e){setStatus("Không kết nối được nguồn giá ("+(e instanceof Error?e.message:"lỗi mạng")+"). Giữ nguyên giá cũ; app vẫn dùng được offline.");}finally{clearTimeout(timer);setBusy(false);}}
+ function addAsset(){const code=newSymbol.trim().toUpperCase(),label=newName.trim(),value=newPrice.trim()?Number(newPrice.replace(/\s/g,"").replace(",",".")):null;if(!code||!label||assets.some(a=>a.symbol===code)){setStatus("Mã/tên không hợp lệ hoặc mã đã tồn tại.");return;}if(value!==null&&(!Number.isFinite(value)||value<0)){setStatus("Giá ban đầu không hợp lệ.");return;}setAssets([...assets,{id:"custom-"+code.toLowerCase(),symbol:code,name:label,unit:newUnit.trim()||"đơn vị",price:value,previousPrice:null,updatedAt:value===null?null:new Date().toISOString(),source:value===null?"none":"manual",visible:true,custom:true}]);setNewSymbol("");setNewName("");setNewPrice("");setStatus("Đã thêm tài sản.");}
+ return <section className="panel p-4"><div className="flex items-center gap-2"><Activity className="size-5 text-emerald-800"/><div><h2 className="font-semibold">Theo dõi giá tài sản thị trường</h2><p className="text-xs text-muted">USD/VND, vàng, bạc, USDT, BTC và tài sản tự thêm.</p></div></div>
+ <div className="mt-3 rounded-xl bg-emerald-950/5 p-3"><label className="block text-sm font-medium">Endpoint HTTPS trả về JSON<input className="mt-1 h-10 w-full rounded-lg border px-3" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://example.com/prices.json"/></label><p className="mt-1 text-xs text-muted">Ví dụ: <code>{"{ \"USDVND\": { \"price\": 25400 }, \"BTC\": { \"price\": 90000 } }"}</code>. Mã tài sản phải khớp cột mã; endpoint cần cho phép CORS.</p><div className="mt-2 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={()=>{setEndpoint(url.trim());setStatus("Đã lưu endpoint trên thiết bị.");}}>Lưu endpoint</Button><Button size="sm" onClick={()=>void refresh()} disabled={busy}><RefreshCw className="size-4"/>{busy?"Đang cập nhật…":"Cập nhật giá tự động"}</Button></div></div><p role="status" className="mt-2 text-xs text-muted">{status}</p>
+ <div className="mt-3 flex flex-col gap-2">{assets.map(a=><div key={a.id} className="rounded-xl border border-border bg-white/60 p-3"><div className="flex items-center justify-between gap-2"><label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={a.visible} onChange={e=>setAssets(assets.map(x=>x.id===a.id?{...x,visible:e.target.checked}:x))}/>{a.name}<small className="text-muted">{a.symbol}</small></label><span className="text-[10px] text-muted">{a.source==="automatic"?"Giá tự động":a.source==="manual"?"Giá nhập tay":"Chưa có giá"}</span></div><div className="mt-1 flex flex-wrap justify-between gap-2 text-xs"><strong>{a.price===null?"Chưa có giá":money(a.price,a.unit)}</strong><span className="text-muted">{stamp(a.updatedAt)}</span></div><div className="mt-2 flex gap-2"><input aria-label={"Giá mới "+a.name} className="h-9 min-w-0 flex-1 rounded-lg border px-2 text-sm" inputMode="decimal" placeholder="Nhập giá mới" value={drafts[a.id]??""} onChange={e=>setDrafts(p=>({...p,[a.id]:e.target.value}))}/><Button size="sm" variant="secondary" onClick={()=>savePrice(a.id)}>Lưu giá</Button><Button size="sm" variant="ghost" onClick={()=>setAssets(assets.filter(x=>x.id!==a.id))} aria-label={"Xóa "+a.name}><Trash2 className="size-4"/></Button></div></div>)}</div>
+ <div className="mt-3 rounded-xl border border-dashed border-border p-3"><h3 className="text-sm font-semibold">Thêm tài sản</h3><div className="mt-2 grid grid-cols-2 gap-2"><input className="h-10 rounded-lg border px-2 text-sm" placeholder="Mã: VNM, ETF…" value={newSymbol} onChange={e=>setNewSymbol(e.target.value)}/><input className="h-10 rounded-lg border px-2 text-sm" placeholder="Tên tài sản" value={newName} onChange={e=>setNewName(e.target.value)}/><input className="h-10 rounded-lg border px-2 text-sm" placeholder="Đơn vị" value={newUnit} onChange={e=>setNewUnit(e.target.value)}/><input className="h-10 rounded-lg border px-2 text-sm" placeholder="Giá ban đầu (tùy chọn)" value={newPrice} onChange={e=>setNewPrice(e.target.value)}/></div><Button className="mt-2" size="sm" onClick={addAsset}><Plus className="size-4"/>Thêm tài sản</Button></div>
+ <p className="mt-3 text-xs text-muted">Nguồn giá có thể trễ hoặc không sẵn có. Không xem đây là báo giá giao dịch hay khuyến nghị đầu tư.</p></section>;
 }

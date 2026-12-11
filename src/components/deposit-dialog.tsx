@@ -72,7 +72,7 @@ export function DepositDialog({
           key={editing?.id ?? "new"}
           editing={editing}
           banks={banks}
-          fallbackRate={banks[0]?.rate12 ?? settings.defaultRate}
+          fallbackRate={settings.defaultRate}
           onClose={onClose}
           onSave={(value) => {
             if (editing) updateDeposit(editing.id, value);
@@ -93,7 +93,7 @@ function DepositForm({
   onClose,
 }: {
   editing: Deposit | null;
-  banks: { id: string; name: string; rate12: number }[];
+  banks: { id: string; name: string }[];
   fallbackRate: number;
   onSave: (value: Omit<Deposit, "id">) => void;
   onClose: () => void;
@@ -103,18 +103,13 @@ function DepositForm({
   const [error, setError] = useState("");
 
   const options = [
-    ...banks.map((bank) => ({ id: bank.id, name: bank.name, rate12: bank.rate12 })),
-    ...MORE_BANKS.filter((item) => !banks.some((bank) => bank.id === item.id)).map((bank) => ({ id: bank.id, name: bank.name, rate12: bank.rate12 })),
-    { id: CUSTOM_BANK_ID, name: "Ngân hàng khác", rate12: fallbackRate },
+    ...banks.map((bank) => ({ id: bank.id, name: bank.name })),
+    ...MORE_BANKS.filter((item) => !banks.some((bank) => bank.id === item.id)).map((bank) => ({ id: bank.id, name: bank.name })),
+    { id: CUSTOM_BANK_ID, name: "Ngân hàng khác" },
   ];
 
   function chooseBank(id: string) {
-    const picked = options.find((item) => item.id === id);
-    setDraft((current) => ({
-      ...current,
-      bankId: id,
-      rate: picked ? String(picked.rate12).replace(".", ",") : current.rate,
-    }));
+    setDraft((current) => ({ ...current, bankId: id }));
   }
 
   function submit() {
@@ -208,7 +203,7 @@ function DepositForm({
         </label>
       ) : null}
       <label className="block">
-        <span className="text-sm font-medium">Lãi suất ngân hàng ghi trên sổ (%/năm)</span>
+        <span className="text-sm font-medium">Lãi suất theo hợp đồng/sổ tiết kiệm (%/năm)</span>
         <input
           inputMode="decimal"
           value={draft.rate}
@@ -216,7 +211,7 @@ function DepositForm({
           className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3 tabular-nums"
         />
         <span className="mt-1 block text-sm text-muted">
-          Ứng dụng điền sẵn mức tham khảo của ngân hàng. Hãy xem sổ hoặc hợp đồng của bạn; nếu khác thì sửa lại cho đúng. Ví dụ 6,5%/năm là mức lãi tính theo một năm.
+          Nhập đúng mức lãi suất ghi trên sổ hoặc hợp đồng của bạn. Ứng dụng không tra cứu hay cung cấp lãi suất ngân hàng hiện tại.
         </span>
       </label>
       <label className="block">
