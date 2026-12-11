@@ -212,7 +212,7 @@ export function Dashboard() {
           <button type="button" className="dashboard-topnav__item" onClick={() => openFeature("piggy-bank")}>Tích lũy</button>
           <button type="button" className="dashboard-topnav__item" onClick={() => openFeature("maturity")}>Đáo hạn</button>
           <button type="button" className="dashboard-topnav__item" onClick={() => openFeature("analytics")}>Phân tích</button>
-          <button type="button" className="dashboard-topnav__item" onClick={() => openFeature("compound")}>Tính lãi kép</button>
+          <button type="button" className="dashboard-topnav__item" onClick={() => openFeature("daily-interest")}>Lãi kép theo ngày</button><button type="button" className="dashboard-topnav__item" onClick={() => openFeature("compound")}>Máy tính lãi kép</button>
         </nav>
         <ZaloPayCheckinPanel />
         <section className="grid gap-3 sm:grid-cols-3">
