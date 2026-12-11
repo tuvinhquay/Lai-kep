@@ -11,6 +11,11 @@ export const defaultMarketAssets: MarketAsset[] = [
   { id: "gold-xau", symbol: "XAU", name: "Vàng giao ngay", unit: "USD/oz", price: null, previousPrice: null, updatedAt: null, source: "none", visible: true },
   { id: "usdt", symbol: "USDT", name: "Tether", unit: "USD", price: null, previousPrice: null, updatedAt: null, source: "none", visible: false },
   { id: "btc", symbol: "BTC", name: "Bitcoin", unit: "USD", price: null, previousPrice: null, updatedAt: null, source: "none", visible: false },
+  // Mã cổ phiếu tham khảo trên thị trường Việt Nam; khả năng giao dịch thực tế phụ thuộc danh mục DNSE/ZaloPay tại thời điểm tra cứu.
+  ...["ACB","FPT","GAS","HPG","MBB","MWG","SSI","STB","TCB","VCB","VHM","VIC","VNM","VPB","VRE"].map((symbol) => ({
+    id: "stock-" + symbol.toLowerCase(), symbol, name: symbol, unit: "nghìn đồng/cp",
+    price: null, previousPrice: null, updatedAt: null, source: "none" as const, visible: true,
+  })),
 ];
 const parseLocalDay = (day: string) => { const [y,m,d] = day.split("-").map(Number); return new Date(y, m - 1, d, 12); };
 export const formatLocalDay = (date: Date) => [date.getFullYear(), String(date.getMonth()+1).padStart(2,"0"), String(date.getDate()).padStart(2,"0")].join("-");
