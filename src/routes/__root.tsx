@@ -3,6 +3,7 @@ import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { AppBackground } from "@/components/app-background";
 import { FirebaseAuthProvider } from "@/components/firebase-auth-provider";
+import { DolaGlobalWidget } from "@/components/dola-global-widget";
 import appCss from "../styles.css?url";
 
 const APP_NAME = "Quản lý Tài chính Cá nhân";
@@ -41,6 +42,7 @@ export const Route = createRootRoute({
               <div className="app-content min-h-screen">
                 <Outlet />
               </div>
+              <DolaGlobalWidget />
             </div>
           </FirebaseAuthProvider>
         </AuthProvider>
