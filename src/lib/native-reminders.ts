@@ -111,15 +111,18 @@ export async function scheduleSavingsReminders(
     schedule: { at: Date; allowWhileIdle: boolean };
     channelId: string;
     smallIcon: string;
+    expired: boolean;
   }> = [];
   const now = new Date();
   const key = localDateKey(today);
   const push = (id: string, title: string, body: string, dateKey: string, time: string) => {
     const at = atTime(dateKey, time);
-    if (at <= now) at.setTime(now.getTime() + 60_000);
+    const expired = at <= now;
+    if (expired) at.setTime(now.getTime() + 60_000);
     if (notifications.length >= MAX_SCHEDULED_NOTIFICATIONS) return;
     notifications.push({
       id: notificationId([id, time, title, body].join(":")),
+      expired,
       title,
       body,
       schedule: { at, allowWhileIdle: true },
@@ -220,7 +223,14 @@ export async function scheduleSavingsReminders(
   if (staleIds.length) {
     await LocalNotifications.cancel({ notifications: staleIds.map((id) => ({ id })) });
   }
-  const toSchedule = notifications.filter(({ id }) => !pendingIds.has(id) && !deliveredIds.has(id));
+  const previousIdSet = new Set(previousIds);
+  const toSchedule = notifications
+    .filter(({ id, expired }) =>
+      !pendingIds.has(id) &&
+      !deliveredIds.has(id) &&
+      !(expired && previousIdSet.has(id)),
+    )
+    .map(({ expired: _expired, ...notification }) => notification);
   if (toSchedule.length) await LocalNotifications.schedule({ notifications: toSchedule });
   saveOwnedReminderIds([...desiredIds]);
   return desiredIds.size;
