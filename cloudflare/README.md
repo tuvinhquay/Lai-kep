@@ -32,15 +32,16 @@ Cloudflare Worker là cổng máy chủ duy nhất cho Đôla/Gemini. Worker kh�
 ## API
 
 - `GET /api/health`: công khai; chỉ trả trạng thái dịch vụ và boolean `geminiConfigured`, không tiết lộ secret.
-- `POST /api/dola/chat`: yêu cầu Firebase ID token trong `Authorization: Bearer …`. Worker xác minh chữ ký RS256, issuer, audience và subject với Firebase Secure Token JWKS.
+- `POST /api/dola/chat`: yêu cầu Firebase ID token trong `Authorization: Bearer …`. Worker xác minh chữ ký RS256, issuer, audience và subject với Firebase Secure Token JWKS. Response có `answer` và `action`; action chỉ có thể là `piggy_add` hợp lệ hoặc `null`.
 - Lịch sử chat gần nhất và snapshot tài chính chỉ được gửi trong request; Worker không lưu trữ hoặc log payload, token hay dữ liệu tài chính.
 - Ghi chú cá nhân gắn với giao dịch không được đưa vào snapshot gửi Gemini.
 
 ## Ranh giới bảo mật
 
-- Phiên bản hiện tại của API Đôla chỉ đọc và tư vấn; Gemini không có quyền ghi trực tiếp vào dữ liệu.
-- Không có binding database; không có chuyển tiền, giao dịch ngân hàng hay thao tác đầu tư tự động.
-- Mọi thao tác ghi trong tương lai phải đi qua business function của ứng dụng, kiểm tra schema/quyền và xác nhận của người dùng theo chính sách Limited.
+- Worker vẫn stateless và không ghi dữ liệu; nó chỉ có thể trả về một đề xuất action có schema cố định: `piggy_add` (ghi khoản đã bỏ vào Heo đất).
+- Client kiểm tra lại action, chỉ tự ghi nếu người dùng đã nêu rõ số tiền/ngày hôm nay và khoản tiền nằm trong giới hạn tự ghi đã cấu hình; các trường hợp khác cần người dùng xác nhận.
+- Không cho phép tạo sổ ngân hàng, chuyển tiền, sửa/xóa giao dịch hoặc thay đổi mục tiêu qua Đôla.
+- Không có binding database; không có chuyển tiền ngân hàng hay thao tác đầu tư tự động.
 - Client vẫn dùng được các tính năng tài chính cục bộ khi Worker/Gemini không khả dụng.
 - CORS chỉ cho phép origin được cấu hình hoặc chính origin của Worker.
 - Không bật log chi tiết request body; snapshot tài chính không được xuất hiện trong log.
