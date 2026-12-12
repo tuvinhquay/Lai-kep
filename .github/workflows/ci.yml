@@ -20,5 +20,7 @@ jobs:
       - run: npm test
       - run: npm run lint
       - run: npm run build
+      - name: Validate offline Capacitor web bundle
+        run: npm run build:capacitor
       - name: Validate Cloudflare Worker bundle
         run: npm run test:cloudflare

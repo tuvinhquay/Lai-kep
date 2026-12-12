@@ -129,33 +129,39 @@ export default {
       return json({ error: "conversation_history_invalid" }, 400, cors);
     }
     const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-    const geminiResponse = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-      {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
-          contents: [
-            ...history.map((item) => ({
-              role: item.role === "assistant" ? "model" : "user",
-              parts: [{ text: item.text as string }],
-            })),
-            {
-              role: "user",
-              parts: [{ text: [
-                "DỮ LIỆU TÀI CHÍNH ĐƯỢC ỨNG DỤNG CUNG CẤP (JSON; chỉ đọc):",
-                JSON.stringify(snapshot),
-                "",
-                "YÊU CẦU NGƯỜI DÙNG:",
-                body.message,
-              ].join("\n") }],
-            },
-          ],
-          generationConfig: { temperature: 0.35, maxOutputTokens: 1_400 },
-        }),
-      },
-    );
+    let geminiResponse: Response;
+    try {
+      geminiResponse = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+            contents: [
+              ...history.map((item) => ({
+                role: item.role === "assistant" ? "model" : "user",
+                parts: [{ text: item.text as string }],
+              })),
+              {
+                role: "user",
+                parts: [{ text: [
+                  "DỮ LIỆU TÀI CHÍNH ĐƯỢC ỨNG DỤNG CUNG CẤP (JSON; chỉ đọc):",
+                  JSON.stringify(snapshot),
+                  "",
+                  "YÊU CẦU NGƯỜI DÙNG:",
+                  body.message,
+                ].join("\n") }],
+              },
+            ],
+            generationConfig: { temperature: 0.35, maxOutputTokens: 1_400 },
+          }),
+          signal: AbortSignal.timeout(20_000),
+        },
+      );
+    } catch {
+      return json({ error: "ai_provider_unavailable" }, 502, cors);
+    }
 
     if (!geminiResponse.ok) {
       // Do not forward provider response bodies; they may contain operational details.

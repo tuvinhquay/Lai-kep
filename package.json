@@ -16,7 +16,7 @@
     "preview:stop": "node scripts/preview.mjs stop",
     "typecheck": "tsc --noEmit",
     "check:auth": "node scripts/check-auth-invariant.mjs",
-    "test": "node --test 'scripts/**/*.test.mjs' && node --experimental-strip-types --test src/lib/backup-crypto.test.ts src/lib/deposit-contract.test.ts src/lib/contribution-schedules.test.ts src/lib/app-data/app-data.test.ts src/lib/app-data/readiness-schedule.test.ts src/lib/auth/gate-identity.test.ts src/lib/auth/sign-in-gate.test.ts src/lib/preview-path-prefix.test.ts src/lib/piggy-bank.test.ts src/lib/pin-lock.test.ts src/lib/future-cashflow.test.ts src/lib/compound-interest.test.ts src/lib/market-tools.test.ts",
+    "test": "node --test 'scripts/**/*.test.mjs' && node --experimental-strip-types --test src/lib/backup-crypto.test.ts src/lib/deposit-contract.test.ts src/lib/contribution-schedules.test.ts src/lib/app-data/app-data.test.ts src/lib/app-data/readiness-schedule.test.ts src/lib/auth/gate-identity.test.ts src/lib/auth/sign-in-gate.test.ts src/lib/preview-path-prefix.test.ts src/lib/piggy-bank.test.ts src/lib/pin-lock.test.ts src/lib/future-cashflow.test.ts src/lib/compound-interest.test.ts src/lib/market-tools.test.ts src/lib/reminder-dates.test.ts cloudflare/worker.test.ts",
     "lint": "eslint .",
     "format": "prettier --write .",
     "build:capacitor": "vite build --config vite.capacitor.config.ts && node scripts/ensure-capacitor-index.mjs",

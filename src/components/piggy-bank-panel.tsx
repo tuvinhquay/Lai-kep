@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Capacitor } from "@capacitor/core";
+import { requestReminderPermission, scheduleSavingsReminders } from "@/lib/native-reminders";
 import { formatDay, formatVnd, parsePercent, parseVnd } from "@/lib/money";
 import { canTransferFromPiggy, isPiggyReminderDue, summarizePiggy, type PiggyEntry } from "@/lib/piggy-bank";
 import { useSavings } from "@/lib/savings-store";
@@ -58,7 +60,7 @@ export function PiggyBankPanel() {
   useEffect(() => setGoalText(String(goal)), [goal]);
 
   useEffect(() => {
-    if (!due || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    if (Capacitor.isNativePlatform() || !due || typeof Notification === "undefined" || Notification.permission !== "granted") return;
     const account = typeof window !== "undefined" ? window.localStorage.getItem("lai-kep-active-uid") || "guest" : "guest";
     const key = "lai-kep-piggy-reminder:" + account;
     const todayKey = formatDay(new Date());
@@ -68,6 +70,21 @@ export function PiggyBankPanel() {
   }, [due]);
 
   async function enablePiggyNotification() {
+    if (Capacitor.isNativePlatform()) {
+      const permission = await requestReminderPermission();
+      if (permission !== "granted") {
+        setNotificationNote(permission === "unsupported" ? "Thiết bị chưa hỗ trợ thông báo Android." : "Bạn chưa cấp quyền thông báo trong Android.");
+        return;
+      }
+      const state = useSavings.getState();
+      try {
+        const count = await scheduleSavingsReminders(state.deposits, state.schedules, new Date(), state.settings, { entries: state.piggyEntries, goal: state.piggyGoal, frequency: state.piggyReminderFrequency, day: state.piggyReminderDay });
+        setNotificationNote("Đã bật nhắc Heo đất trên Android. Có " + count + " lời nhắc đang được lên lịch; chỉ nhắc khi mục tiêu chưa hoàn thành.");
+      } catch {
+        setNotificationNote("Chưa lên lịch được. Hãy kiểm tra quyền thông báo và quyền báo thức trong Cài đặt Android.");
+      }
+      return;
+    }
     if (typeof Notification === "undefined") {
       setNotificationNote("Thiết bị/trình duyệt này không hỗ trợ thông báo. Nhắc trong app vẫn hoạt động.");
       return;

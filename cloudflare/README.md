@@ -1,64 +1,66 @@
 # Đôla API – Cloudflare Workers
 
-This Worker is the only server-side entry point planned for Gemini. It does not store financial records.
+Cloudflare Worker là cổng máy chủ duy nhất cho Đôla/Gemini. Worker không lưu dữ liệu tài chính.
 
-## Required Cloudflare configuration
+## Cấu hình Cloudflare
 
-The web app is built as a static Vite SPA into `dist/`; Cloudflare Workers Assets serves it on the same hostname as the API. The Android app will use the public Worker URL via `VITE_DOLA_API_URL` after deployment.
+Ứng dụng web được build thành Vite SPA trong `dist/`; Workers Assets phục vụ giao diện và API trên cùng hostname.
 
-1. Authenticate Wrangler with your Cloudflare account (`npx wrangler login`).
-2. From the repository root, deploy the static app and Worker together with `npm run deploy:cloudflare`.
-3. The first deployment can run without a Gemini key; `/api/health` should report `geminiConfigured: false`.
-3. Set Worker variables:
+1. Đăng nhập Wrangler: `npx wrangler login`.
+2. Từ thư mục gốc repo, triển khai Worker và giao diện: `npm run deploy:cloudflare`.
+3. Lần triển khai đầu tiên không cần Gemini key. Mở `/api/health`; kết quả mong đợi có `ok: true` và `geminiConfigured: false`.
+4. Kiểm tra Worker Variables:
    - `FIREBASE_PROJECT_ID=q-bot-fx-c1d1e`
-   - `GEMINI_MODEL` to a currently supported Gemini model
-   - `ALLOWED_ORIGINS` to the exact production Pages origin(s), comma-separated
-4. Add the secret only after the Worker has been deployed and health/auth checks pass:
+   - `GEMINI_MODEL` là model Gemini được hỗ trợ tại thời điểm triển khai.
+   - `ALLOWED_ORIGINS` chỉ chứa các origin chính xác được phép; không dùng `*`.
+5. Tạo Cloudflare Rate Limiting rule cho `POST /api/dola/chat`; có thể bắt đầu ở mức 15 yêu cầu/phút/IP rồi điều chỉnh theo lưu lượng thực tế.
+6. Chỉ sau khi kiểm tra health, CORS và Firebase token thành công mới thêm Worker Secret:
 
    ```sh
    npx wrangler secret put GEMINI_API_KEY --config cloudflare/wrangler.toml
    ```
 
-   Paste the key only into the interactive secret prompt. Never commit it or put it in a `VITE_*` variable.
+   Dán key trực tiếp vào lời nhắc bảo mật của Wrangler. Không commit key, không đưa vào `VITE_*`, APK hoặc GitHub.
 
-## Endpoints
+## Cấu hình ứng dụng Android
 
-- `GET /api/health`: public deployment health; reports only whether a secret is configured.
-- `POST /api/dola/chat`: requires a Firebase ID token in `Authorization: Bearer …`. Verifies RS256 signature, issuer and audience against Firebase Secure Token public keys.
+- Bản web Cloudflare gọi API cùng origin, không cần khai báo URL riêng.
+- Bản Android chạy trong WebView có origin `https://localhost`, vì vậy cần đặt GitHub Repository Variable `DOLA_API_URL` bằng URL Worker công khai sau khi triển khai.
+- Android workflow truyền biến này vào `VITE_DOLA_API_URL` lúc build offline bundle. Đây là URL công khai, không phải secret.
+- Nếu chưa cấu hình `DOLA_API_URL`, Đôla trên Android sẽ báo chưa cấu hình máy chủ thay vì gọi nhầm `https://localhost`.
 
-Conversation history is sent only as the latest 10 chat messages and is held in the app UI state; the Worker does not persist chat history. Personal notes attached to transactions are intentionally excluded from the model context.\n\nRequest body:
+## API
 
-```json
-{
-  "message": "Hãy lập kế hoạch tích lũy cho mục tiêu của tôi",
-  "financialSnapshot": {
-    "currency": "VND",
-    "asOf": "YYYY-MM-DD",
-    "assets": [],
-    "goals": []
-  }
-}
+- `GET /api/health`: công khai; chỉ trả trạng thái dịch vụ và boolean `geminiConfigured`, không tiết lộ secret.
+- `POST /api/dola/chat`: yêu cầu Firebase ID token trong `Authorization: Bearer …`. Worker xác minh chữ ký RS256, issuer, audience và subject với Firebase Secure Token JWKS.
+- Lịch sử chat gần nhất và snapshot tài chính chỉ được gửi trong request; Worker không lưu trữ hoặc log payload, token hay dữ liệu tài chính.
+- Ghi chú cá nhân gắn với giao dịch không được đưa vào snapshot gửi Gemini.
+
+## Ranh giới bảo mật
+
+- Phiên bản hiện tại của API Đôla chỉ đọc và tư vấn; Gemini không có quyền ghi trực tiếp vào dữ liệu.
+- Không có binding database; không có chuyển tiền, giao dịch ngân hàng hay thao tác đầu tư tự động.
+- Mọi thao tác ghi trong tương lai phải đi qua business function của ứng dụng, kiểm tra schema/quyền và xác nhận của người dùng theo chính sách Limited.
+- Client vẫn dùng được các tính năng tài chính cục bộ khi Worker/Gemini không khả dụng.
+- CORS chỉ cho phép origin được cấu hình hoặc chính origin của Worker.
+- Không bật log chi tiết request body; snapshot tài chính không được xuất hiện trong log.
+
+## Kiểm thử cục bộ trên Termux
+
+Sau khi cài dependencies và build SPA:
+
+```sh
+npm install
+npm run build:cloudflare
+npx wrangler dev --config cloudflare/wrangler.toml --ip 0.0.0.0 --port 8787
 ```
 
-The financial snapshot is supplied by the authenticated app at request time. This Worker does not save it, log it, or accept client-supplied user IDs. The user ID comes only from the verified Firebase token.
+Mở `http://127.0.0.1:8787/api/health` để kiểm tra Worker. Chat chưa hoạt động nếu chưa có Gemini secret; không cần Gemini key để kiểm tra health, static assets, CORS và xác thực thiếu token.
 
-## Cloudflare edge protection
-
-Before adding the Gemini secret, create a Cloudflare Rate Limiting rule for `POST /api/dola/chat` (start with a conservative limit such as 15 requests per minute per IP, then tune after observing legitimate usage). Do not enable detailed request-body logging; financial snapshots must not appear in logs. The Worker itself never logs request bodies or Firebase tokens.
-
-## Safety boundary
-
-- This first version is read-only. It cannot create/edit/delete financial transactions.
-- Gemini output is advisory text only; it is not executable app commands.
-- No database binding is configured.
-- The client must continue working when the Worker or Gemini is unavailable.
-- CORS allow-list must contain exact trusted app origins; do not use `*`.
-- Before enabling real use, add Cloudflare rate limiting, request monitoring without financial payloads, and verify Firebase authorized domains / token issuance for the deployed app.
-
-## Local validation
+## Kiểm tra bundle Worker
 
 ```sh
 npm run test:cloudflare
 ```
 
-Do not add `GEMINI_API_KEY` to Wrangler vars or this repository.
+Không đặt `GEMINI_API_KEY` trong Wrangler vars hoặc repository.
