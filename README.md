@@ -84,6 +84,6 @@ Ngoài JSON thông thường, app có tùy chọn backup mã hóa AES-GCM 256-bi
 
 - Workflow chỉ đóng gói APK khi có đủ hai GitHub Actions secrets: `GOOGLE_SERVICES_JSON_BASE64` và `ANDROID_DEBUG_KEYSTORE_BASE64`.
 - `ANDROID_DEBUG_KEYSTORE_BASE64` phải là đúng tệp debug keystore đã đăng ký SHA-1 với Firebase. Không tạo khóa mới để thay thế khóa cũ; workflow sẽ bỏ qua bước APK nếu chưa có secret này, nhưng vẫn có thể tạo offline web bundle.
-- Trên Termux, sau khi xác nhận đúng tệp khóa cũ, tạo chuỗi Base64 bằng lệnh `base64 "$HOME/.android/debug.keystore" | tr -d '\\n'`. Thêm kết quả trực tiếp vào GitHub → Settings → Secrets and variables → Actions → New repository secret, tên `ANDROID_DEBUG_KEYSTORE_BASE64`. Không gửi chuỗi này trong chat, không ghi vào mã nguồn và không commit vào Git.
+- Trên Termux, sau khi xác nhận đúng tệp khóa cũ, tạo chuỗi Base64 bằng lệnh `base64 "$HOME/.android/debug.keystore" | tr -d '\n'`. Thêm kết quả trực tiếp vào GitHub → Settings → Secrets and variables → Actions → New repository secret, tên `ANDROID_DEBUG_KEYSTORE_BASE64`. Không gửi chuỗi này trong chat, không ghi vào mã nguồn và không commit vào Git.
 - Trước khi build, workflow kiểm tra Firebase project, Android package, app ID và SHA-1 của chứng chỉ thực tế. Nếu không khớp, APK không được phát hành.
 - Sau khi Worker Cloudflare được triển khai, thêm Repository Variable `DOLA_API_URL` chứa URL Worker công khai để bản Android kết nối Đôla; đây không phải secret.
