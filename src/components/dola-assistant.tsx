@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 
 type DolaAction = { type: "piggy_add"; amountVnd: number; date: string; status: "pending" | "recorded" };
 type ChatLine = { role: "user" | "assistant"; text: string; action?: DolaAction };
+const WELCOME_LINE: ChatLine = { role: "assistant", text: "Chào bạn, mình là Đôla. Mình có thể phân tích tài sản, lập kế hoạch tích lũy linh hoạt và tính số tiền gợi ý theo ngày, tuần hoặc tháng. Mọi con số sẽ ghi rõ dữ liệu thực tế hay dự báo." };
 
 function explicitlyRequestsPiggyRecord(message: string, amountVnd: number): boolean {
   const normalized = message.toLocaleLowerCase("vi-VN");
@@ -143,13 +144,12 @@ export function DolaAssistant() {
   const [memory, setMemory] = useState<string[]>(() => readScopedStorage(memoryStorageKey, []));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const welcome: ChatLine = { role: "assistant", text: "Chào bạn, mình là Đôla. Mình có thể phân tích tài sản, lập kế hoạch tích lũy linh hoạt và tính số tiền gợi ý theo ngày, tuần hoặc tháng. Mọi con số sẽ ghi rõ dữ liệu thực tế hay dự báo." };
-  const [lines, setLines] = useState<ChatLine[]>(() => readScopedStorage(chatStorageKey, [welcome]));
+  const [lines, setLines] = useState<ChatLine[]>(() => readScopedStorage(chatStorageKey, [WELCOME_LINE]));
   const [loadedScope, setLoadedScope] = useState(storageScope);
 
   useEffect(() => {
     setLoadedScope(storageScope);
-    setLines(readScopedStorage(chatStorageKey, [welcome]));
+    setLines(readScopedStorage(chatStorageKey, [WELCOME_LINE]));
     setMemory(readScopedStorage(memoryStorageKey, []));
   }, [storageScope, chatStorageKey, memoryStorageKey]);
   useEffect(() => {
