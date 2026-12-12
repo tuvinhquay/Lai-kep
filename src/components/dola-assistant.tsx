@@ -11,7 +11,8 @@ import { nextScheduleOccurrence } from "@/lib/contribution-schedules";
 import { formatDay, formatVnd } from "@/lib/money";
 import { Button } from "@/components/ui/button";
 
-type ChatLine = { role: "user" | "assistant"; text: string };
+type DolaAction = { type: "piggy_add"; amountVnd: number; date: string; status: "pending" | "recorded" };
+type ChatLine = { role: "user" | "assistant"; text: string; action?: DolaAction };
 
 const CONFIGURED_API_URL = (import.meta.env.VITE_DOLA_API_URL as string | undefined)?.replace(/\/$/, "") || "";
 const API_URL = CONFIGURED_API_URL || (!Capacitor.isNativePlatform() && typeof window !== "undefined" ? window.location.origin : "");
@@ -110,6 +111,8 @@ export function DolaAssistant() {
   const user = firebaseAuth.currentUser;
   const deposits = useSavings((state) => state.deposits);
   const piggyEntries = useSavings((state) => state.piggyEntries);
+  const autoWriteLimit = useSavings((state) => state.settings.dolaAutoWriteLimitVnd ?? 0);
+  const addPiggyEntry = useSavings((state) => state.addPiggyEntry);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -151,7 +154,11 @@ export function DolaAssistant() {
           financialSnapshot: buildFinancialSnapshot(),
         }),
       });
-      const payload = await response.json() as { answer?: string; error?: string };
+      const payload = await response.json() as {
+        answer?: string;
+        error?: string;
+        action?: { type?: string; amountVnd?: number; date?: string } | null;
+      };
       if (!response.ok || !payload.answer) {
         const messages: Record<string, string> = {
           ai_not_configured: "Máy chủ đã sẵn sàng nhưng chưa được thêm Gemini API Key.",
@@ -161,12 +168,51 @@ export function DolaAssistant() {
         };
         throw new Error(messages[payload.error ?? ""] ?? "Chưa thể kết nối Đôla. Vui lòng thử lại.");
       }
-      setLines((current) => [...current, { role: "assistant", text: payload.answer! }]);
+      const proposed = payload.action;
+      const validAction = proposed?.type === "piggy_add"
+        && Number.isSafeInteger(proposed.amountVnd)
+        && (proposed.amountVnd ?? 0) > 0
+        && (proposed.amountVnd ?? 0) <= 1_000_000_000
+        && typeof proposed.date === "string"
+        && /^\d{4}-\d{2}-\d{2}$/.test(proposed.date)
+        && proposed.date <= formatDay(new Date());
+      if (validAction) {
+        const action: DolaAction = {
+          type: "piggy_add",
+          amountVnd: proposed.amountVnd!,
+          date: proposed.date!,
+          status: "pending",
+        };
+        if (autoWriteLimit > 0 && action.amountVnd <= autoWriteLimit && action.date === formatDay(new Date())) {
+          addPiggyEntry({ kind: "add", amount: action.amountVnd, date: action.date, note: "Đôla ghi theo yêu cầu của bạn" });
+          action.status = "recorded";
+        }
+        setLines((current) => [...current, { role: "assistant", text: payload.answer!, action }]);
+      } else {
+        setLines((current) => [...current, { role: "assistant", text: payload.answer! }]);
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Đã xảy ra lỗi kết nối.");
     } finally {
       setBusy(false);
     }
+  }
+
+  function confirmAction(index: number) {
+    const line = lines[index];
+    const action = line?.action;
+    if (!action || action.status !== "pending") return;
+    addPiggyEntry({
+      kind: "add",
+      amount: action.amountVnd,
+      date: action.date,
+      note: "Đôla ghi theo yêu cầu của bạn",
+    });
+    setLines((current) => current.map((item, itemIndex) =>
+      itemIndex === index && item.action?.status === "pending"
+        ? { ...item, action: { ...item.action, status: "recorded" } }
+        : item,
+    ));
   }
 
   return (
@@ -207,6 +253,17 @@ export function DolaAssistant() {
               : "max-w-[92%] rounded-2xl rounded-tr-sm bg-emerald-800 px-4 py-3 text-sm leading-6 text-white"}>
               <p className="mb-1 text-[10px] font-bold uppercase tracking-wider opacity-70">{line.role === "assistant" ? "Đôla" : "Bạn"}</p>
               <p className="whitespace-pre-wrap">{line.text}</p>
+              {line.action ? (
+                <div className="mt-3 rounded-xl border border-emerald-700/20 bg-bg p-3">
+                  <p className="text-xs font-semibold text-emerald-900">Ghi Heo đất · {formatVnd(line.action.amountVnd)}</p>
+                  <p className="mt-1 text-xs text-muted">Ngày ghi: {line.action.date}</p>
+                  {line.action.status === "pending" ? (
+                    <Button size="sm" className="mt-2" onClick={() => confirmAction(index)}>Xác nhận ghi khoản này</Button>
+                  ) : (
+                    <p className="mt-2 text-xs font-semibold text-emerald-800">Đã ghi vào Heo đất trên thiết bị này.</p>
+                  )}
+                </div>
+              ) : null}
             </div>
           </div>
         ))}
@@ -233,7 +290,7 @@ export function DolaAssistant() {
         </div>
         <p className="mt-2 flex items-start gap-2 text-[11px] leading-5 text-muted">
           <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
-          Đôla chỉ đọc dữ liệu tài chính để phân tích. Phiên bản này chưa có quyền tự ghi giao dịch; mọi số liệu đều lấy từ thiết bị hiện tại.
+          Đôla chỉ được ghi khoản bỏ Heo đất theo yêu cầu rõ ràng. Mức tự ghi tối đa hiện đặt là 
         </p>
       </div>
     </section>
