@@ -92,6 +92,7 @@ export async function scheduleSavingsReminders(
   today: Date,
   settings: Settings,
   piggy?: PiggyReminderConfig,
+  accountScope = "guest",
 ): Promise<number> {
   if (!Capacitor.isNativePlatform()) return 0;
   const permission = await getReminderPermission();
@@ -121,7 +122,7 @@ export async function scheduleSavingsReminders(
     if (expired) at.setTime(now.getTime() + 60_000);
     if (notifications.length >= MAX_SCHEDULED_NOTIFICATIONS) return;
     notifications.push({
-      id: notificationId([id, time, title, body].join(":")),
+      id: notificationId([accountScope, id, time, title, body].join(":")),
       expired,
       title,
       body,
