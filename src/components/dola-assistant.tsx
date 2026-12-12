@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Bot, Send, LoaderCircle, Sparkles, ShieldCheck } from "lucide-react";
 import { firebaseAuth } from "@/lib/firebase";
@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 
 type DolaAction = { type: "piggy_add"; amountVnd: number; date: string; status: "pending" | "recorded" };
 type ChatLine = { role: "user" | "assistant"; text: string; action?: DolaAction };
+const WELCOME_LINE: ChatLine = { role: "assistant", text: "Chào bạn, mình là Đôla. Mình có thể phân tích tài sản, lập kế hoạch tích lũy linh hoạt và tính số tiền gợi ý theo ngày, tuần hoặc tháng. Mọi con số sẽ ghi rõ dữ liệu thực tế hay dự báo." };
 
 function explicitlyRequestsPiggyRecord(message: string, amountVnd: number): boolean {
   const normalized = message.toLocaleLowerCase("vi-VN");
@@ -27,7 +28,7 @@ function explicitlyRequestsPiggyRecord(message: string, amountVnd: number): bool
 }
 
 const CONFIGURED_API_URL = (import.meta.env.VITE_DOLA_API_URL as string | undefined)?.replace(/\/$/, "") || "";
-const API_URL = CONFIGURED_API_URL || (!Capacitor.isNativePlatform() && typeof window !== "undefined" ? window.location.origin : "");
+const API_URL = CONFIGURED_API_URL || (!import.meta.env.DEV && !Capacitor.isNativePlatform() && typeof window !== "undefined" ? window.location.origin : "");
 
 function buildFinancialSnapshot() {
   const state = useSavings.getState();
@@ -119,19 +120,65 @@ function buildFinancialSnapshot() {
   };
 }
 
+function readScopedStorage<T>(key: string, fallback: T): T {
+  if (typeof window === "undefined") return fallback;
+  try { const raw = window.localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback; } catch { return fallback; }
+}
+function writeScopedStorage<T>(key: string, value: T): void {
+  if (typeof window === "undefined") return;
+  try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* Storage unavailable. */ }
+}
+
 export function DolaAssistant() {
   const user = firebaseAuth.currentUser;
+  const storageScope = user?.uid ?? "guest";
+  const chatStorageKey = "lai-kep-dola-chat:" + storageScope;
+  const memoryStorageKey = "lai-kep-dola-memory:" + storageScope;
   const deposits = useSavings((state) => state.deposits);
   const piggyEntries = useSavings((state) => state.piggyEntries);
   const autoWriteLimit = useSavings((state) => state.settings.dolaAutoWriteLimitVnd ?? 0);
   const addPiggyEntry = useSavings((state) => state.addPiggyEntry);
   const [draft, setDraft] = useState("");
+  const [memoryDraft, setMemoryDraft] = useState("");
+  const [showMemory, setShowMemory] = useState(false);
+  const [memory, setMemory] = useState<string[]>(() => readScopedStorage(memoryStorageKey, []));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [lines, setLines] = useState<ChatLine[]>([{
-    role: "assistant",
-    text: "Chào bạn, mình là Đôla. Mình có thể phân tích tài sản, lập kế hoạch tích lũy linh hoạt và tính số tiền gợi ý theo ngày, tuần hoặc tháng. Mọi con số sẽ ghi rõ dữ liệu thực tế hay dự báo.",
-  }]);
+  const [lines, setLines] = useState<ChatLine[]>(() => readScopedStorage(chatStorageKey, [WELCOME_LINE]));
+  const [loadedScope, setLoadedScope] = useState(storageScope);
+
+  useEffect(() => {
+    setLoadedScope(storageScope);
+    setLines(readScopedStorage(chatStorageKey, [WELCOME_LINE]));
+    setMemory(readScopedStorage(memoryStorageKey, []));
+  }, [storageScope, chatStorageKey, memoryStorageKey]);
+  useEffect(() => {
+    if (loadedScope !== storageScope) return;
+    // Never persist pending write proposals: a crash after a write but before the chat status update
+    // must not leave a stale confirmation button that could record the same contribution twice.
+    const safeLines = lines.slice(-40).map((line) =>
+      line.action?.status === "recorded" ? line : { role: line.role, text: line.text },
+    );
+    writeScopedStorage(chatStorageKey, safeLines);
+  }, [loadedScope, storageScope, chatStorageKey, lines]);
+  useEffect(() => {
+    if (loadedScope === storageScope) writeScopedStorage(memoryStorageKey, memory.slice(-30));
+  }, [loadedScope, storageScope, memoryStorageKey, memory]);
+
+  function addMemoryItem(value: string) {
+    const item = value.trim().slice(0, 500);
+    if (!item) return;
+    setMemory((current) => {
+      const next = [...current.filter((entry) => entry !== item), item].slice(-30);
+      while (JSON.stringify(next).length > 6_000) next.shift();
+      return next;
+    });
+  }
+
+  function saveMemoryItem() {
+    addMemoryItem(memoryDraft);
+    setMemoryDraft("");
+  }
 
   const localSummary = useMemo(() => {
     const total = summarize(deposits, new Date());
@@ -146,7 +193,7 @@ export function DolaAssistant() {
     setError("");
     setLines((current) => [...current, { role: "user", text: message }]);
     if (!API_URL) {
-      setError("Chưa cấu hình địa chỉ Cloudflare Worker. Hãy hoàn tất triển khai máy chủ trước khi kết nối Gemini.");
+      setError("Đôla đã lưu tin nhắn trên thiết bị, nhưng Gemini chưa được kết nối: bản chạy thử chưa có địa chỉ Cloudflare Worker. Khi Worker được triển khai, ứng dụng sẽ kết nối mà không cần nhúng API Key vào APK.");
       return;
     }
     if (!user) {
@@ -163,14 +210,23 @@ export function DolaAssistant() {
         body: JSON.stringify({
           message,
           history: lines.slice(-6).map((line) => ({ role: line.role, text: line.text.slice(-2000) })),
+          memory: memory.slice(-30),
           financialSnapshot: buildFinancialSnapshot(),
         }),
       });
-      const payload = await response.json() as {
+      const rawResponse = await response.text();
+      let payload: {
         answer?: string;
         error?: string;
         action?: { type?: string; amountVnd?: number; date?: string } | null;
       };
+      try {
+        payload = JSON.parse(rawResponse) as typeof payload;
+      } catch {
+        throw new Error(response.status === 404
+          ? "Không tìm thấy API Đôla tại địa chỉ đã cấu hình. Hãy kiểm tra Cloudflare Worker."
+          : "Máy chủ trả về dữ liệu không hợp lệ hoặc chưa khởi chạy API Đôla. Tin nhắn vẫn được lưu trên thiết bị.");
+      }
       if (!response.ok || !payload.answer) {
         const messages: Record<string, string> = {
           ai_not_configured: "Máy chủ đã sẵn sàng nhưng chưa được thêm Gemini API Key.",
@@ -242,6 +298,25 @@ export function DolaAssistant() {
         </div>
       </div>
 
+      <div className="flex items-center justify-between gap-2 border-b border-border bg-emerald-50/90 px-3 py-2">
+        <p className="text-xs font-semibold text-emerald-950">Bộ nhớ riêng trên thiết bị · {memory.length} ghi chú</p>
+        <Button size="sm" variant="secondary" onClick={() => setShowMemory((value) => !value)}>{showMemory ? "Ẩn bộ nhớ" : "Quản lý bộ nhớ"}</Button>
+      </div>
+      {showMemory ? (
+        <div className="space-y-2 border-b border-border bg-white/95 p-3">
+          <p className="text-xs leading-5 text-muted">Lưu mục tiêu, công việc, kế hoạch và điều quan trọng để Đôla tham khảo trong những lần trò chuyện sau. Bộ nhớ này nằm trên thiết bị và tách riêng theo tài khoản.</p>
+          <div className="flex gap-2">
+            <input value={memoryDraft} onChange={(event) => setMemoryDraft(event.target.value)} maxLength={500} placeholder="Ví dụ: Mục tiêu tích lũy 100 triệu trước năm 2030" className="min-w-0 flex-1 rounded-xl border px-3 py-2 text-sm" />
+            <Button size="sm" disabled={!memoryDraft.trim()} onClick={saveMemoryItem}>Lưu</Button>
+          </div>
+          {memory.length ? <ul className="space-y-2">{memory.map((item, index) => (
+            <li key={index} className="flex items-start gap-2 rounded-lg border border-emerald-900/10 bg-emerald-50/70 p-2 text-sm text-emerald-950">
+              <span className="min-w-0 flex-1">{item}</span>
+              <button type="button" className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-red-700" onClick={() => setMemory((current) => current.filter((_, itemIndex) => itemIndex !== index))}>Xóa</button>
+            </li>
+          ))}</ul> : <p className="text-xs text-muted">Chưa có ghi chú bộ nhớ.</p>}
+        </div>
+      ) : null}
       <div className="grid gap-3 border-b border-border bg-bg p-3 sm:grid-cols-3">
         <div className="rounded-xl border border-border bg-card p-3">
           <p className="text-xs text-muted">Tổng tài sản ước tính</p>
@@ -257,7 +332,7 @@ export function DolaAssistant() {
         </div>
       </div>
 
-      <div className="space-y-3 p-3 sm:p-4" aria-live="polite">
+      <div className="dola-chat-history space-y-3 p-3 sm:p-4" aria-live="polite">
         {lines.map((line, index) => (
           <div key={index} className={line.role === "assistant" ? "flex justify-start" : "flex justify-end"}>
             <div className={line.role === "assistant"
@@ -265,6 +340,9 @@ export function DolaAssistant() {
               : "max-w-[92%] rounded-2xl rounded-tr-sm bg-emerald-800 px-4 py-3 text-sm leading-6 text-white"}>
               <p className="mb-1 text-[10px] font-bold uppercase tracking-wider opacity-70">{line.role === "assistant" ? "Đôla" : "Bạn"}</p>
               <p className="whitespace-pre-wrap">{line.text}</p>
+              <button type="button" className="mt-2 text-[10px] font-semibold text-emerald-800 underline underline-offset-2" onClick={() => {
+                addMemoryItem(line.text);
+              }}>Lưu nội dung này vào bộ nhớ công việc</button>
               {line.action ? (
                 <div className="mt-3 rounded-xl border border-emerald-700/20 bg-bg p-3">
                   <p className="text-xs font-semibold text-emerald-900">Ghi Heo đất · {formatVnd(line.action.amountVnd)}</p>

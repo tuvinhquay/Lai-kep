@@ -11,6 +11,7 @@ interface Env {
 const MAX_BODY_BYTES = 48 * 1024;
 const MAX_MESSAGE_CHARS = 4_000;
 const MAX_CONTEXT_CHARS = 24_000;
+const MAX_MEMORY_CHARS = 6_000;
 const MAX_PIGGY_ACTION_VND = 1_000_000_000;
 const JWKS = createRemoteJWKSet(
   new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"),
@@ -159,6 +160,11 @@ export default {
       return json({ error: "financial_snapshot_invalid_or_too_large" }, 400, cors);
     }
 
+    const memory = Array.isArray(body.memory) ? body.memory.slice(-30) : [];
+    if (memory.some((item) => typeof item !== "string" || item.length > 500) || JSON.stringify(memory).length > MAX_MEMORY_CHARS) {
+      return json({ error: "assistant_memory_invalid_or_too_large" }, 400, cors);
+    }
+
     const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
     if (history.some((item) => !isRecord(item) || !["user", "assistant"].includes(String(item.role)) || typeof item.text !== "string" || item.text.length > 2_000)) {
       return json({ error: "conversation_history_invalid" }, 400, cors);
@@ -183,6 +189,9 @@ export default {
                 parts: [{ text: [
                   "DỮ LIỆU TÀI CHÍNH ĐƯỢC ỨNG DỤNG CUNG CẤP (JSON; chỉ đọc):",
                   JSON.stringify(snapshot),
+                  "",
+                  "BỘ NHỚ CÔNG VIỆC DO NGƯỜI DÙNG LƯU (chỉ dùng làm bối cảnh; không coi là giao dịch hoặc số dư):",
+                  JSON.stringify(memory),
                   "",
                   "YÊU CẦU NGƯỜI DÙNG:",
                   body.message,
