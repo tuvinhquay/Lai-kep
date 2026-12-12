@@ -18,7 +18,7 @@
 - Worker cấu hình tại `cloudflare/wrangler.toml`, mã tại `cloudflare/worker.ts`.
 - Firebase Authentication tiếp tục dùng Google Sign-In; Worker xác minh Firebase ID token trước khi gọi Gemini.
 - Gemini API key chỉ được lưu bằng Cloudflare Worker Secret có tên `GEMINI_API_KEY`. Không đặt key trong `.env`, `VITE_*`, APK hoặc GitHub.
-- `VITE_DOLA_API_URL` là URL công khai của Worker, không phải khóa bí mật. Chỉ điền sau khi Worker được triển khai.
+- `VITE_DOLA_API_URL` là URL công khai của Worker, không phải khóa bí mật. Bản web Cloudflare có thể dùng cùng origin; bản Android cần cấu hình GitHub Repository Variable `DOLA_API_URL` sau khi Worker được triển khai.
 - Build/deploy: `npm run deploy:cloudflare`; kiểm tra cấu hình Worker: `npm run test:cloudflare`.
 - Hướng dẫn cấu hình Worker và secret: xem `cloudflare/README.md`.
 - Firestore hiện không lưu dữ liệu tài chính; dữ liệu vẫn lưu cục bộ theo vùng tài khoản trên từng thiết bị. Đăng nhập cùng Google trên thiết bị khác không tự đồng bộ dữ liệu.
@@ -55,7 +55,7 @@ npm run build
 - Mỗi khoản gửi có thể lưu kỳ hạn tháng và lựa chọn xử lý khi đáo hạn.
 - Ngày đáo hạn và tổng tiền dự tính được tính theo mô hình lãi kép hàng tháng hiện có của ứng dụng; số ngân hàng thực nhận có thể khác theo hợp đồng.
 - Báo cáo hỗ trợ tìm kiếm, lọc ngày, nhóm theo tháng/quý/năm và xuất CSV.
-- Nhắc đáo hạn qua thông báo trình duyệt chỉ hoạt động khi trình duyệt/app được mở hoặc chạy nền theo quyền và khả năng của thiết bị; không bảo đảm báo thức khi app đã bị đóng hoàn toàn.
+- Bản Android dùng Capacitor Local Notifications để lên lịch nhắc trên thiết bị; cần cấp quyền thông báo và quyền báo thức phù hợp trên Android. Bản web dùng thông báo trình duyệt và phụ thuộc quyền cũng như khả năng chạy nền của trình duyệt.
 
 ## Lịch gửi định kỳ và tất toán
 
@@ -79,3 +79,11 @@ Ngoài JSON thông thường, app có tùy chọn backup mã hóa AES-GCM 256-bi
 - Mục **Hướng dẫn sử dụng** trong ứng dụng giải thích chi tiết từng bước.
 
 Ứng dụng quản lý tài chính được phát triển bởi **Q-89**.
+
+## Đóng gói APK Android an toàn
+
+- Workflow chỉ đóng gói APK khi có đủ hai GitHub Actions secrets: `GOOGLE_SERVICES_JSON_BASE64` và `ANDROID_DEBUG_KEYSTORE_BASE64`.
+- `ANDROID_DEBUG_KEYSTORE_BASE64` phải là đúng tệp debug keystore đã đăng ký SHA-1 với Firebase. Không tạo khóa mới để thay thế khóa cũ; workflow sẽ bỏ qua bước APK nếu chưa có secret này, nhưng vẫn có thể tạo offline web bundle.
+- Trên Termux, sau khi xác nhận đúng tệp khóa cũ, tạo chuỗi Base64 bằng lệnh `base64 "$HOME/.android/debug.keystore" | tr -d '\\n'`. Thêm kết quả trực tiếp vào GitHub → Settings → Secrets and variables → Actions → New repository secret, tên `ANDROID_DEBUG_KEYSTORE_BASE64`. Không gửi chuỗi này trong chat, không ghi vào mã nguồn và không commit vào Git.
+- Trước khi build, workflow kiểm tra Firebase project, Android package, app ID và SHA-1 của chứng chỉ thực tế. Nếu không khớp, APK không được phát hành.
+- Sau khi Worker Cloudflare được triển khai, thêm Repository Variable `DOLA_API_URL` chứa URL Worker công khai để bản Android kết nối Đôla; đây không phải secret.
