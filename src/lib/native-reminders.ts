@@ -196,14 +196,22 @@ export async function scheduleSavingsReminders(
     visibility: 1,
   });
 
-  // Cancel only notifications previously scheduled by this app/account.
-  // Do not cancel notifications belonging to other plugins or apps.
+  // Reconcile only this app's notifications. Preserve already-pending IDs so
+  // React re-renders cannot keep postponing a reminder scheduled for "now".
   const previousIds = readOwnedReminderIds();
-  if (previousIds.length) {
-    await LocalNotifications.cancel({ notifications: previousIds.map((id) => ({ id })) });
+  const desiredIds = new Set(notifications.map(({ id }) => id));
+  const [pending, delivered] = await Promise.all([
+    LocalNotifications.getPending(),
+    LocalNotifications.getDeliveredNotifications(),
+  ]);
+  const pendingIds = new Set(pending.notifications.map(({ id }) => id));
+  const deliveredIds = new Set(delivered.notifications.map(({ id }) => id));
+  const staleIds = previousIds.filter((id) => !desiredIds.has(id));
+  if (staleIds.length) {
+    await LocalNotifications.cancel({ notifications: staleIds.map((id) => ({ id })) });
   }
-  const nextIds = notifications.map(({ id }) => id);
-  if (notifications.length) await LocalNotifications.schedule({ notifications });
-  saveOwnedReminderIds(nextIds);
-  return notifications.length;
+  const toSchedule = notifications.filter(({ id }) => !pendingIds.has(id) && !deliveredIds.has(id));
+  if (toSchedule.length) await LocalNotifications.schedule({ notifications: toSchedule });
+  saveOwnedReminderIds([...desiredIds]);
+  return desiredIds.size;
 }
