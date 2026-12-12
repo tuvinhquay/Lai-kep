@@ -408,6 +408,7 @@ function SettingsBar({ ready }: { ready: boolean }) {
   const [rate, setRate] = useState(() => String(defaultSettings.defaultRate).replace(".", ","));
   const [day, setDay] = useState(() => String(defaultSettings.reminderDay));
   const [time, setTime] = useState(() => defaultSettings.reminderTime ?? "09:00");
+  const [dolaLimit, setDolaLimit] = useState(() => String(defaultSettings.dolaAutoWriteLimitVnd ?? 0));
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -417,12 +418,14 @@ function SettingsBar({ ready }: { ready: boolean }) {
     setRate(String(current.defaultRate).replace(".", ","));
     setDay(String(current.reminderDay));
     setTime(current.reminderTime ?? "09:00");
+    setDolaLimit(String(current.dolaAutoWriteLimitVnd ?? 0));
   }, [ready]);
 
   function commit() {
     const nextTarget = parseVnd(target);
     const nextRate = parsePercent(rate);
     const nextDay = Number(day);
+    const nextDolaLimit = parseVnd(dolaLimit);
     if (nextTarget === null) {
       setError("Số tiền mỗi tháng không đọc được.");
       return;
@@ -435,8 +438,12 @@ function SettingsBar({ ready }: { ready: boolean }) {
       setError("Ngày nhắc từ 1 đến 28, để tháng nào cũng có ngày đó.");
       return;
     }
+    if (nextDolaLimit === null || !Number.isSafeInteger(nextDolaLimit) || nextDolaLimit > 5_000_000) {
+      setError("Giới hạn Đôla phải từ 0 đến 5.000.000 đồng mỗi lần.");
+      return;
+    }
     setError("");
-    patchSettings({ monthlyTarget: nextTarget, defaultRate: nextRate, reminderDay: nextDay, reminderTime: time });
+    patchSettings({ monthlyTarget: nextTarget, defaultRate: nextRate, reminderDay: nextDay, reminderTime: time, dolaAutoWriteLimitVnd: nextDolaLimit });
     setTarget(nextTarget.toLocaleString("vi-VN"));
     setRate(String(nextRate).replace(".", ","));
   }
@@ -447,6 +454,7 @@ function SettingsBar({ ready }: { ready: boolean }) {
     setRate(String(defaultSettings.defaultRate).replace(".", ","));
     setDay(String(defaultSettings.reminderDay));
     setTime(defaultSettings.reminderTime ?? "09:00");
+    setDolaLimit(String(defaultSettings.dolaAutoWriteLimitVnd ?? 0));
     setError("");
   }
 
@@ -463,7 +471,7 @@ function SettingsBar({ ready }: { ready: boolean }) {
           Về mặc định
         </Button>
       </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {ready ? (
           <>
             <label className="block text-sm font-medium">
@@ -506,6 +514,17 @@ function SettingsBar({ ready }: { ready: boolean }) {
                 className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3 font-normal tabular-nums"
               />
             </label>
+            <label className="block text-sm font-medium">
+              Đôla tự ghi Heo đất tối đa/lần
+              <input
+                inputMode="numeric"
+                value={dolaLimit}
+                onChange={(event) => setDolaLimit(event.target.value)}
+                onBlur={commit}
+                className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3 font-normal tabular-nums"
+              />
+              <span className="mt-1 block text-xs font-normal text-muted">0 = luôn cần bạn xác nhận. Tối đa 5 triệu đồng/lần.</span>
+            </label>
           </>
         ) : (
           <p className="text-sm text-muted sm:col-span-3">Đang mở thông số đã lưu trên máy này.</p>
@@ -515,7 +534,7 @@ function SettingsBar({ ready }: { ready: boolean }) {
       {ready ? (
         <p className="mt-3 text-sm text-muted">
           Đang dùng: gửi {formatVnd(settings.monthlyTarget)} vào ngày {settings.reminderDay}, lúc {settings.reminderTime ?? "09:00"}, lãi
-          gợi ý {formatPercent(settings.defaultRate)}.
+          gợi ý {formatPercent(settings.defaultRate)}. Đôla tự ghi Heo đất tối đa {formatVnd(settings.dolaAutoWriteLimitVnd ?? 0)}/lần.
         </p>
       ) : null}
     </section>

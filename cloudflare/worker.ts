@@ -11,6 +11,7 @@ interface Env {
 const MAX_BODY_BYTES = 48 * 1024;
 const MAX_MESSAGE_CHARS = 4_000;
 const MAX_CONTEXT_CHARS = 24_000;
+const MAX_PIGGY_ACTION_VND = 1_000_000_000;
 const JWKS = createRemoteJWKSet(
   new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"),
 );
@@ -25,7 +26,12 @@ Nguyên tắc bắt buộc:
 - Nếu thiếu thông tin về thu nhập, chi phí hoặc khả năng tiết kiệm, hỏi lại hoặc đưa ra nhiều kịch bản có ghi rõ giả định; không tự giả định người dùng có thể chi trả.
 - Đưa ra con số gợi ý hợp lý và giải thích cách tính, độ linh hoạt và phương án điều chỉnh khi tiến độ thay đổi.
 - Không khuyến nghị vay nợ, đầu cơ, giao dịch tài sản, hoặc chuyển tiền như thể bạn có quyền thực hiện.
-- Bạn không có quyền ghi dữ liệu, tạo giao dịch, sửa sổ hay chuyển tiền. Chỉ đề xuất; mọi thao tác ghi phải qua bộ kiểm soát quyền riêng của ứng dụng.
+- Quyền ghi bị giới hạn: chỉ được đề xuất hành động piggy_add khi người dùng nói rõ rằng họ đã thực sự bỏ tiền vào Heo đất và yêu cầu ghi nhận khoản đó.
+- Không đề xuất hành động cho kế hoạch tương lai, số tiền giả định, gửi ngân hàng, chuyển tiền, sửa/xóa sổ hoặc thay đổi mục tiêu.
+- Khi không có yêu cầu ghi nhận rõ ràng, bỏ hẳn trường action. Không suy đoán số tiền hoặc ngày.
+- Nếu có hành động, chỉ trả type=piggy_add, amountVnd là số nguyên VND dương, date là ngày YYYY-MM-DD không sau ngày asOf của snapshot.
+- Nếu trả action, trong câu trả lời phải nói đây là đề xuất chờ ứng dụng xử lý; tuyệt đối không nói đã ghi thành công.
+- Ứng dụng sẽ kiểm tra giới hạn và xác nhận trước khi ghi; bạn không thể tự ghi dữ liệu hay chuyển tiền.
 - Bảo vệ quyền riêng tư; không yêu cầu mật khẩu, mã OTP hoặc API key.`;
 
 function json(data: unknown, status = 200, headers: HeadersInit = {}) {
@@ -72,6 +78,35 @@ async function verifyFirebaseUser(request: Request, env: Env): Promise<string | 
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function validatePiggyAction(
+  candidate: unknown,
+  asOf: string | null,
+): { type: "piggy_add"; amountVnd: number; date: string } | null {
+  if (
+    !isRecord(candidate) ||
+    candidate.type !== "piggy_add" ||
+    !Number.isSafeInteger(candidate.amountVnd) ||
+    (candidate.amountVnd as number) <= 0 ||
+    (candidate.amountVnd as number) > MAX_PIGGY_ACTION_VND ||
+    typeof candidate.date !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(candidate.date) ||
+    asOf === null ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(asOf) ||
+    candidate.date > asOf
+  ) {
+    return null;
+  }
+  const parsedDate = new Date(candidate.date + "T00:00:00.000Z");
+  if (!Number.isFinite(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== candidate.date) {
+    return null;
+  }
+  return {
+    type: "piggy_add",
+    amountVnd: candidate.amountVnd as number,
+    date: candidate.date,
+  };
 }
 
 export default {
@@ -154,7 +189,27 @@ export default {
                 ].join("\n") }],
               },
             ],
-            generationConfig: { temperature: 0.35, maxOutputTokens: 1_400 },
+            generationConfig: {
+              temperature: 0.25,
+              maxOutputTokens: 1_400,
+              responseMimeType: "application/json",
+              responseSchema: {
+                type: "OBJECT",
+                properties: {
+                  answer: { type: "STRING" },
+                  action: {
+                    type: "OBJECT",
+                    properties: {
+                      type: { type: "STRING", enum: ["piggy_add"] },
+                      amountVnd: { type: "INTEGER" },
+                      date: { type: "STRING" },
+                    },
+                    required: ["type", "amountVnd", "date"],
+                  },
+                },
+                required: ["answer"],
+              },
+            },
           }),
           signal: AbortSignal.timeout(20_000),
         },
@@ -171,10 +226,27 @@ export default {
     const result = await geminiResponse.json() as {
       candidates?: Array<{ content?: { parts?: Array<{ text?: string }> }; finishReason?: string }>;
     };
-    const answer = result.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim();
-    if (!answer) return json({ error: "empty_ai_response" }, 502, cors);
+    const modelText = result.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim();
+    if (!modelText) return json({ error: "empty_ai_response" }, 502, cors);
+
+    let structured: unknown;
+    try {
+      structured = JSON.parse(modelText);
+    } catch {
+      return json({ error: "invalid_ai_response" }, 502, cors);
+    }
+    if (!isRecord(structured) || typeof structured.answer !== "string" || !structured.answer.trim()) {
+      return json({ error: "invalid_ai_response" }, 502, cors);
+    }
+
+    const asOf = typeof snapshot.asOf === "string" ? snapshot.asOf : null;
+    const action = validatePiggyAction(structured.action, asOf);
 
     // userId is verified for authorization only; financial data is not persisted by this Worker.
-    return json({ answer, finishReason: result.candidates?.[0]?.finishReason ?? null }, 200, cors);
+    return json({
+      answer: structured.answer,
+      action,
+      finishReason: result.candidates?.[0]?.finishReason ?? null,
+    }, 200, cors);
   },
 };

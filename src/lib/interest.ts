@@ -24,6 +24,8 @@ export type Settings = {
   reminderDay: number;
   reminderTime?: string;
   monthlyTarget: number;
+  /** Maximum per-entry amount Đôla may record in the piggy bank without a confirmation. 0 means always confirm. */
+  dolaAutoWriteLimitVnd?: number;
 };
 
 export const defaultSettings: Settings = {
@@ -31,6 +33,7 @@ export const defaultSettings: Settings = {
   reminderDay: 5,
   reminderTime: "09:00",
   monthlyTarget: 2_000_000,
+  dolaAutoWriteLimitVnd: 0,
 };
 
 export type Accrual = {

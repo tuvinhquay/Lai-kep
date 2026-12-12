@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "./worker.ts";
+import worker, { validatePiggyAction } from "./worker.ts";
 
 const env = {
   FIREBASE_PROJECT_ID: "q-bot-fx-c1d1e",
@@ -66,4 +66,41 @@ test("static GET requests are passed through to Workers Assets", async () => {
   const response = await worker.fetch(new Request("https://worker.example/"), env);
   assert.equal(response.status, 200);
   assert.equal(await response.text(), "app asset");
+});
+
+
+test("limited action validator accepts a valid piggy-bank contribution", () => {
+  assert.deepEqual(
+    validatePiggyAction({ type: "piggy_add", amountVnd: 50_000, date: "2026-12-12" }, "2026-12-12"),
+    { type: "piggy_add", amountVnd: 50_000, date: "2026-12-12" },
+  );
+});
+
+test("limited action validator rejects unsupported write types", () => {
+  assert.equal(
+    validatePiggyAction({ type: "deposit_create", amountVnd: 50_000, date: "2026-12-12" }, "2026-12-12"),
+    null,
+  );
+});
+
+test("limited action validator rejects invalid or future dates", () => {
+  assert.equal(
+    validatePiggyAction({ type: "piggy_add", amountVnd: 50_000, date: "2026-02-30" }, "2026-12-12"),
+    null,
+  );
+  assert.equal(
+    validatePiggyAction({ type: "piggy_add", amountVnd: 50_000, date: "2026-12-13" }, "2026-12-12"),
+    null,
+  );
+});
+
+test("limited action validator rejects unsafe amounts", () => {
+  assert.equal(
+    validatePiggyAction({ type: "piggy_add", amountVnd: 0, date: "2026-12-12" }, "2026-12-12"),
+    null,
+  );
+  assert.equal(
+    validatePiggyAction({ type: "piggy_add", amountVnd: 1_000_000_001, date: "2026-12-12" }, "2026-12-12"),
+    null,
+  );
 });
