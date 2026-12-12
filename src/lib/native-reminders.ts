@@ -223,6 +223,10 @@ export async function scheduleSavingsReminders(
   const staleIds = previousIds.filter((id) => !desiredIds.has(id));
   if (staleIds.length) {
     await LocalNotifications.cancel({ notifications: staleIds.map((id) => ({ id })) });
+    const staleDelivered = delivered.notifications.filter(({ id }) => staleIds.includes(id));
+    if (staleDelivered.length) {
+      await LocalNotifications.removeDeliveredNotifications({ notifications: staleDelivered.map(({ id }) => ({ id })) });
+    }
   }
   const previousIdSet = new Set(previousIds);
   const toSchedule = notifications
