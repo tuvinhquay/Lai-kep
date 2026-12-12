@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nextPiggyReminderDate, upcomingPiggyReminderDates } from "./reminder-dates.ts";
+import { nextPiggyReminderDate, upcomingPiggyReminderDates, upcomingMonthlyReminderDates } from "./reminder-dates.ts";
 
 test("weekly reminder returns today when selected weekday is today", () => {
   assert.equal(nextPiggyReminderDate(new Date(2026, 11, 12), "weekly", 6), "2026-12-12");
@@ -42,4 +42,26 @@ test("monthly piggy reminders build a stable monthly horizon", () => {
 test("piggy reminder horizon rejects invalid counts", () => {
   assert.deepEqual(upcomingPiggyReminderDates(new Date(2026, 11, 12), "weekly", 6, 0), []);
   assert.deepEqual(upcomingPiggyReminderDates(new Date(2026, 11, 12), "weekly", 6, 25), []);
+});
+
+
+test("monthly target reminder sends a catch-up today when the goal is still open", () => {
+  assert.deepEqual(
+    upcomingMonthlyReminderDates(new Date(2026, 11, 12), 5, false, 3),
+    ["2026-12-12", "2027-01-05", "2027-02-05"],
+  );
+});
+
+test("monthly target reminder skips the current cycle when its goal is met", () => {
+  assert.deepEqual(
+    upcomingMonthlyReminderDates(new Date(2026, 11, 12), 5, true, 3),
+    ["2027-01-05", "2027-02-05", "2027-03-05"],
+  );
+});
+
+test("monthly target reminder uses the selected future day in the current month", () => {
+  assert.deepEqual(
+    upcomingMonthlyReminderDates(new Date(2026, 11, 12), 20, false, 2),
+    ["2026-12-20", "2027-01-20"],
+  );
 });
