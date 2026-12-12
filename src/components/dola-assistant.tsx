@@ -14,6 +14,17 @@ import { Button } from "@/components/ui/button";
 type DolaAction = { type: "piggy_add"; amountVnd: number; date: string; status: "pending" | "recorded" };
 type ChatLine = { role: "user" | "assistant"; text: string; action?: DolaAction };
 
+function explicitlyRequestsPiggyRecord(message: string, amountVnd: number): boolean {
+  const normalized = message.toLocaleLowerCase("vi-VN");
+  const mentionsPiggy = /heo\s*đất|heo/.test(normalized);
+  const requestsRecord = /ghi(?:\s+nhận|\s+lại)?|bỏ\s+vào|thêm\s+vào|nạp\s+vào/.test(normalized);
+  if (!mentionsPiggy || !requestsRecord) return false;
+  const amounts = [...message.matchAll(/\d[\d.,]*/g)]
+    .map((match) => Number((match[0] ?? "").replace(/\D/g, "")))
+    .filter((value) => Number.isSafeInteger(value));
+  return amounts.includes(amountVnd);
+}
+
 const CONFIGURED_API_URL = (import.meta.env.VITE_DOLA_API_URL as string | undefined)?.replace(/\/$/, "") || "";
 const API_URL = CONFIGURED_API_URL || (!Capacitor.isNativePlatform() && typeof window !== "undefined" ? window.location.origin : "");
 
@@ -183,7 +194,7 @@ export function DolaAssistant() {
           date: proposed.date!,
           status: "pending",
         };
-        if (autoWriteLimit > 0 && action.amountVnd <= autoWriteLimit && action.date === formatDay(new Date())) {
+        if (autoWriteLimit > 0 && action.amountVnd <= autoWriteLimit && action.date === formatDay(new Date()) && explicitlyRequestsPiggyRecord(message, action.amountVnd)) {
           addPiggyEntry({ kind: "add", amount: action.amountVnd, date: action.date, note: "Đôla ghi theo yêu cầu của bạn" });
           action.status = "recorded";
         }
