@@ -153,16 +153,30 @@ export function DolaAssistant() {
     setMemory(readScopedStorage(memoryStorageKey, []));
   }, [storageScope, chatStorageKey, memoryStorageKey]);
   useEffect(() => {
-    if (loadedScope === storageScope) writeScopedStorage(chatStorageKey, lines.slice(-40));
+    if (loadedScope !== storageScope) return;
+    // Never persist pending write proposals: a crash after a write but before the chat status update
+    // must not leave a stale confirmation button that could record the same contribution twice.
+    const safeLines = lines.slice(-40).map((line) =>
+      line.action?.status === "recorded" ? line : { role: line.role, text: line.text },
+    );
+    writeScopedStorage(chatStorageKey, safeLines);
   }, [loadedScope, storageScope, chatStorageKey, lines]);
   useEffect(() => {
     if (loadedScope === storageScope) writeScopedStorage(memoryStorageKey, memory.slice(-30));
   }, [loadedScope, storageScope, memoryStorageKey, memory]);
 
-  function saveMemoryItem() {
-    const item = memoryDraft.trim().slice(0, 500);
+  function addMemoryItem(value: string) {
+    const item = value.trim().slice(0, 500);
     if (!item) return;
-    setMemory((current) => [...current.filter((entry) => entry !== item), item].slice(-30));
+    setMemory((current) => {
+      const next = [...current.filter((entry) => entry !== item), item].slice(-30);
+      while (JSON.stringify(next).length > 6_000) next.shift();
+      return next;
+    });
+  }
+
+  function saveMemoryItem() {
+    addMemoryItem(memoryDraft);
     setMemoryDraft("");
   }
 
@@ -327,8 +341,7 @@ export function DolaAssistant() {
               <p className="mb-1 text-[10px] font-bold uppercase tracking-wider opacity-70">{line.role === "assistant" ? "Đôla" : "Bạn"}</p>
               <p className="whitespace-pre-wrap">{line.text}</p>
               <button type="button" className="mt-2 text-[10px] font-semibold text-emerald-800 underline underline-offset-2" onClick={() => {
-                const note = line.text.trim().slice(0, 500);
-                if (note) setMemory((current) => [...current.filter((item) => item !== note), note].slice(-30));
+                addMemoryItem(line.text);
               }}>Lưu nội dung này vào bộ nhớ công việc</button>
               {line.action ? (
                 <div className="mt-3 rounded-xl border border-emerald-700/20 bg-bg p-3">
