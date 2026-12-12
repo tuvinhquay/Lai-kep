@@ -326,6 +326,10 @@ export function DolaAssistant() {
               : "max-w-[92%] rounded-2xl rounded-tr-sm bg-emerald-800 px-4 py-3 text-sm leading-6 text-white"}>
               <p className="mb-1 text-[10px] font-bold uppercase tracking-wider opacity-70">{line.role === "assistant" ? "Đôla" : "Bạn"}</p>
               <p className="whitespace-pre-wrap">{line.text}</p>
+              <button type="button" className="mt-2 text-[10px] font-semibold text-emerald-800 underline underline-offset-2" onClick={() => {
+                const note = line.text.trim().slice(0, 500);
+                if (note) setMemory((current) => [...current.filter((item) => item !== note), note].slice(-30));
+              }}>Lưu nội dung này vào bộ nhớ công việc</button>
               {line.action ? (
                 <div className="mt-3 rounded-xl border border-emerald-700/20 bg-bg p-3">
                   <p className="text-xs font-semibold text-emerald-900">Ghi Heo đất · {formatVnd(line.action.amountVnd)}</p>
