@@ -190,8 +190,10 @@ export async function scheduleSavingsReminders(
     for (let index = 0; index < 12; index += 1) {
       const targetYear = firstDate.getFullYear();
       const targetMonth = firstDate.getMonth() + index;
-      const targetDay = Math.min(settings.reminderDay, new Date(targetYear, targetMonth + 1, 0).getDate());
-      const dateKey = localDateKey(new Date(targetYear, targetMonth, targetDay));
+      const date = index === 0
+        ? firstDate
+        : new Date(targetYear, targetMonth, Math.min(settings.reminderDay, new Date(targetYear, targetMonth + 1, 0).getDate()));
+      const dateKey = localDateKey(date);
       const body = index === 0 && targetStillOpen
         ? "Mục tiêu tháng còn thiếu " + new Intl.NumberFormat("vi-VN").format(settings.monthlyTarget - actualThisMonth) + " đồng. Chỉ gửi trong khả năng của bạn."
         : "Đến ngày nhắc bạn đã chọn. Mở ứng dụng để cập nhật tiến độ tiết kiệm tháng này.";
