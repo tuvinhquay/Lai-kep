@@ -47,6 +47,8 @@ jobs:
         run: npm run typecheck
 
       - name: Build the fully local web app
+        env:
+          VITE_DOLA_API_URL: ${{ vars.DOLA_API_URL }}
         run: npm run build:capacitor
 
       - name: Upload offline web bundle
