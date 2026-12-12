@@ -87,3 +87,10 @@ Ngoài JSON thông thường, app có tùy chọn backup mã hóa AES-GCM 256-bi
 - Trên Termux, sau khi xác nhận đúng tệp khóa cũ, tạo chuỗi Base64 bằng lệnh `base64 "$HOME/.android/debug.keystore" | tr -d '\n'`. Thêm kết quả trực tiếp vào GitHub → Settings → Secrets and variables → Actions → New repository secret, tên `ANDROID_DEBUG_KEYSTORE_BASE64`. Không gửi chuỗi này trong chat, không ghi vào mã nguồn và không commit vào Git.
 - Trước khi build, workflow kiểm tra Firebase project, Android package, app ID và SHA-1 của chứng chỉ thực tế. Nếu không khớp, APK không được phát hành.
 - Sau khi Worker Cloudflare được triển khai, thêm Repository Variable `DOLA_API_URL` chứa URL Worker công khai để bản Android kết nối Đôla; đây không phải secret.
+
+## Quyền ghi dữ liệu của Đôla
+
+- Đôla chỉ được đề xuất ghi nhận khoản tiền người dùng nói rõ là đã bỏ vào Heo đất; không được tự mở sổ ngân hàng, chuyển tiền, sửa/xóa giao dịch hoặc thay đổi mục tiêu.
+- Giới hạn tự ghi mặc định là 0 đồng/lần, nghĩa là mọi khoản đều cần người dùng bấm xác nhận. Người dùng có thể đặt giới hạn từ 0 đến 5.000.000 đồng/lần trong mục Cài đặt.
+- Chỉ khoản có số tiền ghi rõ, ngày hôm nay và nằm trong giới hạn đã đặt mới có thể tự ghi. Trường hợp khác phải xác nhận trên thẻ đề xuất.
+- Worker/Gemini không có quyền ghi trực tiếp vào dữ liệu; ứng dụng xác thực action rồi mới ghi vào Heo đất cục bộ của tài khoản đang hoạt động.
