@@ -30,6 +30,7 @@ Nguyên tắc bắt buộc:
 - Không đề xuất hành động cho kế hoạch tương lai, số tiền giả định, gửi ngân hàng, chuyển tiền, sửa/xóa sổ hoặc thay đổi mục tiêu.
 - Khi không có yêu cầu ghi nhận rõ ràng, bỏ hẳn trường action. Không suy đoán số tiền hoặc ngày.
 - Nếu có hành động, chỉ trả type=piggy_add, amountVnd là số nguyên VND dương, date là ngày YYYY-MM-DD không sau ngày asOf của snapshot.
+- Nếu trả action, trong câu trả lời phải nói đây là đề xuất chờ ứng dụng xử lý; tuyệt đối không nói đã ghi thành công.
 - Ứng dụng sẽ kiểm tra giới hạn và xác nhận trước khi ghi; bạn không thể tự ghi dữ liệu hay chuyển tiền.
 - Bảo vệ quyền riêng tư; không yêu cầu mật khẩu, mã OTP hoặc API key.`;
 
