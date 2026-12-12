@@ -56,7 +56,7 @@ export const SMALL_SAVINGS_PRODUCTS: SmallSavingsProduct[] = [
     productName: "Tiết kiệm gửi góp không theo định kỳ",
     type: "contribution",
     minimumInitialVnd: 100_000,
-    sourceUrl: "https://www.agribank.com.vn/vn/ca-nhan/san-pham/dtl1/!/p/z0/jYzBCsIwEES_psdlY6mtHkVE6UkRoc1F1hqSNbppJYr-vaX1LN5m3jwGNVaohZ5sKXIQuva91vkxnayyTbZX2_VUzdQuL8pDWsxTtVRYov4t9A986Tq9QN0EieYVsSJ7IvGJagjEkSTKPhgiGwGydx63oX55BM_mNrAxDoMNLXgXxEJ0JsCZxYF__2dh63X9Ab2LhIM%21/",
+    sourceUrl: "https://www.agribank.com.vn/vn/ca-nhan/san-pham/dtl1/%21ut/p/z0/jYzBCsIwEES_psdlY6mtHkVE6UkRoc1F1hqSNbppJYr-vaX1LN5m3jwGNVaohZ5sKXIQuva91vkxnayyTbZX2_VUzdQuL8pDWsxTtVRYov4t9A986Tq9QN0EieYVsSJ7IvGJagjEkSTKPhgiGwGydx63oX55BM_mNrAxDoMNLXgXxEJ0JsCZxYF__2dh63X9Ab2LhIM%21/",
     sourceLabel: "Trang sản phẩm Agribank",
     note: "Sản phẩm gửi góp công bố mức tối thiểu 100.000đ; điều kiện và kỳ hạn theo sản phẩm Agribank.",
   },
