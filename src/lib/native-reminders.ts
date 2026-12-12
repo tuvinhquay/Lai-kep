@@ -5,7 +5,7 @@ import type { ContributionSchedule } from "@/lib/contribution-schedules";
 import { upcomingScheduleOccurrences } from "@/lib/contribution-schedules";
 import { maturityDateFor } from "@/lib/deposit-contract";
 import { summarizePiggy, type PiggyEntry } from "@/lib/piggy-bank";
-import { localDateKey, upcomingPiggyReminderDates } from "@/lib/reminder-dates";
+import { localDateKey, upcomingMonthlyReminderDates, upcomingPiggyReminderDates } from "@/lib/reminder-dates";
 
 export type ReminderPermission = "granted" | "denied" | "prompt" | "unsupported";
 export type PiggyReminderConfig = {
@@ -176,24 +176,8 @@ export async function scheduleSavingsReminders(
   if (settings.monthlyTarget > 0) {
     const actualThisMonth = summarize(deposits, today).deposited;
     const targetStillOpen = actualThisMonth < settings.monthlyTarget;
-    const year = today.getFullYear();
-    const month = today.getMonth();
-    const day = Math.min(Math.max(1, settings.reminderDay), new Date(year, month + 1, 0).getDate());
-    let firstDate = new Date(year, month, day);
-    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    if (!targetStillOpen) {
-      firstDate = new Date(year, month + 1, Math.min(settings.reminderDay, new Date(year, month + 2, 0).getDate()));
-    } else if (firstDate.getTime() < todayStart.getTime()) {
-      // If the selected reminder day passed and the target is still short, send one catch-up reminder.
-      firstDate = todayStart;
-    }
-    for (let index = 0; index < 12; index += 1) {
-      const targetYear = firstDate.getFullYear();
-      const targetMonth = firstDate.getMonth() + index;
-      const date = index === 0
-        ? firstDate
-        : new Date(targetYear, targetMonth, Math.min(settings.reminderDay, new Date(targetYear, targetMonth + 1, 0).getDate()));
-      const dateKey = localDateKey(date);
+    const dates = upcomingMonthlyReminderDates(today, settings.reminderDay, !targetStillOpen, 12);
+    for (const [index, dateKey] of dates.entries()) {
       const body = index === 0 && targetStillOpen
         ? "Mục tiêu tháng còn thiếu " + new Intl.NumberFormat("vi-VN").format(settings.monthlyTarget - actualThisMonth) + " đồng. Chỉ gửi trong khả năng của bạn."
         : "Đến ngày nhắc bạn đã chọn. Mở ứng dụng để cập nhật tiến độ tiết kiệm tháng này.";
