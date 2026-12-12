@@ -11,6 +11,7 @@ import { AccountBackupPanel } from "@/components/account-backup-panel";
 import { DepositDialog } from "@/components/deposit-dialog";
 import { DailyInterestPanel } from "@/components/daily-interest-panel";
 import { DolaAssistant } from "@/components/dola-assistant";
+import { SmallSavingsBankList } from "@/components/small-savings-bank-list";
 import { GrowthChart } from "@/components/growth-chart";
 import { SavingsReports } from "@/components/savings-reports";
 import { FinancialAnalytics } from "@/components/financial-analytics";
@@ -45,7 +46,7 @@ function useReady() {
   return ready;
 }
 
-type FeatureKey = "dola" | "compound" | "deposits" | "simulator" | "piggy-bank" | "schedule" | "maturity" | "planner" | "reports" | "analytics" | "guide" | "backup" | "settings" | "daily-interest";
+type FeatureKey = "dola" | "compound" | "deposits" | "simulator" | "piggy-bank" | "schedule" | "small-banks" | "maturity" | "planner" | "reports" | "analytics" | "guide" | "backup" | "settings" | "daily-interest";
 
 const FEATURE_GROUPS = [
   { title: "TRỢ LÝ TÀI CHÍNH", items: [
@@ -64,6 +65,7 @@ const FEATURE_GROUPS = [
   { title: "TÍCH LŨY", items: [
     { id: "piggy-bank", label: "Heo đất", description: "Gom tiền nhỏ và chốt thành khoản gửi", icon: PiggyBank, meta: "Tiết kiệm nhỏ" },
     { id: "schedule", label: "Lịch gửi định kỳ", description: "Nhắc ngày gửi và ghi nhận sau giao dịch", icon: CalendarClock, meta: "Nhắc lịch" },
+    { id: "small-banks", label: "Ngân hàng gửi nhỏ", description: "Sản phẩm tiết kiệm có mức mở từ 100.000 đến 300.000đ", icon: Wallet, meta: "Gửi nhỏ" },
   ]},
   { title: "ĐÁO HẠN & KẾ HOẠCH", items: [
     { id: "maturity", label: "Đáo hạn & dòng tiền", description: "Theo dõi sổ đến hạn và tiền dự kiến nhận", icon: Clock3, meta: "Đáo hạn" },
@@ -81,7 +83,7 @@ const FEATURE_GROUPS = [
 const FEATURE_TITLES: Record<FeatureKey, string> = {
   dola: "Đôla – Trợ lý tài chính",
   compound: "Máy tính lãi kép", deposits: "Các lần gửi", simulator: "Mô phỏng từng sổ", "piggy-bank": "Heo đất",
-  schedule: "Lịch gửi định kỳ", maturity: "Đáo hạn & dòng tiền", planner: "Kế hoạch dài hạn",
+  schedule: "Lịch gửi định kỳ", "small-banks": "Ngân hàng gửi nhỏ", maturity: "Đáo hạn & dòng tiền", planner: "Kế hoạch dài hạn",
   reports: "Báo cáo & lịch sử", analytics: "Phân tích & biểu đồ", guide: "Cẩm nang sử dụng", backup: "Sao lưu & tài khoản",
   settings: "Cài đặt",
   "daily-interest": "Lãi kép theo ngày",
@@ -384,6 +386,7 @@ export function Dashboard() {
               {activeFeature === "simulator" ? <DailySavingsSimulator /> : null}
               {activeFeature === "piggy-bank" ? <PiggyBankPanel /> : null}
               {activeFeature === "schedule" ? <SchedulePanel today={today ?? new Date()} /> : null}
+              {activeFeature === "small-banks" ? <SmallSavingsBankList /> : null}
               {activeFeature === "maturity" ? <div className="flex flex-col gap-4"><MaturityAlerts deposits={deposits} today={today ?? new Date()} /><MaturityCashflowPanel deposits={deposits} today={today ?? new Date()} /></div> : null}
               {activeFeature === "planner" ? <div className="flex flex-col gap-4"><LongTermPlanner />{today && ready ? <GrowthChart points={points} showPlan={settings.monthlyTarget > 0} /> : null}</div> : null}
               {activeFeature === "reports" ? <SavingsReports deposits={deposits} settlements={settlements} /> : null}
