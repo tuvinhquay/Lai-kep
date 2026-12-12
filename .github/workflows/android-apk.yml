@@ -57,45 +57,34 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Restore stable Android debug signing key
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: lai-kep-android-debug-key-v1
-
-      - name: Create debug signing key and show Firebase SHA-1
+      - name: Restore original Android debug signing key
         id: signing
+        env:
+          ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
         shell: bash
         run: |
           mkdir -p "$HOME/.android"
-          if [ ! -f "$HOME/.android/debug.keystore" ]; then
-            keytool -genkeypair -v \
-              -keystore "$HOME/.android/debug.keystore" \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -dname "CN=Android Debug,O=Android,C=US" \
-              -keyalg RSA -keysize 2048 -validity 10000
+          if [ -z "$ANDROID_DEBUG_KEYSTORE_BASE64" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::APK build is skipped until the original Android debug keystore is saved as the repository secret ANDROID_DEBUG_KEYSTORE_BASE64."
+            {
+              echo "### APK signing prerequisite"
+              echo "The offline web bundle can still be built. APK packaging is skipped until the original Firebase-registered debug keystore is supplied securely as ANDROID_DEBUG_KEYSTORE_BASE64."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
-          keytool -list -v \
-            -keystore "$HOME/.android/debug.keystore" \
-            -storepass android -alias androiddebugkey > signing.txt
+          printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey > signing.txt
           SHA1="$(grep -m1 'SHA1:' signing.txt | sed 's/.*SHA1: *//')"
+          echo "configured=true" >> "$GITHUB_OUTPUT"
           echo "sha1=$SHA1" >> "$GITHUB_OUTPUT"
           {
-            echo "### Firebase Android setup"
+            echo "### Original Android signing key"
             echo "Package name: vn.q89.laikep"
             echo "Debug SHA-1: $SHA1"
-            echo "Add this Android app and SHA-1 in Firebase, download its google-services.json, then save the base64 content as the repository secret `GOOGLE_SERVICES_JSON_BASE64`."
+            echo "The final APK must match this certificate and the Firebase Android OAuth configuration."
           } >> "$GITHUB_STEP_SUMMARY"
           grep -E 'SHA1:|SHA256:' signing.txt
-
-      - name: Save stable Android debug signing key
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: lai-kep-android-debug-key-v1
 
       - name: Check Firebase Android configuration
         id: firebase
@@ -111,7 +100,7 @@ jobs:
           fi
 
       - name: Create Android project and install app icons
-        if: steps.firebase.outputs.configured == 'true'
+        if: steps.firebase.outputs.configured == 'true' && steps.signing.outputs.configured == 'true'
         run: |
           mkdir -p assets
           cp public/icons/app-icon.png.png assets/icon.png
@@ -164,14 +153,14 @@ jobs:
           PY
 
       - name: Set a fresh installable Android version
-        if: steps.firebase.outputs.configured == 'true'
+        if: steps.firebase.outputs.configured == 'true' && steps.signing.outputs.configured == 'true'
         run: |
           sed -i "s/versionCode 1/versionCode $GITHUB_RUN_NUMBER/" android/app/build.gradle
           sed -i "s/versionName '1.0'/versionName '1.0.$GITHUB_RUN_NUMBER'/" android/app/build.gradle
           grep -E 'versionCode|versionName' android/app/build.gradle
 
       - name: Configure Firebase native Google Sign-In
-        if: steps.firebase.outputs.configured == 'true'
+        if: steps.firebase.outputs.configured == 'true' && steps.signing.outputs.configured == 'true'
         env:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         shell: bash
@@ -184,13 +173,13 @@ jobs:
           npx cap sync android
 
       - name: Build debug APK
-        if: steps.firebase.outputs.configured == 'true'
+        if: steps.firebase.outputs.configured == 'true' && steps.signing.outputs.configured == 'true'
         run: |
           cd android
           ./gradlew assembleDebug
 
       - name: Verify the APK signing certificate matches Firebase SHA-1
-        if: steps.firebase.outputs.configured == 'true'
+        if: steps.firebase.outputs.configured == 'true' && steps.signing.outputs.configured == 'true'
         shell: bash
         run: |
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
@@ -215,7 +204,7 @@ jobs:
             echo "Result: matches the Firebase Android OAuth certificate."
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload installable APK
-        if: steps.firebase.outputs.configured == 'true'
+        if: steps.firebase.outputs.configured == 'true' && steps.signing.outputs.configured == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: lai-kep-debug-apk
