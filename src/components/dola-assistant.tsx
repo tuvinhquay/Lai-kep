@@ -17,8 +17,9 @@ type ChatLine = { role: "user" | "assistant"; text: string; action?: DolaAction 
 function explicitlyRequestsPiggyRecord(message: string, amountVnd: number): boolean {
   const normalized = message.toLocaleLowerCase("vi-VN");
   const mentionsPiggy = /heo\s*đất|heo/.test(normalized);
-  const requestsRecord = /ghi(?:\s+nhận|\s+lại)?|bỏ\s+vào|thêm\s+vào|nạp\s+vào/.test(normalized);
-  if (!mentionsPiggy || !requestsRecord) return false;
+  const negated = /(?:không|đừng|chưa)\s+(?:cần\s+)?(?:ghi|bỏ|thêm|nạp)/.test(normalized);
+  const requestsRecord = /ghi(?:\s+nhận|\s+lại)?|bỏ(?:\s+\d[\d.,]*)?\s+vào|thêm(?:\s+\d[\d.,]*)?\s+vào|nạp(?:\s+\d[\d.,]*)?\s+vào/.test(normalized);
+  if (!mentionsPiggy || !requestsRecord || negated) return false;
   const amounts = [...message.matchAll(/\d[\d.,]*/g)]
     .map((match) => Number((match[0] ?? "").replace(/\D/g, "")))
     .filter((value) => Number.isSafeInteger(value));
