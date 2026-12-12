@@ -290,7 +290,7 @@ export function DolaAssistant() {
         </div>
         <p className="mt-2 flex items-start gap-2 text-[11px] leading-5 text-muted">
           <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
-          Đôla chỉ được ghi khoản bỏ Heo đất theo yêu cầu rõ ràng. Mức tự ghi tối đa hiện đặt là 
+          Đôla chỉ được ghi khoản bỏ Heo đất theo yêu cầu rõ ràng. Mức tự ghi tối đa hiện đặt là {formatVnd(autoWriteLimit)}/lần; khoản vượt giới hạn cần bạn xác nhận. Đôla không được sửa/xóa sổ, tạo tiền gửi ngân hàng hay chuyển tiền.
         </p>
       </div>
     </section>
