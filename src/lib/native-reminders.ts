@@ -95,7 +95,14 @@ export async function scheduleSavingsReminders(
 ): Promise<number> {
   if (!Capacitor.isNativePlatform()) return 0;
   const permission = await getReminderPermission();
-  if (permission !== "granted") return 0;
+  if (permission !== "granted") {
+    const previousIds = readOwnedReminderIds();
+    if (previousIds.length) {
+      await LocalNotifications.cancel({ notifications: previousIds.map((id) => ({ id })) });
+    }
+    saveOwnedReminderIds([]);
+    return 0;
+  }
 
   const notifications: Array<{
     id: number;
