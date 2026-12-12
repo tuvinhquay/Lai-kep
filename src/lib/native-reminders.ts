@@ -119,7 +119,7 @@ export async function scheduleSavingsReminders(
     if (at <= now) at.setTime(now.getTime() + 60_000);
     if (notifications.length >= MAX_SCHEDULED_NOTIFICATIONS) return;
     notifications.push({
-      id: notificationId(id),
+      id: notificationId([id, time, title, body].join(":")),
       title,
       body,
       schedule: { at, allowWhileIdle: true },
