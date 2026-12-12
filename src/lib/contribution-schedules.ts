@@ -54,6 +54,31 @@ export function nextScheduleOccurrence(schedule: ContributionSchedule, today: Da
   return null;
 }
 
+/** One overdue occurrence plus a bounded horizon of upcoming reminders. */
+export function upcomingScheduleOccurrences(
+  schedule: ContributionSchedule,
+  today: Date,
+  futureLimit = 12,
+): string[] {
+  if (!schedule.active || !Number.isInteger(futureLimit) || futureLimit < 1) return [];
+  const todayKey = formatDay(today);
+  const completed = new Set(schedule.completedDates ?? []);
+  let overdue: string | null = null;
+  const upcoming: string[] = [];
+  for (let index = 0; index < 10000; index += 1) {
+    const date = formatDay(occurrenceAt(schedule, index));
+    if (schedule.endDate && date > schedule.endDate) break;
+    if (completed.has(date)) continue;
+    if (date < todayKey) {
+      if (overdue === null) overdue = date;
+      continue;
+    }
+    upcoming.push(date);
+    if (upcoming.length >= futureLimit) break;
+  }
+  return overdue ? [overdue, ...upcoming] : upcoming;
+}
+
 export function isScheduleDue(schedule: ContributionSchedule, today: Date): boolean {
   const next = nextScheduleOccurrence(schedule, today);
   return next !== null && next <= formatDay(today);

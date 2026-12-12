@@ -2,10 +2,10 @@ import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { summarize, type Deposit, type Settings } from "@/lib/interest";
 import type { ContributionSchedule } from "@/lib/contribution-schedules";
-import { nextScheduleOccurrence } from "@/lib/contribution-schedules";
+import { upcomingScheduleOccurrences } from "@/lib/contribution-schedules";
 import { maturityDateFor } from "@/lib/deposit-contract";
 import { summarizePiggy, type PiggyEntry } from "@/lib/piggy-bank";
-import { localDateKey, nextPiggyReminderDate } from "@/lib/reminder-dates";
+import { localDateKey, upcomingMonthlyReminderDates, upcomingPiggyReminderDates } from "@/lib/reminder-dates";
 
 export type ReminderPermission = "granted" | "denied" | "prompt" | "unsupported";
 export type PiggyReminderConfig = {
@@ -16,6 +16,7 @@ export type PiggyReminderConfig = {
 };
 
 const OWNED_REMINDER_IDS_KEY = "lai-kep-native-reminder-ids";
+const MAX_SCHEDULED_NOTIFICATIONS = 400;
 
 function notificationId(value: string): number {
   let hash = 2166136261;
@@ -94,7 +95,14 @@ export async function scheduleSavingsReminders(
 ): Promise<number> {
   if (!Capacitor.isNativePlatform()) return 0;
   const permission = await getReminderPermission();
-  if (permission !== "granted") return 0;
+  if (permission !== "granted") {
+    const previousIds = readOwnedReminderIds();
+    if (previousIds.length) {
+      await LocalNotifications.cancel({ notifications: previousIds.map((id) => ({ id })) });
+    }
+    saveOwnedReminderIds([]);
+    return 0;
+  }
 
   const notifications: Array<{
     id: number;
@@ -103,14 +111,18 @@ export async function scheduleSavingsReminders(
     schedule: { at: Date; allowWhileIdle: boolean };
     channelId: string;
     smallIcon: string;
+    expired: boolean;
   }> = [];
   const now = new Date();
   const key = localDateKey(today);
   const push = (id: string, title: string, body: string, dateKey: string, time: string) => {
     const at = atTime(dateKey, time);
-    if (at <= now) at.setTime(now.getTime() + 60_000);
+    const expired = at <= now;
+    if (expired) at.setTime(now.getTime() + 60_000);
+    if (notifications.length >= MAX_SCHEDULED_NOTIFICATIONS) return;
     notifications.push({
-      id: notificationId(id),
+      id: notificationId([id, time, title, body].join(":")),
+      expired,
       title,
       body,
       schedule: { at, allowWhileIdle: true },
@@ -131,25 +143,35 @@ export async function scheduleSavingsReminders(
     );
   }
 
+  const scheduleHorizon = {
+    daily: 30,
+    weekly: 12,
+    monthly: 12,
+    quarterly: 4,
+    yearly: 2,
+  } as const;
   for (const schedule of schedules) {
     if (!schedule.active) continue;
-    const next = nextScheduleOccurrence(schedule, today);
-    if (!next || (schedule.endDate && next > schedule.endDate)) continue;
-    push(
-      "schedule:" + schedule.id + ":" + next,
-      "Đến lịch gửi tiết kiệm",
-      schedule.name + " · " + new Intl.NumberFormat("vi-VN").format(schedule.amount) + " đồng. Đây là lời nhắc, ứng dụng không tự chuyển tiền.",
-      next,
-      schedule.reminderTime ?? "09:00",
-    );
+    const occurrences = upcomingScheduleOccurrences(schedule, today, scheduleHorizon[schedule.frequency]);
+    for (const dateKey of occurrences) {
+      push(
+        "schedule:" + schedule.id + ":" + dateKey,
+        "Đến lịch gửi tiết kiệm",
+        schedule.name + " · " + new Intl.NumberFormat("vi-VN").format(schedule.amount) + " đồng. Đây là lời nhắc, ứng dụng không tự chuyển tiền.",
+        dateKey,
+        schedule.reminderTime ?? "09:00",
+      );
+    }
   }
 
-  // Only schedule a piggy-bank reminder while the user's target is still unmet.
+  // Schedule a bounded future horizon so reminders continue while the app is closed.
   if (piggy && piggy.goal > 0) {
     const balance = summarizePiggy(piggy.entries).balance;
     const shortfall = Math.max(0, piggy.goal - balance);
-    const dateKey = nextPiggyReminderDate(today, piggy.frequency, piggy.day);
-    if (shortfall > 0 && dateKey) {
+    const dates = shortfall > 0
+      ? upcomingPiggyReminderDates(today, piggy.frequency, piggy.day, 12)
+      : [];
+    for (const dateKey of dates) {
       push(
         "piggy-goal:" + dateKey,
         "Nhắc tích lũy Heo đất",
@@ -160,32 +182,23 @@ export async function scheduleSavingsReminders(
     }
   }
 
-  // Smart monthly reminder: skip this month when the target is already met.
+  // Keep a 12-month reminder horizon, skipping the current cycle if its target is met.
   if (settings.monthlyTarget > 0) {
     const actualThisMonth = summarize(deposits, today).deposited;
     const targetStillOpen = actualThisMonth < settings.monthlyTarget;
-    const year = today.getFullYear();
-    const month = today.getMonth();
-    const day = Math.min(Math.max(1, settings.reminderDay), new Date(year, month + 1, 0).getDate());
-    let date = new Date(year, month, day);
-    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    if (!targetStillOpen) {
-      date = new Date(year, month + 1, Math.min(settings.reminderDay, new Date(year, month + 2, 0).getDate()));
-    } else if (date.getTime() < todayStart.getTime()) {
-      // If the selected reminder day has passed and the target is still short,
-      // issue one catch-up reminder now rather than silently waiting a month.
-      date = todayStart;
-    }
-    const dateKey = localDateKey(date);
-    push(
-      "monthly-target:" + dateKey,
-      "Nhắc mục tiêu tiết kiệm tháng",
-      targetStillOpen
+    const dates = upcomingMonthlyReminderDates(today, settings.reminderDay, !targetStillOpen, 12);
+    for (const [index, dateKey] of dates.entries()) {
+      const body = index === 0 && targetStillOpen
         ? "Mục tiêu tháng còn thiếu " + new Intl.NumberFormat("vi-VN").format(settings.monthlyTarget - actualThisMonth) + " đồng. Chỉ gửi trong khả năng của bạn."
-        : "Mục tiêu tháng này đã hoàn thành. Đây là lời nhắc cho chu kỳ tiếp theo.",
-      dateKey,
-      settings.reminderTime ?? "09:00",
-    );
+        : "Đến ngày nhắc bạn đã chọn. Mở ứng dụng để cập nhật tiến độ tiết kiệm tháng này.";
+      push(
+        "monthly-target:" + dateKey,
+        "Nhắc mục tiêu tiết kiệm tháng",
+        body,
+        dateKey,
+        settings.reminderTime ?? "09:00",
+      );
+    }
   }
 
   await LocalNotifications.createChannel({
@@ -210,7 +223,14 @@ export async function scheduleSavingsReminders(
   if (staleIds.length) {
     await LocalNotifications.cancel({ notifications: staleIds.map((id) => ({ id })) });
   }
-  const toSchedule = notifications.filter(({ id }) => !pendingIds.has(id) && !deliveredIds.has(id));
+  const previousIdSet = new Set(previousIds);
+  const toSchedule = notifications
+    .filter(({ id, expired }) =>
+      !pendingIds.has(id) &&
+      !deliveredIds.has(id) &&
+      !(expired && previousIdSet.has(id)),
+    )
+    .map(({ expired: _expired, ...notification }) => notification);
   if (toSchedule.length) await LocalNotifications.schedule({ notifications: toSchedule });
   saveOwnedReminderIds([...desiredIds]);
   return desiredIds.size;
