@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { Bot, Send, LoaderCircle, Sparkles, ShieldCheck } from "lucide-react";
 import { firebaseAuth } from "@/lib/firebase";
 import { useSavings } from "@/lib/savings-store";
@@ -12,7 +13,8 @@ import { Button } from "@/components/ui/button";
 
 type ChatLine = { role: "user" | "assistant"; text: string };
 
-const API_URL = (import.meta.env.VITE_DOLA_API_URL as string | undefined)?.replace(/\/$/, "") || (typeof window !== "undefined" ? window.location.origin : "");
+const CONFIGURED_API_URL = (import.meta.env.VITE_DOLA_API_URL as string | undefined)?.replace(/\/$/, "") || "";
+const API_URL = CONFIGURED_API_URL || (!Capacitor.isNativePlatform() && typeof window !== "undefined" ? window.location.origin : "");
 
 function buildFinancialSnapshot() {
   const state = useSavings.getState();
