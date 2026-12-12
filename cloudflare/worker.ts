@@ -151,7 +151,7 @@ export default {
                   "",
                   "YÊU CẦU NGƯỜI DÙNG:",
                   body.message,
-                ].join("\\n") }],
+                ].join("\n") }],
               },
             ],
             generationConfig: { temperature: 0.35, maxOutputTokens: 1_400 },
