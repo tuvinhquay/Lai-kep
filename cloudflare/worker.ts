@@ -79,6 +79,35 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+export function validatePiggyAction(
+  candidate: unknown,
+  asOf: string | null,
+): { type: "piggy_add"; amountVnd: number; date: string } | null {
+  if (
+    !isRecord(candidate) ||
+    candidate.type !== "piggy_add" ||
+    !Number.isSafeInteger(candidate.amountVnd) ||
+    (candidate.amountVnd as number) <= 0 ||
+    (candidate.amountVnd as number) > MAX_PIGGY_ACTION_VND ||
+    typeof candidate.date !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(candidate.date) ||
+    asOf === null ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(asOf) ||
+    candidate.date > asOf
+  ) {
+    return null;
+  }
+  const parsedDate = new Date(candidate.date + "T00:00:00.000Z");
+  if (!Number.isFinite(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== candidate.date) {
+    return null;
+  }
+  return {
+    type: "piggy_add",
+    amountVnd: candidate.amountVnd as number,
+    date: candidate.date,
+  };
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const origin = allowedOrigin(request, env);
@@ -209,31 +238,8 @@ export default {
       return json({ error: "invalid_ai_response" }, 502, cors);
     }
 
-    let action: { type: "piggy_add"; amountVnd: number; date: string } | null = null;
-    const candidate = structured.action;
-    const asOf = typeof snapshot.asOf === "string" && /^\d{4}-\d{2}-\d{2}$/.test(snapshot.asOf)
-      ? snapshot.asOf
-      : null;
-    if (
-      isRecord(candidate) &&
-      candidate.type === "piggy_add" &&
-      Number.isSafeInteger(candidate.amountVnd) &&
-      (candidate.amountVnd as number) > 0 &&
-      (candidate.amountVnd as number) <= MAX_PIGGY_ACTION_VND &&
-      typeof candidate.date === "string" &&
-      /^\d{4}-\d{2}-\d{2}$/.test(candidate.date) &&
-      asOf !== null &&
-      candidate.date <= asOf
-    ) {
-      const parsedDate = new Date(candidate.date + "T00:00:00.000Z");
-      if (Number.isFinite(parsedDate.getTime()) && parsedDate.toISOString().slice(0, 10) === candidate.date) {
-        action = {
-          type: "piggy_add",
-          amountVnd: candidate.amountVnd as number,
-          date: candidate.date,
-        };
-      }
-    }
+    const asOf = typeof snapshot.asOf === "string" ? snapshot.asOf : null;
+    const action = validatePiggyAction(structured.action, asOf);
 
     // userId is verified for authorization only; financial data is not persisted by this Worker.
     return json({
