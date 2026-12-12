@@ -176,7 +176,7 @@ export function DolaAssistant() {
         && typeof proposed.date === "string"
         && /^\d{4}-\d{2}-\d{2}$/.test(proposed.date)
         && proposed.date <= formatDay(new Date());
-      if (validAction) {
+      if (validAction && proposed) {
         const action: DolaAction = {
           type: "piggy_add",
           amountVnd: proposed.amountVnd!,
