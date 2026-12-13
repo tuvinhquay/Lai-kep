@@ -2,20 +2,14 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Bot, X } from "lucide-react";
 import { DolaAssistant } from "@/components/dola-assistant";
-import { useFirebaseAuth } from "@/components/firebase-auth-provider";
 
 export function DolaGlobalWidget() {
-  const { user, pending } = useFirebaseAuth();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => setMounted(true), []);
 
-  useEffect(() => {
-    if (!user) setOpen(false);
-  }, [user]);
-
-  if (!mounted || pending || !user) return null;
+  if (!mounted) return null;
 
   return createPortal(
     <>
