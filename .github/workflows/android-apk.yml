@@ -19,8 +19,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout build workflow branch
         uses: actions/checkout@v4
+
+      - name: Checkout Đôla app source without ZaloPay UI
+        run: |
+          git fetch origin feat/dola-global-memory-ui
+          git checkout FETCH_HEAD
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -46,6 +51,8 @@ jobs:
         run: npm run typecheck
 
       - name: Build the fully local web app
+        env:
+          VITE_DOLA_API_URL: ${{ vars.DOLA_API_URL }}
         run: npm run build:capacitor
 
       - name: Upload offline web bundle
