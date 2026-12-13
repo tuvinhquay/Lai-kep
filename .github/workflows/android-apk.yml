@@ -7,6 +7,7 @@ on:
       - feat/android-capacitor-rebuild
       - feat/android-reminders-bank-minimum-biometric
       - feat/dola-cloudflare-foundation
+      - feat/dola-global-memory-ui
   workflow_dispatch:
 
 concurrency:
@@ -59,25 +60,37 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Restore original Android debug signing key
+      - name: Restore original Android debug signing key from Actions cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: lai-kep-android-debug-key-v1
+
+      - name: Verify original Android debug signing key
         id: signing
         env:
           ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
         shell: bash
         run: |
           mkdir -p "$HOME/.android"
-          if [ -z "$ANDROID_DEBUG_KEYSTORE_BASE64" ]; then
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::APK build is skipped until the original Android debug keystore is saved as the repository secret ANDROID_DEBUG_KEYSTORE_BASE64."
-            {
-              echo "### APK signing prerequisite"
-              echo "The offline web bundle can still be built. APK packaging is skipped until the original Firebase-registered debug keystore is supplied securely as ANDROID_DEBUG_KEYSTORE_BASE64."
-            } >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+          if [ ! -s "$HOME/.android/debug.keystore" ]; then
+            if [ -z "$ANDROID_DEBUG_KEYSTORE_BASE64" ]; then
+              echo "configured=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::No cached original signing key was available; APK packaging is skipped safely."
+              {
+                echo "### APK signing prerequisite"
+                echo "No original Android debug keystore was found in the existing Actions cache or optional repository secret."
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
           fi
-          printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
           keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey > signing.txt
           SHA1="$(grep -m1 'SHA1:' signing.txt | sed 's/.*SHA1: *//')"
+          if [ -z "$SHA1" ]; then
+            echo "::error::Could not read the original Android signing certificate."
+            exit 1
+          fi
           echo "configured=true" >> "$GITHUB_OUTPUT"
           echo "sha1=$SHA1" >> "$GITHUB_OUTPUT"
           {

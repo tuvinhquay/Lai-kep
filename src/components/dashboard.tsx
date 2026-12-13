@@ -31,7 +31,7 @@ import {
 import {
   formatDay, formatPercent, formatVnd, formatVietnameseDate, parseDay, parsePercent, parseVnd,
 } from "@/lib/money";
-import { useSavings } from "@/lib/savings-store";
+import { getSavingsAccountScope, useSavings } from "@/lib/savings-store";
 import { cn } from "@/lib/utils";
 
 function useReady() {
@@ -127,7 +127,7 @@ export function Dashboard() {
   useEffect(() => {
     if (!ready || !today) return;
     if (Capacitor.isNativePlatform()) {
-      void scheduleSavingsReminders(deposits, schedules, today, settings, { entries: piggyEntries, goal: piggyGoal, frequency: piggyReminderFrequency, day: piggyReminderDay }).catch(() => undefined);
+      void scheduleSavingsReminders(deposits, schedules, today, settings, { entries: piggyEntries, goal: piggyGoal, frequency: piggyReminderFrequency, day: piggyReminderDay }, getSavingsAccountScope()).catch(() => undefined);
       return;
     }
     if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
@@ -160,7 +160,7 @@ export function Dashboard() {
     if (Capacitor.isNativePlatform()) {
       try {
         const state = useSavings.getState();
-        const count = await scheduleSavingsReminders(state.deposits, state.schedules, today, state.settings, { entries: state.piggyEntries, goal: state.piggyGoal, frequency: state.piggyReminderFrequency, day: state.piggyReminderDay });
+        const count = await scheduleSavingsReminders(state.deposits, state.schedules, today, state.settings, { entries: state.piggyEntries, goal: state.piggyGoal, frequency: state.piggyReminderFrequency, day: state.piggyReminderDay }, getSavingsAccountScope());
         setNotifyNote("Đã bật thông báo Android và lên lịch " + count + " lời nhắc. Thông báo sẽ đến cả khi ứng dụng đóng; lịch gửi chỉ là lời nhắc, không tự chuyển tiền.");
       } catch {
         setNotifyNote("Chưa lên lịch được thông báo Android. Hãy kiểm tra quyền thông báo và quyền báo thức của ứng dụng trong Cài đặt.");

@@ -223,3 +223,9 @@ export async function setSavingsAccountScope(uid: string | null): Promise<void> 
   useSavings.persist.setOptions({ name: STORAGE_NAME });
   await useSavings.persist.rehydrate();
 }
+
+
+/** Current local persistence scope for account-isolated device reminders and assistant memory. */
+export function getSavingsAccountScope(): string {
+  return activeScope;
+}
