@@ -1,18 +1,23 @@
 import { useEffect, useState } from "react";
-import { onAuthStateChanged } from "firebase/auth";
+import { createPortal } from "react-dom";
 import { Bot, X } from "lucide-react";
 import { DolaAssistant } from "@/components/dola-assistant";
-import { firebaseAuth } from "@/lib/firebase";
+import { useFirebaseAuth } from "@/components/firebase-auth-provider";
 
 export function DolaGlobalWidget() {
-  const [signedIn, setSignedIn] = useState(Boolean(firebaseAuth.currentUser));
+  const { user, pending } = useFirebaseAuth();
   const [open, setOpen] = useState(false);
-  useEffect(() => onAuthStateChanged(firebaseAuth, (user) => {
-    setSignedIn(Boolean(user));
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
     if (!user) setOpen(false);
-  }), []);
-  if (!signedIn) return null;
-  return (
+  }, [user]);
+
+  if (!mounted || pending || !user) return null;
+
+  return createPortal(
     <>
       {open ? (
         <div className="dola-global-widget__panel" role="dialog" aria-label="Trợ lý Đôla">
@@ -26,6 +31,7 @@ export function DolaGlobalWidget() {
       <button type="button" className="dola-global-widget__trigger" onClick={() => setOpen((value) => !value)} aria-label={open ? "Đóng trợ lý Đôla" : "Mở trợ lý Đôla"} title="Trợ lý Đôla">
         {open ? <X className="size-6" /> : <Bot className="size-7" />}
       </button>
-    </>
+    </>,
+    document.body,
   );
 }
