@@ -62,40 +62,145 @@ const STORAGE_NAME = "lai-kep-so-tiet-kiem";
 let activeScope = "guest";
 let suppressScopedWrites = false;
 
+const IDB_NAME = "lai-kep-local-data";
+const IDB_STORE = "account-state";
+let idbPromise: Promise<IDBDatabase> | null = null;
+let savingsStorageError: string | null = null;
+
 const memoryStorage = {
   getItem: () => null,
   setItem: () => {},
   removeItem: () => {},
 };
 
+function openSavingsDatabase(): Promise<IDBDatabase> {
+  if (typeof indexedDB === "undefined") return Promise.reject(new Error("IndexedDB không được hỗ trợ."));
+  if (!idbPromise) {
+    idbPromise = new Promise((resolve, reject) => {
+      const request = indexedDB.open(IDB_NAME, 1);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains(IDB_STORE)) request.result.createObjectStore(IDB_STORE);
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => {
+        idbPromise = null;
+        reject(request.error ?? new Error("Không mở được bộ nhớ IndexedDB."));
+      };
+      request.onblocked = () => reject(new Error("Bộ nhớ IndexedDB đang bị khóa bởi một phiên ứng dụng khác."));
+    });
+  }
+  return idbPromise;
+}
+
+async function readIndexedValue(key: string): Promise<string | null> {
+  const db = await openSavingsDatabase();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(IDB_STORE, "readonly").objectStore(IDB_STORE).get(key);
+    request.onsuccess = () => resolve(typeof request.result === "string" ? request.result : null);
+    request.onerror = () => reject(request.error ?? new Error("Không đọc được dữ liệu IndexedDB."));
+  });
+}
+
+async function writeIndexedValue(key: string, value: string): Promise<void> {
+  const db = await openSavingsDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(IDB_STORE, "readwrite");
+    transaction.objectStore(IDB_STORE).put(value, key);
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error ?? new Error("Không ghi được dữ liệu IndexedDB."));
+    transaction.onabort = () => reject(transaction.error ?? new Error("Giao dịch ghi IndexedDB bị hủy."));
+  });
+}
+
+async function removeIndexedValue(key: string): Promise<void> {
+  const db = await openSavingsDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(IDB_STORE, "readwrite");
+    transaction.objectStore(IDB_STORE).delete(key);
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error ?? new Error("Không xóa được dữ liệu IndexedDB."));
+    transaction.onabort = () => reject(transaction.error ?? new Error("Giao dịch xóa IndexedDB bị hủy."));
+  });
+}
+
 /**
- * Persist each account to a separate browser key. Guest data is kept separately
- * and never copied into a Google account automatically.
+ * Each Google UID has its own local namespace. IndexedDB is the durable primary
+ * store; localStorage is mirrored/fallback storage for compatibility with older
+ * app versions and browser environments where IndexedDB is unavailable.
  */
 const scopedStorage = {
-  getItem: (name: string) => {
+  getItem: async (name: string): Promise<string | null> => {
     if (typeof window === "undefined") return null;
     const scopedKey = `${name}:${activeScope}`;
-    const value = window.localStorage.getItem(scopedKey);
-    // One-time legacy migration is allowed only for the anonymous guest scope.
-    if (value === null && activeScope === "guest") {
-      const legacy = window.localStorage.getItem(name);
+    try {
+      const indexed = await readIndexedValue(scopedKey);
+      if (indexed !== null) return indexed;
+    } catch {
+      // Continue to the localStorage fallback.
+    }
+    try {
+      const local = window.localStorage.getItem(scopedKey);
+      if (local !== null) {
+        try { await writeIndexedValue(scopedKey, local); } catch { /* localStorage remains a valid fallback */ }
+        savingsStorageError = null;
+        return local;
+      }
+    } catch (error) {
+      savingsStorageError = error instanceof Error ? error.message : "Không đọc được bộ nhớ trên thiết bị.";
+    }
+
+    // Preserve the original guest-only migration. Signed-in accounts can recover
+    // an older unscoped record only after an explicit confirmation in Backup.
+    if (activeScope === "guest") {
+      let legacy: string | null = null;
+      try { legacy = window.localStorage.getItem(name); } catch { /* try IndexedDB below */ }
+      if (legacy === null) {
+        try { legacy = await readIndexedValue(name); } catch { /* no legacy record */ }
+      }
       if (legacy !== null) {
-        window.localStorage.setItem(scopedKey, legacy);
-        window.localStorage.removeItem(name);
+        await scopedStorage.setItem(name, legacy);
+        try { window.localStorage.removeItem(name); } catch { /* IndexedDB copy is retained */ }
+        try { await removeIndexedValue(name); } catch { /* scoped copy is retained */ }
         return legacy;
       }
     }
-    return value;
+    return null;
   },
-  setItem: (name: string, value: string) => {
-    if (suppressScopedWrites) return;
-    if (typeof window !== "undefined") window.localStorage.setItem(`${name}:${activeScope}`, value);
+  setItem: async (name: string, value: string): Promise<void> => {
+    if (suppressScopedWrites || typeof window === "undefined") return;
+    const scopedKey = `${name}:${activeScope}`;
+    let saved = false;
+    try {
+      await writeIndexedValue(scopedKey, value);
+      saved = true;
+    } catch {
+      // localStorage remains a fallback if IndexedDB is unavailable.
+    }
+    try {
+      window.localStorage.setItem(scopedKey, value);
+      saved = true;
+    } catch {
+      // The IndexedDB copy may still have succeeded.
+    }
+    savingsStorageError = saved ? null : "Không thể lưu dữ liệu. Bộ nhớ trên thiết bị có thể đã đầy hoặc bị chặn.";
   },
-  removeItem: (name: string) => {
-    if (typeof window !== "undefined") window.localStorage.removeItem(`${name}:${activeScope}`);
+  removeItem: async (name: string): Promise<void> => {
+    if (typeof window === "undefined") return;
+    const scopedKey = `${name}:${activeScope}`;
+    try { window.localStorage.removeItem(scopedKey); } catch { /* remove from IndexedDB too */ }
+    try { await removeIndexedValue(scopedKey); } catch { /* nothing else can be removed */ }
   },
 };
+
+export function getSavingsStorageError(): string | null {
+  return savingsStorageError;
+}
+
+export async function hasLegacyUnscopedSavingsData(): Promise<boolean> {
+  if (typeof window === "undefined" || activeScope === "guest") return false;
+  try { if (window.localStorage.getItem(STORAGE_NAME) !== null) return true; } catch { /* check IndexedDB */ }
+  try { return (await readIndexedValue(STORAGE_NAME)) !== null; } catch { return false; }
+}
 
 export const useSavings = create<SavingsState>()(
   persist(
