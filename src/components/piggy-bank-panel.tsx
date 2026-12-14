@@ -13,7 +13,7 @@ const fieldClass = "w-full rounded-xl border border-border bg-bg px-3 py-2 text-
 export function PiggyBankPanel() {
   const entries = useSavings((state) => state.piggyEntries ?? []);
   const goal = useSavings((state) => state.piggyGoal ?? 500000);
-  const frequency = useSavings((state) => state.piggyReminderFrequency ?? "weekly");
+  const frequency = useSavings((state) => state.piggyReminderFrequency ?? "daily");
   const reminderDay = useSavings((state) => state.piggyReminderDay ?? 0);
   const reminderEnabled = useSavings((state) => state.piggyReminderEnabled ?? false);
   const reminderTime = useSavings((state) => state.piggyReminderTime ?? "20:00");
@@ -48,9 +48,10 @@ export function PiggyBankPanel() {
   const [editAmount, setEditAmount] = useState("");
   const [editDate, setEditDate] = useState("");
   const [editNote, setEditNote] = useState("");
+  const [clock, setClock] = useState(() => new Date());
 
   const summary = useMemo(() => summarizePiggy(entries), [entries]);
-  const todayKey = formatDay(new Date());
+  const todayKey = formatDay(clock);
   const monthKey = todayKey.slice(0, 7);
   const yearKey = todayKey.slice(0, 4);
   const monthAdded = entries.filter((entry) => entry.kind === "add" && entry.date.startsWith(monthKey)).reduce((sum, entry) => sum + entry.amount, 0);
@@ -59,13 +60,17 @@ export function PiggyBankPanel() {
   const yearTransferred = entries.filter((entry) => entry.kind === "transfer" && entry.date.startsWith(yearKey)).reduce((sum, entry) => sum + entry.amount, 0);
   const history = entries.filter((entry) => (entry.note + " " + entry.date + " " + entry.amount).toLowerCase().includes(historySearch.toLowerCase()));
   const progress = goal > 0 ? Math.min(100, (summary.balance / goal) * 100) : 0;
-  const now = new Date();
+  const now = clock;
   const [reminderHour, reminderMinute] = reminderTime.split(":").map(Number);
   const reminderTimeReached = now.getHours() > (reminderHour || 0) || (now.getHours() === (reminderHour || 0) && now.getMinutes() >= (reminderMinute || 0));
   const due = reminderEnabled && reminderTimeReached && isPiggyReminderDue(now, frequency, reminderDay);
   const selectedBank = bankOptions.find((bank) => bank.id === bankId) ?? bankOptions[0];
 
   useEffect(() => setGoalText(String(goal)), [goal]);
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(new Date()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!due || Capacitor.isNativePlatform() || typeof Notification === "undefined" || Notification.permission !== "granted") return;
@@ -75,7 +80,7 @@ export function PiggyBankPanel() {
     if (window.localStorage.getItem(key) === todayKey) return;
     new Notification("Heo đất – Lãi kép", { body: "Đến giờ bỏ tiền vào Heo đất. Hãy dành một khoản phù hợp và ghi lại trong ứng dụng." });
     window.localStorage.setItem(key, todayKey);
-  }, [due, reminderEnabled, reminderTime, frequency, reminderDay]);
+  }, [due, todayKey, reminderEnabled, reminderTime, frequency, reminderDay]);
 
   async function enablePiggyNotification() {
     const permission = await requestReminderPermission();
@@ -83,7 +88,6 @@ export function PiggyBankPanel() {
       setNotificationNote(permission === "unsupported" ? "Thiết bị chưa hỗ trợ thông báo." : "Bạn chưa cấp quyền thông báo. Hãy bật quyền thông báo trong Cài đặt Android.");
       return;
     }
-    setReminderEnabled(true);
     const state = useSavings.getState();
     try {
       if (Capacitor.isNativePlatform()) {
@@ -93,8 +97,10 @@ export function PiggyBankPanel() {
           day: state.piggyReminderDay,
           time: state.piggyReminderTime,
         });
+        setReminderEnabled(true);
         setNotificationNote("Đã bật nhắc Heo đất trên Android và lên lịch " + count + " thông báo. App không tự chuyển tiền.");
       } else {
+        setReminderEnabled(true);
         setNotificationNote("Đã bật nhắc trên trình duyệt. Trình duyệt cần được mở vào giờ nhắc.");
       }
     } catch {
@@ -103,19 +109,8 @@ export function PiggyBankPanel() {
     }
   }
 
-  async function disablePiggyNotification() {
+  function disablePiggyNotification() {
     setReminderEnabled(false);
-    if (Capacitor.isNativePlatform()) {
-      const state = useSavings.getState();
-      try {
-        await scheduleSavingsReminders(state.deposits, state.schedules, new Date(), state.settings, {
-          enabled: false,
-          frequency: state.piggyReminderFrequency,
-          day: state.piggyReminderDay,
-          time: state.piggyReminderTime,
-        });
-      } catch { /* Other reminders are rescheduled by the dashboard when it next opens. */ }
-    }
     setNotificationNote("Đã tắt nhắc Heo đất.");
   }
 
