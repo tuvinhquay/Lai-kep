@@ -114,7 +114,7 @@ function validateBackup(value: unknown): value is BackupPayload {
     (item.piggyReminderFrequency === undefined || item.piggyReminderFrequency === "daily" || item.piggyReminderFrequency === "weekly" || item.piggyReminderFrequency === "monthly") &&
     (item.piggyReminderDay === undefined || (Number.isInteger(item.piggyReminderDay) && item.piggyReminderDay >= 0 && item.piggyReminderDay <= 28)) &&
     (item.piggyReminderEnabled === undefined || typeof item.piggyReminderEnabled === "boolean") &&
-    (item.piggyReminderTime === undefined || (typeof item.piggyReminderTime === "string" && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(item.piggyReminderTime))) &&
+    (item.piggyReminderTime === undefined || (typeof item.piggyReminderTime === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(item.piggyReminderTime))) &&
     !!settings &&
     Number.isFinite(settings.defaultRate) &&
     Number.isFinite(settings.reminderDay) &&
