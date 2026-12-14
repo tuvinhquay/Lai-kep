@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canTransferFromPiggy, isPiggyReminderDue, summarizePiggy, type PiggyEntry } from "./piggy-bank.ts";
+import { canTransferFromPiggy, isPiggyReminderDue, isValidPiggyEntryDate, summarizePiggy, type PiggyEntry } from "./piggy-bank.ts";
 
 const entries: PiggyEntry[] = [
   { id: "1", kind: "add", date: "2026-12-01", amount: 5000, note: "" },
@@ -24,4 +24,11 @@ test("daily, weekly and monthly reminders use the configured recurrence", () => 
   assert.equal(isPiggyReminderDue(sunday, "weekly", 0), true);
   assert.equal(isPiggyReminderDue(sunday, "weekly", 1), false);
   assert.equal(isPiggyReminderDue(new Date(2026, 11, 28), "monthly", 28), true);
+});
+
+test("piggy entry date validation accepts leap days and rejects impossible dates", () => {
+  assert.equal(isValidPiggyEntryDate("2024-02-29"), true);
+  assert.equal(isValidPiggyEntryDate("2026-02-29"), false);
+  assert.equal(isValidPiggyEntryDate("2026-02-30"), false);
+  assert.equal(isValidPiggyEntryDate("2026-2-03"), false);
 });
