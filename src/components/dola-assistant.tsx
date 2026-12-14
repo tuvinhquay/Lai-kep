@@ -12,7 +12,8 @@ import { Button } from "@/components/ui/button";
 
 type ChatLine = { role: "user" | "assistant"; text: string };
 
-const API_URL = (import.meta.env.VITE_DOLA_API_URL as string | undefined)?.replace(/\/$/, "") || (typeof window !== "undefined" ? window.location.origin : "");
+const WORKER_URL = "https://lai-kep-dola-api.tuvinhquay.workers.dev";
+const API_URL = (import.meta.env.VITE_DOLA_API_URL as string | undefined)?.trim().replace(/\/$/, "") || (typeof window !== "undefined" && window.location.protocol === "capacitor:" ? WORKER_URL : typeof window !== "undefined" ? window.location.origin : WORKER_URL);
 
 function buildFinancialSnapshot() {
   const state = useSavings.getState();
