@@ -348,6 +348,10 @@ export async function restoreLegacyUnscopedSavingsData(): Promise<boolean> {
   }
 
   await scopedStorage.setItem(STORAGE_NAME, legacy);
+  const verifiedCopy = await scopedStorage.getItem(STORAGE_NAME);
+  if (verifiedCopy !== legacy) {
+    throw new Error("Không xác minh được bản khôi phục. Dữ liệu cũ vẫn được giữ nguyên để thử lại.");
+  }
   try {
     await useSavings.persist.rehydrate();
   } catch (error) {
