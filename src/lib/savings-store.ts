@@ -86,7 +86,10 @@ function openSavingsDatabase(): Promise<IDBDatabase> {
         idbPromise = null;
         reject(request.error ?? new Error("Không mở được bộ nhớ IndexedDB."));
       };
-      request.onblocked = () => reject(new Error("Bộ nhớ IndexedDB đang bị khóa bởi một phiên ứng dụng khác."));
+      request.onblocked = () => {
+        idbPromise = null;
+        reject(new Error("Bộ nhớ IndexedDB đang bị khóa bởi một phiên ứng dụng khác."));
+      };
     });
   }
   return idbPromise;
@@ -101,15 +104,21 @@ async function readIndexedValue(key: string): Promise<string | null> {
   });
 }
 
-async function writeIndexedValue(key: string, value: string): Promise<void> {
-  const db = await openSavingsDatabase();
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(IDB_STORE, "readwrite");
-    transaction.objectStore(IDB_STORE).put(value, key);
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error ?? new Error("Không ghi được dữ liệu IndexedDB."));
-    transaction.onabort = () => reject(transaction.error ?? new Error("Giao dịch ghi IndexedDB bị hủy."));
+let indexedWriteQueue: Promise<void> = Promise.resolve();
+
+function writeIndexedValue(key: string, value: string): Promise<void> {
+  const write = indexedWriteQueue.then(async () => {
+    const db = await openSavingsDatabase();
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction(IDB_STORE, "readwrite");
+      transaction.objectStore(IDB_STORE).put(value, key);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error ?? new Error("Không ghi được dữ liệu IndexedDB."));
+      transaction.onabort = () => reject(transaction.error ?? new Error("Giao dịch ghi IndexedDB bị hủy."));
+    });
   });
+  indexedWriteQueue = write.catch(() => undefined);
+  return write;
 }
 
 async function removeIndexedValue(key: string): Promise<void> {
