@@ -52,7 +52,9 @@ jobs:
       - name: Build the fully local web app
         env:
           VITE_DOLA_API_URL: https://lai-kep-dola-api.tuvinhquay.workers.dev
-        run: npm run build:capacitor
+        run: |
+          echo "Dola Worker API: $VITE_DOLA_API_URL" >> "$GITHUB_STEP_SUMMARY"
+          npm run build:capacitor
 
       - name: Upload offline web bundle
         uses: actions/upload-artifact@v4
