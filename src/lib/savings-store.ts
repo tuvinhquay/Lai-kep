@@ -319,6 +319,47 @@ export const useSavings = create<SavingsState>()(
   ),
 );
 
+/**
+ * Explicitly move an older unscoped local backup into the currently signed-in
+ * Google account. This is never done automatically, so guest/account data stays
+ * isolated unless the user confirms recovery in the Backup screen.
+ */
+export async function restoreLegacyUnscopedSavingsData(): Promise<boolean> {
+  if (typeof window === "undefined" || activeScope === "guest") return false;
+  const scopedKey = `${STORAGE_NAME}:${activeScope}`;
+  let current: string | null = null;
+  try { current = window.localStorage.getItem(scopedKey); } catch { /* check IndexedDB */ }
+  if (current === null) {
+    try { current = await readIndexedValue(scopedKey); } catch { /* no current record */ }
+  }
+  if (current !== null) throw new Error("Tài khoản hiện tại đã có dữ liệu. Hãy xuất bản sao lưu trước khi khôi phục.");
+
+  let legacy: string | null = null;
+  try { legacy = window.localStorage.getItem(STORAGE_NAME); } catch { /* check IndexedDB */ }
+  if (legacy === null) {
+    try { legacy = await readIndexedValue(STORAGE_NAME); } catch { /* no legacy record */ }
+  }
+  if (legacy === null) return false;
+
+  let parsed: unknown;
+  try { parsed = JSON.parse(legacy); } catch { throw new Error("Dữ liệu cũ không đọc được; hãy giữ nguyên thiết bị và liên hệ hỗ trợ trước khi xóa ứng dụng."); }
+  if (!parsed || typeof parsed !== "object" || !("state" in parsed)) {
+    throw new Error("Dữ liệu cũ không đúng định dạng sổ Lãi kép.");
+  }
+
+  await scopedStorage.setItem(STORAGE_NAME, legacy);
+  try {
+    await useSavings.persist.rehydrate();
+  } catch (error) {
+    try { window.localStorage.removeItem(scopedKey); } catch { /* retain any IndexedDB copy for recovery */ }
+    try { await removeIndexedValue(scopedKey); } catch { /* no additional recovery action */ }
+    throw error;
+  }
+  try { window.localStorage.removeItem(STORAGE_NAME); } catch { /* scoped account copy is already restored */ }
+  try { await removeIndexedValue(STORAGE_NAME); } catch { /* scoped account copy is already restored */ }
+  return true;
+}
+
 /** Switch local persistence namespace after Firebase Auth identifies a user. */
 export async function setSavingsAccountScope(uid: string | null): Promise<void> {
   const nextScope = uid || "guest";
