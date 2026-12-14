@@ -33,7 +33,7 @@ export function canTransferFromPiggy(entries: readonly PiggyEntry[], amount: num
 }
 
 export function isValidPiggyEntryDate(value: string): boolean {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) return false;
   const year = Number(match[1]);
   const month = Number(match[2]);
