@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Capacitor } from "@capacitor/core";
+import { firebaseAuth } from "@/lib/firebase";
+import { requestReminderPermission, scheduleSavingsReminders } from "@/lib/native-reminders";
 import { formatDay, formatVnd, parsePercent, parseVnd } from "@/lib/money";
 import { canTransferFromPiggy, isPiggyReminderDue, summarizePiggy, type PiggyEntry } from "@/lib/piggy-bank";
 import { useSavings } from "@/lib/savings-store";
@@ -12,12 +15,16 @@ export function PiggyBankPanel() {
   const goal = useSavings((state) => state.piggyGoal ?? 500000);
   const frequency = useSavings((state) => state.piggyReminderFrequency ?? "weekly");
   const reminderDay = useSavings((state) => state.piggyReminderDay ?? 0);
+  const reminderEnabled = useSavings((state) => state.piggyReminderEnabled ?? false);
+  const reminderTime = useSavings((state) => state.piggyReminderTime ?? "20:00");
   const addEntry = useSavings((state) => state.addPiggyEntry);
   const transfer = useSavings((state) => state.transferPiggy);
   const removeEntry = useSavings((state) => state.removePiggyEntry);
   const updateEntry = useSavings((state) => state.updatePiggyEntry);
   const setGoal = useSavings((state) => state.setPiggyGoal);
   const setReminder = useSavings((state) => state.setPiggyReminder);
+  const setReminderEnabled = useSavings((state) => state.setPiggyReminderEnabled);
+  const setReminderTime = useSavings((state) => state.setPiggyReminderTime);
   const addDeposit = useSavings((state) => state.addDeposit);
   const savedBanks = useSavings((state) => state.banks);
   const banks = mergeBankOptions(savedBanks);
@@ -52,28 +59,64 @@ export function PiggyBankPanel() {
   const yearTransferred = entries.filter((entry) => entry.kind === "transfer" && entry.date.startsWith(yearKey)).reduce((sum, entry) => sum + entry.amount, 0);
   const history = entries.filter((entry) => (entry.note + " " + entry.date + " " + entry.amount).toLowerCase().includes(historySearch.toLowerCase()));
   const progress = goal > 0 ? Math.min(100, (summary.balance / goal) * 100) : 0;
-  const due = isPiggyReminderDue(new Date(), frequency, reminderDay);
+  const now = new Date();
+  const [reminderHour, reminderMinute] = reminderTime.split(":").map(Number);
+  const reminderTimeReached = now.getHours() > (reminderHour || 0) || (now.getHours() === (reminderHour || 0) && now.getMinutes() >= (reminderMinute || 0));
+  const due = reminderEnabled && reminderTimeReached && isPiggyReminderDue(now, frequency, reminderDay);
   const selectedBank = bankOptions.find((bank) => bank.id === bankId) ?? bankOptions[0];
 
   useEffect(() => setGoalText(String(goal)), [goal]);
 
   useEffect(() => {
-    if (!due || typeof Notification === "undefined" || Notification.permission !== "granted") return;
-    const account = typeof window !== "undefined" ? window.localStorage.getItem("lai-kep-active-uid") || "guest" : "guest";
+    if (!due || Capacitor.isNativePlatform() || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    const account = firebaseAuth.currentUser?.uid ?? "guest";
     const key = "lai-kep-piggy-reminder:" + account;
-    const todayKey = formatDay(new Date());
+    const todayKey = formatDay(now);
     if (window.localStorage.getItem(key) === todayKey) return;
-    new Notification("Heo đất – Lãi kép", { body: "Đến ngày chốt heo đất. Hãy xem số tiền gom được và ghi khoản gửi nếu bạn đã mang tiền đến ngân hàng." });
+    new Notification("Heo đất – Lãi kép", { body: "Đến giờ bỏ tiền vào Heo đất. Hãy dành một khoản phù hợp và ghi lại trong ứng dụng." });
     window.localStorage.setItem(key, todayKey);
-  }, [due]);
+  }, [due, reminderEnabled, reminderTime, frequency, reminderDay]);
 
   async function enablePiggyNotification() {
-    if (typeof Notification === "undefined") {
-      setNotificationNote("Thiết bị/trình duyệt này không hỗ trợ thông báo. Nhắc trong app vẫn hoạt động.");
+    const permission = await requestReminderPermission();
+    if (permission !== "granted") {
+      setNotificationNote(permission === "unsupported" ? "Thiết bị chưa hỗ trợ thông báo." : "Bạn chưa cấp quyền thông báo. Hãy bật quyền thông báo trong Cài đặt Android.");
       return;
     }
-    const permission = await Notification.requestPermission();
-    setNotificationNote(permission === "granted" ? "Đã bật thông báo trên trình duyệt này. App cần được mở vào ngày nhắc để kiểm tra lịch." : "Bạn chưa cấp quyền thông báo; nhắc trong app vẫn còn.");
+    setReminderEnabled(true);
+    const state = useSavings.getState();
+    try {
+      if (Capacitor.isNativePlatform()) {
+        const count = await scheduleSavingsReminders(state.deposits, state.schedules, new Date(), state.settings, {
+          enabled: true,
+          frequency: state.piggyReminderFrequency,
+          day: state.piggyReminderDay,
+          time: state.piggyReminderTime,
+        });
+        setNotificationNote("Đã bật nhắc Heo đất trên Android và lên lịch " + count + " thông báo. App không tự chuyển tiền.");
+      } else {
+        setNotificationNote("Đã bật nhắc trên trình duyệt. Trình duyệt cần được mở vào giờ nhắc.");
+      }
+    } catch {
+      setReminderEnabled(false);
+      setNotificationNote("Chưa lên lịch được. Hãy kiểm tra quyền thông báo và quyền báo thức trong Cài đặt Android.");
+    }
+  }
+
+  async function disablePiggyNotification() {
+    setReminderEnabled(false);
+    if (Capacitor.isNativePlatform()) {
+      const state = useSavings.getState();
+      try {
+        await scheduleSavingsReminders(state.deposits, state.schedules, new Date(), state.settings, {
+          enabled: false,
+          frequency: state.piggyReminderFrequency,
+          day: state.piggyReminderDay,
+          time: state.piggyReminderTime,
+        });
+      } catch { /* Other reminders are rescheduled by the dashboard when it next opens. */ }
+    }
+    setNotificationNote("Đã tắt nhắc Heo đất.");
   }
 
   function saveSmallAmount(event: FormEvent<HTMLFormElement>) {
@@ -104,7 +147,7 @@ export function PiggyBankPanel() {
       setFeedback("Số tiền phải lớn hơn 0.");
       return;
     }
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(editDate)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(editDate)) {
       setFeedback("Chọn ngày hợp lệ.");
       return;
     }
@@ -152,7 +195,7 @@ export function PiggyBankPanel() {
           <p className="text-sm font-medium text-muted">Gom tiền nhỏ mỗi ngày</p>
           <h2 className="text-xl font-semibold">Heo đất</h2>
           <p className="mt-1 text-sm text-muted">Ghi 2.000đ, 3.000đ, 5.000đ… rồi chốt gửi ngân hàng khi đủ tiền.</p>
-        <Button className="mt-2" size="sm" variant="secondary" onClick={() => void enablePiggyNotification()}>Bật thông báo ngày chốt</Button>
+        <Button className="mt-2" size="sm" variant="secondary" onClick={() => void (reminderEnabled ? disablePiggyNotification() : enablePiggyNotification())}>{reminderEnabled ? "Tắt nhắc Heo đất" : "Bật nhắc Heo đất"}</Button>
         {notificationNote ? <p className="mt-2 text-xs text-muted">{notificationNote}</p> : null}
         </div>
         <div className="rounded-2xl bg-bg px-4 py-3 sm:text-right">
@@ -194,21 +237,24 @@ export function PiggyBankPanel() {
         <h3 className="text-sm font-semibold">Lịch nhắc chốt Heo đất</h3>
         <div className="mt-2 grid grid-cols-2 gap-2">
           <label className="text-sm font-medium">Chu kỳ
-            <select className={fieldClass + " mt-1"} value={frequency} onChange={(event) => { const next = event.target.value as "weekly" | "monthly"; setReminder(next, next === "monthly" ? Math.max(1, reminderDay) : Math.min(6, reminderDay)); }}>
-              <option value="weekly">Hàng tuần</option><option value="monthly">Hàng tháng</option>
+            <select className={fieldClass + " mt-1"} value={frequency} onChange={(event) => { const next = event.target.value as "daily" | "weekly" | "monthly"; setReminder(next, next === "monthly" ? Math.max(1, reminderDay) : next === "weekly" ? Math.min(6, reminderDay) : 0); }}>
+              <option value="daily">Hàng ngày</option><option value="weekly">Hàng tuần</option><option value="monthly">Hàng tháng</option>
             </select>
           </label>
           <label className="text-sm font-medium">Ngày nhắc
-            <select className={fieldClass + " mt-1"} value={String(reminderDay)} onChange={(event) => setReminder(frequency, Number(event.target.value))}>
-              {frequency === "weekly" ? <><option value="0">Chủ nhật</option><option value="1">Thứ 2</option><option value="2">Thứ 3</option><option value="3">Thứ 4</option><option value="4">Thứ 5</option><option value="5">Thứ 6</option><option value="6">Thứ 7</option></> : Array.from({ length: 28 }, (_, index) => <option key={index + 1} value={index + 1}>Ngày {index + 1}</option>)}
+            <select className={fieldClass + " mt-1"} value={String(reminderDay)} disabled={frequency === "daily"} onChange={(event) => setReminder(frequency, Number(event.target.value))}>
+              {frequency === "daily" ? <option value="0">Mỗi ngày</option> : frequency === "weekly" ? <><option value="0">Chủ nhật</option><option value="1">Thứ 2</option><option value="2">Thứ 3</option><option value="3">Thứ 4</option><option value="4">Thứ 5</option><option value="5">Thứ 6</option><option value="6">Thứ 7</option></> : Array.from({ length: 28 }, (_, index) => <option key={index + 1} value={index + 1}>Ngày {index + 1}</option>)}
             </select>
+          </label>
+          <label className="text-sm font-medium">Giờ nhắc
+            <input className={fieldClass + " mt-1"} type="time" value={reminderTime} onChange={(event) => setReminderTime(event.target.value)} />
           </label>
         </div>
       </section>
 
       {due ? (
         <p className="mt-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm font-medium">
-          Đến ngày chốt Heo đất rồi! Bạn hãy kiểm tra số tiền đã gom và quyết định có gửi ngân hàng không.
+          Đến giờ bỏ tiền vào Heo đất rồi! Hãy dành một khoản phù hợp và ghi lại số tiền đã bỏ hôm nay.
         </p>
       ) : null}
 
