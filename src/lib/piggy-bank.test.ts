@@ -17,8 +17,10 @@ test("only whole positive VND transfers within balance are accepted", () => {
   assert.equal(canTransferFromPiggy(entries, 0), false);
   assert.equal(canTransferFromPiggy(entries, 1.5), false);
 });
-test("weekly and monthly reminders use configured date", () => {
+test("daily, weekly and monthly reminders use the configured recurrence", () => {
   const sunday = new Date(2026, 11, 6);
+  assert.equal(isPiggyReminderDue(sunday, "daily", 0), true);
+  assert.equal(isPiggyReminderDue(new Date(2026, 11, 7), "daily", 0), true);
   assert.equal(isPiggyReminderDue(sunday, "weekly", 0), true);
   assert.equal(isPiggyReminderDue(sunday, "weekly", 1), false);
   assert.equal(isPiggyReminderDue(new Date(2026, 11, 28), "monthly", 28), true);
