@@ -62,23 +62,23 @@ function validateBackup(value: unknown): value is BackupPayload {
   const depositsValid = Array.isArray(item.deposits) && item.deposits.every((deposit) =>
     !!deposit &&
     typeof deposit.id === "string" &&
-    typeof deposit.amount === "number" && Number.isFinite(deposit.amount) && deposit.amount > 0 &&
+    typeof deposit.amount === "number" && Number.isSafeInteger(deposit.amount) && deposit.amount > 0 &&
     typeof deposit.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(deposit.date) &&
     typeof deposit.bankId === "string" &&
     typeof deposit.bankName === "string" &&
-    typeof deposit.annualRate === "number" && Number.isFinite(deposit.annualRate) &&
+    typeof deposit.annualRate === "number" && Number.isFinite(deposit.annualRate) && deposit.annualRate >= 0 && deposit.annualRate <= 30 &&
     typeof deposit.note === "string"
   );
   const schedulesValid = item.schedules === undefined || (Array.isArray(item.schedules) && item.schedules.every((schedule) =>
     !!schedule &&
     typeof schedule.id === "string" &&
     typeof schedule.name === "string" &&
-    typeof schedule.amount === "number" && Number.isFinite(schedule.amount) && schedule.amount > 0 &&
+    typeof schedule.amount === "number" && Number.isSafeInteger(schedule.amount) && schedule.amount > 0 &&
     typeof schedule.frequency === "string" &&
     typeof schedule.startDate === "string" &&
     typeof schedule.bankId === "string" &&
     typeof schedule.bankName === "string" &&
-    typeof schedule.annualRate === "number" && Number.isFinite(schedule.annualRate) &&
+    typeof schedule.annualRate === "number" && Number.isFinite(schedule.annualRate) && schedule.annualRate >= 0 && schedule.annualRate <= 30 &&
     typeof schedule.active === "boolean" &&
     Array.isArray(schedule.completedDates)
   ));
@@ -116,13 +116,13 @@ function validateBackup(value: unknown): value is BackupPayload {
     (item.piggyReminderEnabled === undefined || typeof item.piggyReminderEnabled === "boolean") &&
     (item.piggyReminderTime === undefined || (typeof item.piggyReminderTime === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(item.piggyReminderTime))) &&
     !!settings &&
-    Number.isFinite(settings.defaultRate) &&
-    Number.isFinite(settings.reminderDay) &&
-    Number.isFinite(settings.monthlyTarget) &&
+    Number.isFinite(settings.defaultRate) && settings.defaultRate >= 0 && settings.defaultRate <= 30 &&
+    Number.isInteger(settings.reminderDay) && settings.reminderDay >= 1 && settings.reminderDay <= 28 &&
+    Number.isSafeInteger(settings.monthlyTarget) && settings.monthlyTarget >= 0 &&
     Array.isArray(item.banks) &&
     (item.dailyInterest === undefined || (!!item.dailyInterest &&
       Number.isFinite(item.dailyInterest.initialBalance) && item.dailyInterest.initialBalance >= 0 &&
-      Number.isFinite(item.dailyInterest.annualRate) && item.dailyInterest.annualRate >= 0 &&
+      Number.isFinite(item.dailyInterest.annualRate) && item.dailyInterest.annualRate >= 0 && item.dailyInterest.annualRate <= 100 &&
       typeof item.dailyInterest.startDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.dailyInterest.startDate) &&
       Array.isArray(item.dailyInterest.holidays) && item.dailyInterest.holidays.every((day) => typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day)) &&
       Array.isArray(item.dailyInterest.transactions) && item.dailyInterest.transactions.every((tx) => !!tx &&
