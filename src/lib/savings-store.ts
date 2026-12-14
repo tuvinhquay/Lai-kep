@@ -133,12 +133,6 @@ const scopedStorage = {
     if (typeof window === "undefined") return null;
     const scopedKey = `${name}:${activeScope}`;
     try {
-      const indexed = await readIndexedValue(scopedKey);
-      if (indexed !== null) return indexed;
-    } catch {
-      // Continue to the localStorage fallback.
-    }
-    try {
       const local = window.localStorage.getItem(scopedKey);
       if (local !== null) {
         try { await writeIndexedValue(scopedKey, local); } catch { /* localStorage remains a valid fallback */ }
@@ -147,6 +141,15 @@ const scopedStorage = {
       }
     } catch (error) {
       savingsStorageError = error instanceof Error ? error.message : "Không đọc được bộ nhớ trên thiết bị.";
+    }
+    try {
+      const indexed = await readIndexedValue(scopedKey);
+      if (indexed !== null) {
+        savingsStorageError = null;
+        return indexed;
+      }
+    } catch {
+      // Both durable stores may be unavailable; expose the error below.
     }
 
     // Preserve the original guest-only migration. Signed-in accounts can recover
@@ -158,7 +161,8 @@ const scopedStorage = {
         try { legacy = await readIndexedValue(name); } catch { /* no legacy record */ }
       }
       if (legacy !== null) {
-        await scopedStorage.setItem(name, legacy);
+        try { await writeIndexedValue(scopedKey, legacy); } catch { /* localStorage copy remains */ }
+        try { window.localStorage.setItem(scopedKey, legacy); } catch { /* IndexedDB copy remains */ }
         try { window.localStorage.removeItem(name); } catch { /* IndexedDB copy is retained */ }
         try { await removeIndexedValue(name); } catch { /* scoped copy is retained */ }
         return legacy;
@@ -171,16 +175,17 @@ const scopedStorage = {
     const scopedKey = `${name}:${activeScope}`;
     let saved = false;
     try {
+      window.localStorage.setItem(scopedKey, value);
+      saved = true;
+    } catch {
+      // Remove a stale local copy so it cannot override a newer IndexedDB write.
+      try { window.localStorage.removeItem(scopedKey); } catch { /* IndexedDB may still succeed */ }
+    }
+    try {
       await writeIndexedValue(scopedKey, value);
       saved = true;
     } catch {
       // localStorage remains a fallback if IndexedDB is unavailable.
-    }
-    try {
-      window.localStorage.setItem(scopedKey, value);
-      saved = true;
-    } catch {
-      // The IndexedDB copy may still have succeeded.
     }
     savingsStorageError = saved ? null : "Không thể lưu dữ liệu. Bộ nhớ trên thiết bị có thể đã đầy hoặc bị chặn.";
   },
