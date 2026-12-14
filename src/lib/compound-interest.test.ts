@@ -25,7 +25,9 @@ test("daily and hourly compounding produce distinct estimates", () => {
   assert.ok(hourly.futureValue > daily.futureValue);
 });
 
-test("invalid input is rejected", () => {
+test("invalid input is rejected, including fractional months and invalid frequency", () => {
   assert.throws(() => calculateCompoundInterest({ principal: -1, monthlyContribution: 0, annualRatePercent: 5, months: 12, frequency: "monthly" }));
   assert.throws(() => calculateCompoundInterest({ principal: 100, monthlyContribution: 0, annualRatePercent: 5, months: 1201, frequency: "daily" }));
+  assert.throws(() => calculateCompoundInterest({ principal: 100, monthlyContribution: 0, annualRatePercent: 5, months: 1.5, frequency: "monthly" }));
+  assert.throws(() => calculateCompoundInterest({ principal: 100, monthlyContribution: 0, annualRatePercent: 5, months: 12, frequency: "yearly" as never }));
 });
