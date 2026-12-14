@@ -46,7 +46,12 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
+      - name: Run finance and reminder tests
+        run: npm test
+
       - name: Build the fully local web app
+        env:
+          VITE_DOLA_API_URL: https://lai-kep-dola-api.tuvinhquay.workers.dev
         run: npm run build:capacitor
 
       - name: Upload offline web bundle
@@ -167,7 +172,7 @@ jobs:
         if: steps.firebase.outputs.configured == 'true'
         run: |
           sed -i "s/versionCode 1/versionCode $GITHUB_RUN_NUMBER/" android/app/build.gradle
-          sed -i "s/versionName '1.0'/versionName '1.0.$GITHUB_RUN_NUMBER'/" android/app/build.gradle
+          sed -i -E "s/versionName .*/versionName \"1.0.$GITHUB_RUN_NUMBER\"/" android/app/build.gradle
           grep -E 'versionCode|versionName' android/app/build.gradle
 
       - name: Configure Firebase native Google Sign-In
