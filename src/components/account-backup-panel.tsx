@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Download, LogOut, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useSavings } from "@/lib/savings-store";
+import { getSavingsStorageError, hasLegacyUnscopedSavingsData, restoreLegacyUnscopedSavingsData, useSavings } from "@/lib/savings-store";
 import { useFirebaseAuth } from "@/components/firebase-auth-provider";
 import { decryptBackup, encryptBackup } from "@/lib/backup-crypto";
 import { defaultDailyInterest, defaultMarketAssets } from "@/lib/market-tools";
@@ -146,6 +146,26 @@ export function AccountBackupPanel() {
   const { user, signOut } = useFirebaseAuth();
   const [message, setMessage] = useState("");
   const [confirmImport, setConfirmImport] = useState<BackupPayload | null>(null);
+  const [legacyAvailable, setLegacyAvailable] = useState(false);
+  const [storageError, setStorageError] = useState<string | null>(() => getSavingsStorageError());
+
+  useEffect(() => {
+    let active = true;
+    if (user) void hasLegacyUnscopedSavingsData().then((available) => { if (active) setLegacyAvailable(available); });
+    return () => { active = false; };
+  }, [user]);
+
+  async function recoverLegacyData() {
+    if (!window.confirm("Khôi phục dữ liệu cũ đang nằm trên thiết bị này vào tài khoản Google hiện tại? Chỉ thực hiện nếu đây là dữ liệu của bạn.")) return;
+    try {
+      const restored = await restoreLegacyUnscopedSavingsData();
+      setLegacyAvailable(false);
+      setStorageError(getSavingsStorageError());
+      setMessage(restored ? "Đã khôi phục dữ liệu cũ vào tài khoản hiện tại. Hãy kiểm tra sổ và xuất một bản sao lưu." : "Không tìm thấy dữ liệu cũ trên thiết bị này.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Không khôi phục được dữ liệu cũ.");
+    }
+  }
 
   function exportBackup() {
     try {
@@ -245,6 +265,12 @@ export function AccountBackupPanel() {
         ) : null}
       </div>
       {user ? <p className="mt-2 break-all text-sm">Tài khoản đang sử dụng: <strong>{user.email ?? user.uid}</strong></p> : null}
+      {legacyAvailable && user ? <div className="mt-3 rounded-xl border border-amber-400/60 bg-amber-50 p-3">
+        <p className="text-sm font-medium text-amber-950">Phát hiện dữ liệu cũ chưa gắn với tài khoản Google trên thiết bị này.</p>
+        <p className="mt-1 text-xs text-amber-900">Nếu sổ của bạn bị trống sau khi đăng nhập, có thể khôi phục dữ liệu cũ vào tài khoản hiện tại. Việc này không ghi đè dữ liệu đã có.</p>
+        <Button className="mt-2" size="sm" onClick={() => void recoverLegacyData()}>Khôi phục dữ liệu cũ</Button>
+      </div> : null}
+      {storageError ? <p role="alert" className="mt-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">Cảnh báo bộ nhớ: {storageError}</p> : null}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" variant="secondary" onClick={exportBackup}>
           <Download className="size-4" /> Xuất JSON
