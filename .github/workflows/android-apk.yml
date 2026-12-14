@@ -54,6 +54,7 @@ jobs:
           VITE_DOLA_API_URL: https://lai-kep-dola-api.tuvinhquay.workers.dev
         run: |
           echo "Dola Worker API: $VITE_DOLA_API_URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "Daily piggy reminder, IndexedDB fallback, and finance tests are included." >> "$GITHUB_STEP_SUMMARY"
           npm run build:capacitor
 
       - name: Upload offline web bundle
