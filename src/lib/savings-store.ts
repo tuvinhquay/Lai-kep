@@ -4,7 +4,7 @@ import { cloneTopBanks, findReferenceBank, type BankQuote } from "@/lib/banks";
 import { defaultSettings, type Deposit, type Settings } from "@/lib/interest";
 import type { ContributionSchedule } from "@/lib/contribution-schedules";
 import type { SettlementRecord } from "@/lib/deposit-contract";
-import { canTransferFromPiggy, type PiggyEntry } from "@/lib/piggy-bank";
+import { canTransferFromPiggy, type PiggyEntry, type PiggyReminderFrequency } from "@/lib/piggy-bank";
 import { defaultDailyInterest, defaultMarketAssets, type DailyInterestSettings, type DailyMoneyTransaction, type MarketAsset, type ZaloPayCheckin } from "@/lib/market-tools";
 
 type Updater = Omit<Deposit, "id">;
@@ -15,8 +15,10 @@ type SavingsState = {
   settlements: SettlementRecord[];
   piggyEntries: PiggyEntry[];
   piggyGoal: number;
-  piggyReminderFrequency: "weekly" | "monthly";
+  piggyReminderFrequency: PiggyReminderFrequency;
   piggyReminderDay: number;
+  piggyReminderEnabled: boolean;
+  piggyReminderTime: string;
   settings: Settings;
   banks: BankQuote[];
   lastNotifiedOn: string | null;
@@ -45,7 +47,9 @@ type SavingsState = {
   removePiggyEntry: (id: string) => void;
   updatePiggyEntry: (id: string, patch: Partial<Pick<PiggyEntry, "amount" | "date" | "note">>) => void;
   setPiggyGoal: (goal: number) => void;
-  setPiggyReminder: (frequency: "weekly" | "monthly", day: number) => void;
+  setPiggyReminder: (frequency: PiggyReminderFrequency, day: number) => void;
+  setPiggyReminderEnabled: (enabled: boolean) => void;
+  setPiggyReminderTime: (time: string) => void;
   updateDeposit: (id: string, deposit: Updater) => void;
   removeDeposit: (id: string) => void;
   patchSettings: (patch: Partial<Settings>) => void;
@@ -101,8 +105,10 @@ export const useSavings = create<SavingsState>()(
       settlements: [],
       piggyEntries: [],
       piggyGoal: 500000,
-      piggyReminderFrequency: "weekly",
+      piggyReminderFrequency: "daily",
       piggyReminderDay: 0,
+      piggyReminderEnabled: false,
+      piggyReminderTime: "20:00",
       settings: defaultSettings,
       banks: cloneTopBanks(),
       lastNotifiedOn: null,
@@ -156,6 +162,8 @@ export const useSavings = create<SavingsState>()(
       })),
       setPiggyGoal: (goal) => set({ piggyGoal: goal }),
       setPiggyReminder: (frequency, day) => set({ piggyReminderFrequency: frequency, piggyReminderDay: day }),
+      setPiggyReminderEnabled: (enabled) => set({ piggyReminderEnabled: enabled }),
+      setPiggyReminderTime: (time) => set({ piggyReminderTime: time }),
       updateDeposit: (id, deposit) =>
         set((state) => ({
           deposits: state.deposits.map((item) => (item.id === id ? { ...deposit, id } : item)),
@@ -182,7 +190,17 @@ export const useSavings = create<SavingsState>()(
     }),
     {
       name: STORAGE_NAME,
-      version: 2,
+      version: 3,
+      migrate: (persistedState) => {
+        const saved = (persistedState ?? {}) as Partial<SavingsState>;
+        return {
+          ...saved,
+          piggyReminderFrequency: saved.piggyReminderFrequency ?? "daily",
+          piggyReminderDay: saved.piggyReminderDay ?? 0,
+          piggyReminderEnabled: saved.piggyReminderEnabled ?? false,
+          piggyReminderTime: saved.piggyReminderTime ?? "20:00",
+        } as SavingsState;
+      },
       skipHydration: true,
       storage: createJSONStorage(() =>
         typeof window === "undefined" ? memoryStorage : scopedStorage,
@@ -205,8 +223,10 @@ export async function setSavingsAccountScope(uid: string | null): Promise<void> 
       settlements: [],
       piggyEntries: [],
       piggyGoal: 500000,
-      piggyReminderFrequency: "weekly",
+      piggyReminderFrequency: "daily",
       piggyReminderDay: 0,
+      piggyReminderEnabled: false,
+      piggyReminderTime: "20:00",
       settings: defaultSettings,
       banks: cloneTopBanks(),
       lastNotifiedOn: null,
