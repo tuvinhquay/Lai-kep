@@ -74,6 +74,8 @@ test("khoản ngày tương lai không cộng vào tổng đã gửi", () => {
   assert.equal(summary.deposited, 1_000_000);
   assert.equal(summary.scheduled, 500_000);
   assert.ok(summary.interest > 0);
+  assert.equal(summary.total, summary.deposited + summary.interest);
+  assert.equal(summary.lines.length, 2);
 });
 
 test("kế hoạch không gửi thêm nếu tháng này đã đủ mục tiêu", () => {
