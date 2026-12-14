@@ -133,9 +133,9 @@ async function removeIndexedValue(key: string): Promise<void> {
 }
 
 /**
- * Each Google UID has its own local namespace. IndexedDB is the durable primary
- * store; localStorage is mirrored/fallback storage for compatibility with older
- * app versions and browser environments where IndexedDB is unavailable.
+ * Each Google UID has its own local namespace. localStorage is written first
+ * and mirrored to IndexedDB; if localStorage is unavailable, IndexedDB remains
+ * available as the durable fallback. Older unscoped data is recovered explicitly.
  */
 const scopedStorage = {
   getItem: async (name: string): Promise<string | null> => {
