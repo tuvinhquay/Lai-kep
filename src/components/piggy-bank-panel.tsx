@@ -3,7 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { firebaseAuth } from "@/lib/firebase";
 import { requestReminderPermission, scheduleSavingsReminders } from "@/lib/native-reminders";
 import { formatDay, formatVnd, parsePercent, parseVnd } from "@/lib/money";
-import { canTransferFromPiggy, isPiggyReminderDue, summarizePiggy, type PiggyEntry } from "@/lib/piggy-bank";
+import { canTransferFromPiggy, isPiggyReminderDue, isValidPiggyEntryDate, summarizePiggy, type PiggyEntry } from "@/lib/piggy-bank";
 import { useSavings } from "@/lib/savings-store";
 import { mergeBankOptions } from "@/lib/banks";
 import { Button } from "@/components/ui/button";
@@ -147,7 +147,7 @@ export function PiggyBankPanel() {
       setFeedback("Số tiền phải lớn hơn 0.");
       return;
     }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(editDate)) {
+    if (!isValidPiggyEntryDate(editDate)) {
       setFeedback("Chọn ngày hợp lệ.");
       return;
     }
