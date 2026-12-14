@@ -32,7 +32,10 @@ export function canTransferFromPiggy(entries: readonly PiggyEntry[], amount: num
   return Number.isSafeInteger(amount) && amount > 0 && amount <= summarizePiggy(entries).balance;
 }
 
-export function isPiggyReminderDue(date: Date, frequency: "weekly" | "monthly", day: number): boolean {
+export type PiggyReminderFrequency = "daily" | "weekly" | "monthly";
+
+export function isPiggyReminderDue(date: Date, frequency: PiggyReminderFrequency, day: number): boolean {
+  if (frequency === "daily") return true;
   if (!Number.isInteger(day)) return false;
   return frequency === "weekly"
     ? day >= 0 && day <= 6 && date.getDay() === day
