@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { Download, LogOut, Upload } from "lucide-react";
+import { Capacitor } from "@capacitor/core";
+import { Directory, Filesystem } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
 import { Button } from "@/components/ui/button";
 import { getSavingsStorageError, hasLegacyUnscopedSavingsData, restoreLegacyUnscopedSavingsData, useSavings } from "@/lib/savings-store";
 import { useFirebaseAuth } from "@/components/firebase-auth-provider";
@@ -28,6 +31,34 @@ type BackupPayload = {
   zaloPayReminderEnabled?: boolean;
   zaloPayReminderTime?: string;
 };
+
+async function saveBackupFile(filename: string, content: string, successMessage: string): Promise<string> {
+  if (Capacitor.isNativePlatform()) {
+    const saved = await Filesystem.writeFile({
+      path: filename,
+      data: content,
+      directory: Directory.Cache,
+    });
+    await Share.share({
+      title: "Sao lưu Lãi kép",
+      text: "Chọn Lưu vào Tệp hoặc một nơi riêng tư để giữ bản sao lưu.",
+      files: [saved.uri],
+      dialogTitle: "Lưu bản sao lưu Lãi kép",
+    });
+    return successMessage + " Android đã mở bảng chia sẻ để bạn chọn nơi lưu tệp.";
+  }
+
+  const blob = new Blob([content], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return successMessage + " Hãy kiểm tra thư mục Tải xuống.";
+}
 
 function makeBackup(): BackupPayload {
   const state = useSavings.getState();
@@ -167,19 +198,13 @@ export function AccountBackupPanel() {
     }
   }
 
-  function exportBackup() {
+  async function exportBackup() {
     try {
       const backup = makeBackup();
-      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "lai-kep-backup-" + new Date().toISOString().slice(0, 10) + ".json";
-      anchor.click();
-      URL.revokeObjectURL(url);
-      setMessage("Đã xuất tệp JSON. Hãy lưu ở nơi riêng tư.");
-    } catch {
-      setMessage("Không xuất được bản sao dữ liệu.");
+      const filename = "lai-kep-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+      setMessage(await saveBackupFile(filename, JSON.stringify(backup, null, 2), "Đã tạo bản sao lưu JSON."));
+    } catch (error) {
+      setMessage(error instanceof Error ? "Không xuất được bản sao dữ liệu: " + error.message : "Không xuất được bản sao dữ liệu.");
     }
   }
 
@@ -193,14 +218,8 @@ export function AccountBackupPanel() {
     }
     try {
       const encrypted = await encryptBackup(makeBackup(), password);
-      const blob = new Blob([JSON.stringify(encrypted, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "lai-kep-backup-encrypted-" + new Date().toISOString().slice(0, 10) + ".json";
-      anchor.click();
-      URL.revokeObjectURL(url);
-      setMessage("Đã xuất backup AES-GCM có mật khẩu.");
+      const filename = "lai-kep-backup-encrypted-" + new Date().toISOString().slice(0, 10) + ".json";
+      setMessage(await saveBackupFile(filename, JSON.stringify(encrypted, null, 2), "Đã tạo backup AES-GCM có mật khẩu."));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Không mã hóa được backup.");
     }
