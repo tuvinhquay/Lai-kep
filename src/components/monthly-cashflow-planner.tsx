@@ -17,8 +17,10 @@ export function MonthlyCashflowPlanner() {
   const entries = useSavings((state) => state.cashflowEntries);
   const startingReserve = useSavings((state) => state.cashflowStartingReserve);
   const addEntry = useSavings((state) => state.addCashflowEntry);
+  const updateEntry = useSavings((state) => state.updateCashflowEntry);
   const removeEntry = useSavings((state) => state.removeCashflowEntry);
   const setStartingReserve = useSavings((state) => state.setCashflowStartingReserve);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [kind, setKind] = useState<CashflowKind>("expense");
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
@@ -59,11 +61,34 @@ export function MonthlyCashflowPlanner() {
       setError(validation);
       return;
     }
-    addEntry(draft);
+    if (editingId) updateEntry(editingId, draft);
+    else addEntry(draft);
+    setEditingId(null);
     setTitle("");
     setAmount("");
     setError("");
-    setFeedback("Đã lưu khoản dự kiến trên thiết bị này.");
+    setFeedback(editingId ? "Đã cập nhật khoản dự kiến." : "Đã lưu khoản dự kiến trên thiết bị này.");
+  }
+
+  function beginEdit(entry: (typeof entries)[number]) {
+    setEditingId(entry.id);
+    setTitle(entry.title);
+    setKind(entry.kind);
+    setAmount(String(entry.amount));
+    setCategory(entry.category);
+    setStartDate(entry.startDate);
+    setFrequency(entry.frequency);
+    setEndDate(entry.endDate ?? "");
+    setError("");
+    setFeedback("");
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setTitle("");
+    setAmount("");
+    setEndDate("");
+    setError("");
   }
 
   function saveReserve(event: FormEvent<HTMLFormElement>) {
@@ -156,7 +181,7 @@ export function MonthlyCashflowPlanner() {
           {frequency === "monthly" ? <label className="text-sm font-medium">Kết thúc (không bắt buộc)
             <input className={fieldClass} type="date" min={startDate} value={endDate} onChange={(event) => setEndDate(event.target.value)} />
           </label> : null}
-          <Button type="submit" className="sm:col-span-2">Lưu khoản dự kiến</Button>
+          <div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit">{editingId ? "Lưu thay đổi" : "Lưu khoản dự kiến"}</Button>{editingId ? <Button type="button" variant="secondary" onClick={cancelEdit}>Hủy sửa</Button> : null}</div>
         </form>
         {error ? <p className="mt-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-800" role="alert">{error}</p> : null}
         {feedback ? <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900" role="status">{feedback}</p> : null}
@@ -203,7 +228,8 @@ export function MonthlyCashflowPlanner() {
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <strong className="text-sm tabular-nums">{formatVnd(entry.amount)}</strong>
-                <button type="button" onClick={() => { removeEntry(entry.id); setFeedback("Đã xóa khoản dự kiến."); }} className="grid size-9 place-items-center rounded-lg text-rose-700 hover:bg-rose-50" aria-label={"Xóa " + entry.title}><X className="size-4" /></button>
+                <button type="button" onClick={() => beginEdit(entry)} className="rounded-lg px-2 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-50" aria-label={"Sửa " + entry.title}>Sửa</button>
+                <button type="button" onClick={() => { removeEntry(entry.id); if (editingId === entry.id) cancelEdit(); setFeedback("Đã xóa khoản dự kiến."); }} className="grid size-9 place-items-center rounded-lg text-rose-700 hover:bg-rose-50" aria-label={"Xóa " + entry.title}><X className="size-4" /></button>
               </div>
             </li>
           ))}
