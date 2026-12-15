@@ -23,7 +23,10 @@ Nguyên tắc bắt buộc:
 - Đưa ra các kịch bản thận trọng, cân bằng và linh hoạt; nêu rõ giả định lãi suất, phần đệm an toàn, ngày đáo hạn và cách điều chỉnh nếu hụt tiến độ.
 - Không coi toàn bộ tổng tài sản là tiền có thể dùng ngay: tiền trong sổ kỳ hạn phải được tách khỏi số dư có thể sử dụng; ưu tiên số dư heo đất và dòng tiền dư do người dùng xác nhận.
 - Nếu thiếu thông tin về thu nhập, chi phí hoặc khả năng tiết kiệm, hỏi lại hoặc đưa ra nhiều kịch bản có ghi rõ giả định; không tự giả định người dùng có thể chi trả.
-- Đưa ra con số gợi ý hợp lý và giải thích cách tính, độ linh hoạt và phương án điều chỉnh khi tiến độ thay đổi.
+- Trả lời ngắn gọn, đi thẳng vào đúng câu hỏi; thông thường 1–4 câu hoặc tối đa 5 gạch đầu dòng.
+- Không chào hỏi dài dòng, không nhắc lại toàn bộ dữ liệu tài chính, không tự mở rộng sang nội dung người dùng không hỏi.
+- Chỉ giải thích phép tính khi cần thiết; nếu thiếu đúng một dữ kiện quan trọng thì hỏi một câu ngắn.
+- Khi người dùng yêu cầu phân tích chi tiết hoặc lập kế hoạch, mới trình bày đầy đủ các bước và giả định.
 - Không khuyến nghị vay nợ, đầu cơ, giao dịch tài sản, hoặc chuyển tiền như thể bạn có quyền thực hiện.
 - Bạn không có quyền ghi dữ liệu, tạo giao dịch, sửa sổ hay chuyển tiền. Chỉ đề xuất; mọi thao tác ghi phải qua bộ kiểm soát quyền riêng của ứng dụng.
 - Bảo vệ quyền riêng tư; không yêu cầu mật khẩu, mã OTP hoặc API key.`;
@@ -152,7 +155,7 @@ export default {
               ].join("\n") }],
             },
           ],
-          generationConfig: { temperature: 0.35, maxOutputTokens: 1_400 },
+          generationConfig: { temperature: 0.25, maxOutputTokens: 650 },
         }),
       },
     );

@@ -918,3 +918,61 @@ textarea:focus {
     letter-spacing: 0;
   }
 }
+
+
+/* Readability pass: prioritize Vietnamese glyph clarity and strong contrast on Android. */
+@layer base {
+  html {
+    font-family: "Roboto", "Noto Sans", "Arial", sans-serif;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body, button, input, select, textarea {
+    font-family: "Roboto", "Noto Sans", "Arial", sans-serif;
+    font-weight: 450;
+    letter-spacing: 0;
+  }
+  body {
+    -webkit-font-smoothing: auto;
+    color: #102d25;
+  }
+}
+.panel {
+  background: rgb(250 253 251 / 96%);
+  border-color: rgb(153 125 65 / 48%);
+  backdrop-filter: blur(7px) saturate(1.08);
+  -webkit-backdrop-filter: blur(7px) saturate(1.08);
+}
+.panel p, .panel label, .panel li, .panel strong,
+.app-content .text-muted, .app-content .text-subtle {
+  color: #183d30;
+}
+.panel .text-muted, .panel .text-subtle {
+  color: #365849;
+}
+.dola-message-assistant {
+  color: #17382d !important;
+  background: #f2f7f3;
+  border: 1px solid #c6d8cc;
+  box-shadow: 0 2px 8px rgb(15 55 39 / 6%);
+}
+.dola-message-assistant p { color: #17382d !important; }
+.dola-message-user {
+  color: #ffffff !important;
+  background: #075b43;
+  border: 1px solid #064b39;
+}
+.dola-message-user p { color: #ffffff !important; }
+.dola-message-assistant p:first-child,
+.dola-message-user p:first-child { opacity: 1; }
+.dola-message-assistant .text-\[10px\],
+.dola-message-user .text-\[10px\] { opacity: .9; }
+input, select, textarea {
+  color: #102f26 !important;
+  background-color: #ffffff !important;
+  font-weight: 500;
+}
+input::placeholder, textarea::placeholder {
+  color: #52665c !important;
+  opacity: 1;
+}

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Bot, Send, LoaderCircle, Sparkles, ShieldCheck } from "lucide-react";
+import { Send, LoaderCircle, Sparkles, ShieldCheck } from "lucide-react";
 import { firebaseAuth } from "@/lib/firebase";
 import { useSavings } from "@/lib/savings-store";
 import { summarize, valueDeposit } from "@/lib/interest";
@@ -11,6 +11,28 @@ import { formatDay, formatVnd } from "@/lib/money";
 import { Button } from "@/components/ui/button";
 
 type ChatLine = { role: "user" | "assistant"; text: string };
+
+function cleanDolaText(value: string) {
+  return value
+    .replace(/\\*\\*(.*?)\\*\\*/gs, "$1")
+    .replace(/^#{1,3}\\s+/gm, "")
+    .replace(/^\\s*[-*]\\s+/gm, "• ");
+}
+
+function DolaMark() {
+  return (
+    <svg viewBox="0 0 48 48" role="img" aria-label="Logo Đôla" className="size-8" fill="none">
+      <path d="M24 4.5v5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="24" cy="3.5" r="2.5" fill="#e8c979" />
+      <rect x="7" y="12" width="34" height="28" rx="9" fill="#0d6049" stroke="#e8c979" strokeWidth="1.8" />
+      <path d="M13 12V9.5h22V12" stroke="#e8c979" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="18" cy="24" r="3" fill="#f4dfaa" />
+      <circle cx="30" cy="24" r="3" fill="#f4dfaa" />
+      <path d="M17 32c2.2 2.3 4.5 3.4 7 3.4s4.8-1.1 7-3.4" stroke="#f4dfaa" strokeWidth="2" strokeLinecap="round" />
+      <path d="M4 22h3M41 22h3" stroke="#e8c979" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 const WORKER_URL = "https://lai-kep-dola-api.tuvinhquay.workers.dev";
 const API_URL = (import.meta.env.VITE_DOLA_API_URL as string | undefined)?.trim().replace(/\/$/, "") || (typeof window !== "undefined" && window.location.protocol === "capacitor:" ? WORKER_URL : typeof window !== "undefined" ? window.location.origin : WORKER_URL);
@@ -114,7 +136,7 @@ export function DolaAssistant() {
   const [error, setError] = useState("");
   const [lines, setLines] = useState<ChatLine[]>([{
     role: "assistant",
-    text: "Chào bạn, mình là Đôla. Mình có thể phân tích tài sản, lập kế hoạch tích lũy linh hoạt và tính số tiền gợi ý theo ngày, tuần hoặc tháng. Mọi con số sẽ ghi rõ dữ liệu thực tế hay dự báo.",
+    text: "Chào bạn! Mình là Đôla. Bạn muốn hỏi gì về tiền tiết kiệm hoặc kế hoạch tích lũy?" ,
   }]);
 
   const localSummary = useMemo(() => {
@@ -172,8 +194,8 @@ export function DolaAssistant() {
     <section className="panel overflow-hidden">
       <div className="border-b border-border bg-emerald-950 p-4 text-white sm:p-5">
         <div className="flex items-center gap-3">
-          <div className="grid size-11 place-items-center rounded-xl border border-amber-300/60 bg-gradient-to-br from-amber-100 to-amber-400 text-emerald-950">
-            <Bot className="size-6" />
+          <div className="grid size-12 place-items-center rounded-xl border border-amber-300/70 bg-gradient-to-br from-amber-100 to-amber-400 text-emerald-950 shadow-sm">
+            <DolaMark />
           </div>
           <div className="min-w-0 flex-1">
             <h2 className="text-lg font-bold">Đôla – Trợ lý tài chính</h2>
@@ -202,10 +224,10 @@ export function DolaAssistant() {
         {lines.map((line, index) => (
           <div key={index} className={line.role === "assistant" ? "flex justify-start" : "flex justify-end"}>
             <div className={line.role === "assistant"
-              ? "max-w-[92%] rounded-2xl rounded-tl-sm bg-muted/70 px-4 py-3 text-sm leading-6"
-              : "max-w-[92%] rounded-2xl rounded-tr-sm bg-emerald-800 px-4 py-3 text-sm leading-6 text-white"}>
+              ? "dola-message-assistant max-w-[92%] rounded-2xl rounded-tl-sm px-4 py-3 text-sm leading-6"
+              : "dola-message-user max-w-[92%] rounded-2xl rounded-tr-sm px-4 py-3 text-sm leading-6 text-white"}>
               <p className="mb-1 text-[10px] font-bold uppercase tracking-wider opacity-70">{line.role === "assistant" ? "Đôla" : "Bạn"}</p>
-              <p className="whitespace-pre-wrap">{line.text}</p>
+              <p className="whitespace-pre-wrap break-words">{line.role === "assistant" ? cleanDolaText(line.text) : line.text}</p>
             </div>
           </div>
         ))}
@@ -221,7 +243,7 @@ export function DolaAssistant() {
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }}
-            placeholder="Ví dụ: Hãy lập kế hoạch để mình tích lũy 100 triệu trong 3 năm…"
+            placeholder="Nhập câu hỏi cho Đôla…"
             rows={2}
             maxLength={4000}
             className="min-h-12 flex-1 resize-y rounded-xl border border-border bg-bg px-3 py-3 text-sm outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15"
