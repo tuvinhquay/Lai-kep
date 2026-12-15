@@ -162,6 +162,10 @@ export function DolaAssistant() {
     setError("");
     const currentLines = useSavings.getState().dolaConversation;
     setLines([...currentLines, { role: "user", text: message }]);
+    if (!user) {
+      setError("Bạn cần đăng nhập Google để Đôla được phép thay đổi dữ liệu của tài khoản.");
+      return;
+    }
     const currentState = useSavings.getState();
     const goalChange = detectGoalChange(message, currentState.settings.monthlyTarget, currentState.piggyGoal);
     if (goalChange) {
