@@ -4,6 +4,7 @@ import { cloneTopBanks, findReferenceBank, type BankQuote } from "@/lib/banks";
 import { defaultSettings, type Deposit, type Settings } from "@/lib/interest";
 import type { ContributionSchedule } from "@/lib/contribution-schedules";
 import type { SettlementRecord } from "@/lib/deposit-contract";
+import type { CashflowEntry } from "@/lib/monthly-cashflow";
 import { canTransferFromPiggy, type PiggyEntry, type PiggyReminderFrequency } from "@/lib/piggy-bank";
 import { defaultDailyInterest, defaultMarketAssets, type DailyInterestSettings, type DailyMoneyTransaction, type MarketAsset, type ZaloPayCheckin } from "@/lib/market-tools";
 
@@ -12,6 +13,8 @@ export type DolaChatLine = { role: "user" | "assistant"; text: string };
 
 type SavingsState = {
   deposits: Deposit[];
+  cashflowEntries: CashflowEntry[];
+  cashflowStartingReserve: number;
   dolaConversation: DolaChatLine[];
   setDolaConversation: (lines: DolaChatLine[]) => void;
   schedules: ContributionSchedule[];
@@ -40,6 +43,10 @@ type SavingsState = {
   addZaloPayCheckin: (record: ZaloPayCheckin) => void;
   setZaloPayReminder: (enabled: boolean, time: string) => void;
   addDeposit: (deposit: Updater, id?: string) => void;
+  addCashflowEntry: (entry: Omit<CashflowEntry, "id">) => void;
+  updateCashflowEntry: (id: string, entry: Omit<CashflowEntry, "id">) => void;
+  removeCashflowEntry: (id: string) => void;
+  setCashflowStartingReserve: (amount: number) => void;
   addSchedule: (schedule: Omit<ContributionSchedule, "id" | "completedDates">) => void;
   updateSchedule: (id: string, patch: Partial<ContributionSchedule>) => void;
   removeSchedule: (id: string) => void;
@@ -240,6 +247,8 @@ export const useSavings = create<SavingsState>()(
   persist(
     (set) => ({
       deposits: [],
+      cashflowEntries: [],
+      cashflowStartingReserve: 0,
       dolaConversation: [],
       setDolaConversation: (lines) => set({ dolaConversation: lines.slice(-80) }),
       schedules: [],
@@ -271,6 +280,10 @@ export const useSavings = create<SavingsState>()(
         set((state) => ({
           deposits: [{ ...deposit, id: id ?? crypto.randomUUID() }, ...state.deposits],
         })),
+      addCashflowEntry: (entry) => set((state) => ({ cashflowEntries: [{ ...entry, id: crypto.randomUUID() }, ...state.cashflowEntries] })),
+      updateCashflowEntry: (id, entry) => set((state) => ({ cashflowEntries: state.cashflowEntries.map((item) => item.id === id ? { ...entry, id } : item) })),
+      removeCashflowEntry: (id) => set((state) => ({ cashflowEntries: state.cashflowEntries.filter((item) => item.id !== id) })),
+      setCashflowStartingReserve: (amount) => set({ cashflowStartingReserve: amount }),
       addSchedule: (schedule) => set((state) => ({
         schedules: [{ ...schedule, id: crypto.randomUUID(), completedDates: [] }, ...state.schedules],
       })),
@@ -331,11 +344,13 @@ export const useSavings = create<SavingsState>()(
     }),
     {
       name: STORAGE_NAME,
-      version: 3,
+      version: 4,
       migrate: (persistedState) => {
         const saved = (persistedState ?? {}) as Partial<SavingsState>;
         return {
           ...saved,
+          cashflowEntries: saved.cashflowEntries ?? [],
+          cashflowStartingReserve: saved.cashflowStartingReserve ?? 0,
           piggyReminderFrequency: saved.piggyReminderFrequency ?? "daily",
           piggyReminderDay: saved.piggyReminderDay ?? 0,
           piggyReminderEnabled: saved.piggyReminderEnabled ?? false,
@@ -405,6 +420,8 @@ export async function setSavingsAccountScope(uid: string | null): Promise<void> 
   try {
     useSavings.setState({
       deposits: [],
+      cashflowEntries: [],
+      cashflowStartingReserve: 0,
       dolaConversation: [],
       schedules: [],
       settlements: [],
