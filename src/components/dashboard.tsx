@@ -22,6 +22,7 @@ import { HelpGuide } from "@/components/help-guide";
 import { DailySavingsSimulator } from "@/components/daily-savings-simulator";
 import { MaturityCashflowPanel } from "@/components/maturity-cashflow-panel";
 import { LongTermPlanner } from "@/components/long-term-planner";
+import { FutureIncomePlanner } from "@/components/future-income-planner";
 import { nextScheduleOccurrence } from "@/lib/contribution-schedules";
 import { maturityDateFor, maturityProjection, depositStatus } from "@/lib/deposit-contract";
 import { Button } from "@/components/ui/button";
@@ -46,7 +47,7 @@ function useReady() {
   return ready;
 }
 
-type FeatureKey = "dola" | "compound" | "deposits" | "simulator" | "piggy-bank" | "schedule" | "maturity" | "planner" | "reports" | "analytics" | "guide" | "backup" | "settings" | "daily-interest";
+type FeatureKey = "dola" | "compound" | "deposits" | "simulator" | "piggy-bank" | "schedule" | "maturity" | "planner" | "reports" | "analytics" | "guide" | "backup" | "settings" | "daily-interest" | "future-income";
 
 const FEATURE_GROUPS = [
   { title: "TRỢ LÝ TÀI CHÍNH", items: [
@@ -65,6 +66,9 @@ const FEATURE_GROUPS = [
   { title: "TÍCH LŨY", items: [
     { id: "piggy-bank", label: "Heo đất", description: "Gom tiền nhỏ và chốt thành khoản gửi", icon: PiggyBank, meta: "Tiết kiệm nhỏ" },
     { id: "schedule", label: "Lịch gửi định kỳ", description: "Nhắc ngày gửi và ghi nhận sau giao dịch", icon: CalendarClock, meta: "Nhắc lịch" },
+  ]},
+  { title: "ĐỊNH HƯỚNG TƯƠNG LAI", items: [
+    { id: "future-income", label: "Định hướng tương lai", description: "Tính vốn cần có và lộ trình tạo thu nhập thụ động hằng tháng", icon: ChartNoAxesCombined, meta: "Mục tiêu dài hạn" },
   ]},
   { title: "ĐÁO HẠN & KẾ HOẠCH", items: [
     { id: "maturity", label: "Đáo hạn & dòng tiền", description: "Theo dõi sổ đến hạn và tiền dự kiến nhận", icon: Clock3, meta: "Đáo hạn" },
@@ -86,6 +90,7 @@ const FEATURE_TITLES: Record<FeatureKey, string> = {
   reports: "Báo cáo & lịch sử", analytics: "Phân tích & biểu đồ", guide: "Cẩm nang sử dụng", backup: "Sao lưu & tài khoản",
   settings: "Cài đặt",
   "daily-interest": "Lãi kép theo ngày",
+  "future-income": "Định hướng tương lai",
 };
 
 export function Dashboard() {
@@ -399,6 +404,7 @@ export function Dashboard() {
               {activeFeature === "schedule" ? <SchedulePanel today={today ?? new Date()} /> : null}
               {activeFeature === "maturity" ? <div className="flex flex-col gap-4"><MaturityAlerts deposits={deposits} today={today ?? new Date()} /><MaturityCashflowPanel deposits={deposits} today={today ?? new Date()} /></div> : null}
               {activeFeature === "planner" ? <div className="flex flex-col gap-4"><LongTermPlanner />{today && ready ? <GrowthChart points={points} showPlan={settings.monthlyTarget > 0} /> : null}</div> : null}
+              {activeFeature === "future-income" ? <FutureIncomePlanner /> : null}
               {activeFeature === "reports" ? <SavingsReports deposits={deposits} settlements={settlements} /> : null}
               {activeFeature === "analytics" ? <FinancialAnalytics deposits={deposits} piggyEntries={piggyEntries} schedules={schedules} settlements={settlements} today={today ?? new Date()} /> : null}
               {activeFeature === "guide" ? <HelpGuide /> : null}
