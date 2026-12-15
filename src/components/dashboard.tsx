@@ -23,6 +23,7 @@ import { DailySavingsSimulator } from "@/components/daily-savings-simulator";
 import { MaturityCashflowPanel } from "@/components/maturity-cashflow-panel";
 import { LongTermPlanner } from "@/components/long-term-planner";
 import { FutureIncomePlanner } from "@/components/future-income-planner";
+import { MonthlyCashflowPlanner } from "@/components/monthly-cashflow-planner";
 import { nextScheduleOccurrence } from "@/lib/contribution-schedules";
 import { maturityDateFor, maturityProjection, depositStatus } from "@/lib/deposit-contract";
 import { Button } from "@/components/ui/button";
@@ -47,7 +48,7 @@ function useReady() {
   return ready;
 }
 
-type FeatureKey = "dola" | "compound" | "deposits" | "simulator" | "piggy-bank" | "schedule" | "maturity" | "planner" | "reports" | "analytics" | "guide" | "backup" | "settings" | "daily-interest" | "future-income";
+type FeatureKey = "dola" | "compound" | "deposits" | "simulator" | "piggy-bank" | "schedule" | "maturity" | "planner" | "reports" | "analytics" | "guide" | "backup" | "settings" | "daily-interest" | "future-income" | "cashflow";
 
 const FEATURE_GROUPS = [
   { title: "TRỢ LÝ TÀI CHÍNH", items: [
@@ -55,6 +56,7 @@ const FEATURE_GROUPS = [
   ]},
   { title: "TÍNH TOÁN", items: [
     { id: "compound", label: "Máy tính lãi kép", description: "Tính vốn, lãi và tổng tiền theo tháng, ngày hoặc giờ", icon: TrendingUp, meta: "Lãi kép" },
+    { id: "cashflow", label: "Chi tiêu & tiền dư", description: "Lập khoản thu, chi và dự báo tiền dự trữ từng tháng", icon: Wallet, meta: "Ngân sách cá nhân" },
   ]},
   { title: "TÀI SẢN & MÔ PHỎNG", items: [
     { id: "daily-interest", label: "Lãi kép theo ngày", description: "Mô phỏng số dư, nạp/rút và lãi tích lũy từng ngày", icon: TrendingUp, meta: "Lãi ngày" },
@@ -91,6 +93,7 @@ const FEATURE_TITLES: Record<FeatureKey, string> = {
   settings: "Cài đặt",
   "daily-interest": "Lãi kép theo ngày",
   "future-income": "Định hướng tương lai",
+  cashflow: "Chi tiêu & tiền dư mỗi tháng",
 };
 
 export function Dashboard() {
@@ -258,6 +261,7 @@ export function Dashboard() {
           <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800">Trung tâm chức năng</p><h2 className="mt-1 text-lg font-bold text-emerald-950">Bạn muốn làm gì hôm nay?</h2><p className="mt-1 text-sm text-muted">Chọn một khu vực để mở công cụ riêng, không cần cuộn cả trang.</p></div><Button size="sm" variant="secondary" onClick={() => { setActiveFeature(null); setDrawerOpen(true); }}>Tất cả</Button></div>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
             <button type="button" onClick={() => openFeature("dola")} className="feature-tile"><DolaMark className="size-7" /><span>Đôla AI</span><small>Trợ lý tài chính</small></button>
+            <button type="button" onClick={() => openFeature("cashflow")} className="feature-tile"><Wallet className="size-5" /><span>Chi tiêu & tiền dư</span><small>Dự báo từng tháng</small></button>
             <button type="button" onClick={() => openFeature("deposits")} className="feature-tile"><Wallet className="size-5" /><span>Các lần gửi</span><small>{ready ? deposits.length + " sổ" : "…"}</small></button>
             <button type="button" onClick={() => openFeature("piggy-bank")} className="feature-tile"><PiggyBank className="size-5" /><span>Heo đất</span><small>Gom tiền nhỏ</small></button>
             <button type="button" onClick={() => openFeature("schedule")} className="feature-tile"><CalendarDays className="size-5" /><span>Lịch gửi</span><small>Nhắc định kỳ</small></button>
@@ -405,6 +409,7 @@ export function Dashboard() {
               {activeFeature === "maturity" ? <div className="flex flex-col gap-4"><MaturityAlerts deposits={deposits} today={today ?? new Date()} /><MaturityCashflowPanel deposits={deposits} today={today ?? new Date()} /></div> : null}
               {activeFeature === "planner" ? <div className="flex flex-col gap-4"><LongTermPlanner />{today && ready ? <GrowthChart points={points} showPlan={settings.monthlyTarget > 0} /> : null}</div> : null}
               {activeFeature === "future-income" ? <FutureIncomePlanner /> : null}
+              {activeFeature === "cashflow" ? <MonthlyCashflowPlanner /> : null}
               {activeFeature === "reports" ? <SavingsReports deposits={deposits} settlements={settlements} /> : null}
               {activeFeature === "analytics" ? <FinancialAnalytics deposits={deposits} piggyEntries={piggyEntries} schedules={schedules} settlements={settlements} today={today ?? new Date()} /> : null}
               {activeFeature === "guide" ? <HelpGuide /> : null}
