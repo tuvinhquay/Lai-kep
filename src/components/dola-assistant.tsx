@@ -12,6 +12,28 @@ import { Button } from "@/components/ui/button";
 import { DolaMark } from "@/components/dola-mark";
 
 type ChatLine = DolaChatLine;
+type GoalChange = { kind: "monthly" | "piggy"; amount: number; previous: number };
+
+function parseVndTarget(value: string): number | null {
+  const compact = value.trim().toLowerCase().replace(/\\s+/g, "");
+  const suffix = compact.match(/(triệu|tr|nghìn|ngàn|k)$/)?.[0] ?? "";
+  const raw = suffix ? compact.slice(0, -suffix.length) : compact;
+  const numeric = suffix ? Number(raw.replace(",", ".")) : Number(raw.replace(/[.,]/g, ""));
+  if (!Number.isFinite(numeric) || numeric <= 0) return null;
+  const multiplier = suffix === "triệu" || suffix === "tr" ? 1_000_000 : suffix ? 1_000 : 1;
+  const amount = Math.round(numeric * multiplier);
+  return Number.isSafeInteger(amount) && amount > 0 ? amount : null;
+}
+
+function detectGoalChange(message: string, monthly: number, piggy: number): GoalChange | null {
+  if (!/(mục tiêu|đặt mục tiêu|đổi mục tiêu|thay đổi mục tiêu)/i.test(message)) return null;
+  const match = message.match(/(?:xuống còn|thành|là|còn|=)\\s*([\\d][\\d.,]*\\s*(?:triệu|tr|nghìn|ngàn|k)?)/i);
+  if (!match) return null;
+  const amount = parseVndTarget(match[1]);
+  if (amount === null) return null;
+  const kind = /(heo đất|heo dat|mục tiêu heo)/i.test(message) ? "piggy" : "monthly";
+  return { kind, amount, previous: kind === "piggy" ? piggy : monthly };
+}
 
 function cleanDolaText(value: string) {
   return value
@@ -124,6 +146,7 @@ export function DolaAssistant() {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [pendingGoal, setPendingGoal] = useState<GoalChange | null>(null);
   const visibleLines: ChatLine[] = lines.length ? lines : [{ role: "assistant", text: "Chào bạn! Mình là Đôla. Bạn muốn hỏi gì về tiền tiết kiệm hoặc kế hoạch tích lũy?" }];
 
   const localSummary = useMemo(() => {
@@ -137,7 +160,15 @@ export function DolaAssistant() {
     if (!message || busy) return;
     setDraft("");
     setError("");
-    setLines((current) => [...current, { role: "user", text: message }]);
+    const currentLines = useSavings.getState().dolaConversation;
+    setLines([...currentLines, { role: "user", text: message }]);
+    const currentState = useSavings.getState();
+    const goalChange = detectGoalChange(message, currentState.settings.monthlyTarget, currentState.piggyGoal);
+    if (goalChange) {
+      setPendingGoal(goalChange);
+      setLines([...currentLines, { role: "user", text: message }, { role: "assistant", text: `Mình hiểu bạn muốn đổi mục tiêu ${goalChange.kind === "piggy" ? "heo đất" : "tiết kiệm hàng tháng"} từ ${formatVnd(goalChange.previous)} thành ${formatVnd(goalChange.amount)}. Mình chưa thay đổi dữ liệu. Bạn xác nhận để mình cập nhật nhé.` }]);
+      return;
+    }
     if (!API_URL) {
       setError("Chưa cấu hình địa chỉ Cloudflare Worker. Hãy hoàn tất triển khai máy chủ trước khi kết nối Gemini.");
       return;
@@ -169,7 +200,7 @@ export function DolaAssistant() {
         };
         throw new Error(messages[payload.error ?? ""] ?? "Chưa thể kết nối Đôla. Vui lòng thử lại.");
       }
-      setLines((current) => [...current, { role: "assistant", text: payload.answer! }]);
+      setLines([...useSavings.getState().dolaConversation, { role: "assistant", text: payload.answer! }]);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Đã xảy ra lỗi kết nối.");
     } finally {
@@ -218,7 +249,7 @@ export function DolaAssistant() {
             </div>
           </div>
         ))}
-        {busy ? <div className="flex items-center gap-2 text-sm text-muted"><LoaderCircle className="size-4 animate-spin" /> Đôla đang phân tích dữ liệu…</div> : null}
+        {pendingGoal ? <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"><p className="font-semibold">Xác nhận thay đổi mục tiêu</p><p className="mt-1">Từ {formatVnd(pendingGoal.previous)} → {formatVnd(pendingGoal.amount)}</p><div className="mt-3 flex gap-2"><Button size="sm" onClick={confirmGoalChange}>Xác nhận và lưu</Button><Button size="sm" variant="secondary" onClick={() => setPendingGoal(null)}>Hủy</Button></div></div> : null}\n        {busy ? <div className="flex items-center gap-2 text-sm text-muted"><LoaderCircle className="size-4 animate-spin" /> Đôla đang phân tích dữ liệu…</div> : null}
         {error ? <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{error}</p> : null}
       </div>
 
@@ -241,7 +272,7 @@ export function DolaAssistant() {
         </div>
         <p className="mt-2 flex items-start gap-2 text-[11px] leading-5 text-muted">
           <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
-          Đôla chỉ đọc dữ liệu tài chính để phân tích. Phiên bản này chưa có quyền tự ghi giao dịch; mọi số liệu đều lấy từ thiết bị hiện tại.
+          Đôla chỉ cập nhật mục tiêu sau khi bạn xác nhận; ứng dụng đọc lại dữ liệu để kiểm chứng. Các thao tác tài chính khác vẫn cần thực hiện trong từng công cụ chuyên dụng.
         </p>
       </div>
     </section>
