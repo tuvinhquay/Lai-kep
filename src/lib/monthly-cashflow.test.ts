@@ -19,7 +19,8 @@ test("monthly forecast separates spending from planned savings and carries reser
   assert.equal(rows[0].closingReserve, 11_000_000);
   assert.equal(rows[1].closingReserve, 17_000_000);
   assert.equal(rows[2].expenses, 6_500_000);
-  assert.equal(rows[2].closingReserve, 22_500_000);
+  assert.equal(rows[2].surplus, 4_500_000);
+  assert.equal(rows[2].closingReserve, 21_500_000);
 });
 
 test("one-time entries are counted only in their calendar month", () => {
