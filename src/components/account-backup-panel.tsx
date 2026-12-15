@@ -8,12 +8,15 @@ import { getSavingsStorageError, hasLegacyUnscopedSavingsData, restoreLegacyUnsc
 import { useFirebaseAuth } from "@/components/firebase-auth-provider";
 import { decryptBackup, encryptBackup } from "@/lib/backup-crypto";
 import { defaultDailyInterest, defaultMarketAssets } from "@/lib/market-tools";
+import { isValidCashflowDate, type CashflowEntry } from "@/lib/monthly-cashflow";
 
 type BackupPayload = {
-  schemaVersion: 1 | 2 | 3 | 4 | 5 | 6;
+  schemaVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   app: "lai-kep";
   exportedAt: string;
   deposits: ReturnType<typeof useSavings.getState>["deposits"];
+  cashflowEntries?: CashflowEntry[];
+  cashflowStartingReserve?: number;
   schedules?: ReturnType<typeof useSavings.getState>["schedules"];
   settlements?: ReturnType<typeof useSavings.getState>["settlements"];
   piggyEntries?: ReturnType<typeof useSavings.getState>["piggyEntries"];
@@ -63,10 +66,12 @@ async function saveBackupFile(filename: string, content: string, successMessage:
 function makeBackup(): BackupPayload {
   const state = useSavings.getState();
   return {
-    schemaVersion: 6,
+    schemaVersion: 7,
     app: "lai-kep",
     exportedAt: new Date().toISOString(),
     deposits: state.deposits,
+    cashflowEntries: state.cashflowEntries,
+    cashflowStartingReserve: state.cashflowStartingReserve,
     schedules: state.schedules,
     settlements: state.settlements,
     piggyEntries: state.piggyEntries,
@@ -100,6 +105,14 @@ function validateBackup(value: unknown): value is BackupPayload {
     typeof deposit.annualRate === "number" && Number.isFinite(deposit.annualRate) && deposit.annualRate >= 0 && deposit.annualRate <= 30 &&
     typeof deposit.note === "string"
   );
+  const cashflowEntriesValid = item.cashflowEntries === undefined || (Array.isArray(item.cashflowEntries) && item.cashflowEntries.every((entry) =>
+    !!entry && typeof entry.id === "string" && typeof entry.title === "string" && entry.title.trim().length > 0 &&
+    (entry.kind === "income" || entry.kind === "expense" || entry.kind === "saving") &&
+    typeof entry.amount === "number" && Number.isSafeInteger(entry.amount) && entry.amount > 0 &&
+    typeof entry.category === "string" && typeof entry.startDate === "string" && isValidCashflowDate(entry.startDate) &&
+    (entry.frequency === "once" || entry.frequency === "monthly") &&
+    (entry.endDate === undefined || entry.endDate === null || (isValidCashflowDate(entry.endDate) && entry.endDate >= entry.startDate))
+  ));
   const schedulesValid = item.schedules === undefined || (Array.isArray(item.schedules) && item.schedules.every((schedule) =>
     !!schedule &&
     typeof schedule.id === "string" &&
@@ -136,8 +149,10 @@ function validateBackup(value: unknown): value is BackupPayload {
     )
   );
   return item.app === "lai-kep" &&
-    (item.schemaVersion === 1 || item.schemaVersion === 2 || item.schemaVersion === 3 || item.schemaVersion === 4 || item.schemaVersion === 5 || item.schemaVersion === 6) &&
+    (item.schemaVersion === 1 || item.schemaVersion === 2 || item.schemaVersion === 3 || item.schemaVersion === 4 || item.schemaVersion === 5 || item.schemaVersion === 6 || item.schemaVersion === 7) &&
     depositsValid &&
+    cashflowEntriesValid &&
+    (item.cashflowStartingReserve === undefined || (Number.isSafeInteger(item.cashflowStartingReserve) && item.cashflowStartingReserve >= 0)) &&
     schedulesValid &&
     settlementsValid &&
     piggyEntriesValid &&
@@ -246,6 +261,8 @@ export function AccountBackupPanel() {
     if (!confirmImport) return;
     useSavings.setState({
       deposits: confirmImport.deposits,
+      cashflowEntries: confirmImport.cashflowEntries ?? [],
+      cashflowStartingReserve: confirmImport.cashflowStartingReserve ?? 0,
       schedules: confirmImport.schedules ?? [],
       settlements: confirmImport.settlements ?? [],
       piggyEntries: confirmImport.piggyEntries ?? [],
@@ -306,7 +323,7 @@ export function AccountBackupPanel() {
       </div>
       {confirmImport ? (
         <div className="mt-3 rounded-xl border border-border p-3">
-          <p className="text-sm">Tệp có {confirmImport.deposits.length} khoản gửi, {confirmImport.schedules?.length ?? 0} lịch gửi, {confirmImport.settlements?.length ?? 0} lịch sử tất toán và {confirmImport.piggyEntries?.length ?? 0} giao dịch Heo đất. Nhập sẽ thay dữ liệu hiện tại trong vùng tài khoản đang đăng nhập, gồm cả tài sản theo dõi, mô phỏng lãi kép ngày và lịch sử điểm danh Xu.</p>
+          <p className="text-sm">Tệp có {confirmImport.deposits.length} khoản gửi, {confirmImport.cashflowEntries?.length ?? 0} khoản thu chi dự kiến, {confirmImport.schedules?.length ?? 0} lịch gửi, {confirmImport.settlements?.length ?? 0} lịch sử tất toán và {confirmImport.piggyEntries?.length ?? 0} giao dịch Heo đất. Nhập sẽ thay dữ liệu hiện tại trong vùng tài khoản đang đăng nhập, gồm cả tài sản theo dõi, mô phỏng lãi kép ngày và lịch sử điểm danh Xu.</p>
           <div className="mt-2 flex gap-2">
             <Button size="sm" onClick={applyImport}>Xác nhận nhập</Button>
             <Button size="sm" variant="ghost" onClick={() => setConfirmImport(null)}>Hủy</Button>
