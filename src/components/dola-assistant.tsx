@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Send, LoaderCircle, Sparkles, ShieldCheck } from "lucide-react";
 import { firebaseAuth } from "@/lib/firebase";
-import { useSavings } from "@/lib/savings-store";
+import { useSavings, type DolaChatLine } from "@/lib/savings-store";
 import { summarize, valueDeposit } from "@/lib/interest";
 import { depositStatus, maturityDateFor } from "@/lib/deposit-contract";
 import { summarizePiggy } from "@/lib/piggy-bank";
@@ -9,8 +9,9 @@ import { simulateDailyInterest } from "@/lib/market-tools";
 import { nextScheduleOccurrence } from "@/lib/contribution-schedules";
 import { formatDay, formatVnd } from "@/lib/money";
 import { Button } from "@/components/ui/button";
+import { DolaMark } from "@/components/dola-mark";
 
-type ChatLine = { role: "user" | "assistant"; text: string };
+type ChatLine = DolaChatLine;
 
 function cleanDolaText(value: string) {
   return value
@@ -19,20 +20,7 @@ function cleanDolaText(value: string) {
     .replace(/^\s*[-*]\s+/gm, "• ");
 }
 
-function DolaMark() {
-  return (
-    <svg viewBox="0 0 48 48" role="img" aria-label="Logo Đôla" className="size-8" fill="none">
-      <path d="M24 4.5v5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-      <circle cx="24" cy="3.5" r="2.5" fill="#e8c979" />
-      <rect x="7" y="12" width="34" height="28" rx="9" fill="#0d6049" stroke="#e8c979" strokeWidth="1.8" />
-      <path d="M13 12V9.5h22V12" stroke="#e8c979" strokeWidth="1.8" strokeLinecap="round" />
-      <circle cx="18" cy="24" r="3" fill="#f4dfaa" />
-      <circle cx="30" cy="24" r="3" fill="#f4dfaa" />
-      <path d="M17 32c2.2 2.3 4.5 3.4 7 3.4s4.8-1.1 7-3.4" stroke="#f4dfaa" strokeWidth="2" strokeLinecap="round" />
-      <path d="M4 22h3M41 22h3" stroke="#e8c979" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
+
 
 const WORKER_URL = "https://lai-kep-dola-api.tuvinhquay.workers.dev";
 const API_URL = (import.meta.env.VITE_DOLA_API_URL as string | undefined)?.trim().replace(/\/$/, "") || (typeof window !== "undefined" && window.location.protocol === "capacitor:" ? WORKER_URL : typeof window !== "undefined" ? window.location.origin : WORKER_URL);
@@ -130,14 +118,13 @@ function buildFinancialSnapshot() {
 export function DolaAssistant() {
   const user = firebaseAuth.currentUser;
   const deposits = useSavings((state) => state.deposits);
+  const lines = useSavings((state) => state.dolaConversation);
+  const setLines = useSavings((state) => state.setDolaConversation);
   const piggyEntries = useSavings((state) => state.piggyEntries);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [lines, setLines] = useState<ChatLine[]>([{
-    role: "assistant",
-    text: "Chào bạn! Mình là Đôla. Bạn muốn hỏi gì về tiền tiết kiệm hoặc kế hoạch tích lũy?" ,
-  }]);
+  const visibleLines: ChatLine[] = lines.length ? lines : [{ role: "assistant", text: "Chào bạn! Mình là Đôla. Bạn muốn hỏi gì về tiền tiết kiệm hoặc kế hoạch tích lũy?" }];
 
   const localSummary = useMemo(() => {
     const total = summarize(deposits, new Date());
@@ -168,7 +155,7 @@ export function DolaAssistant() {
         headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
         body: JSON.stringify({
           message,
-          history: lines.slice(-6).map((line) => ({ role: line.role, text: line.text.slice(-2000) })),
+          history: visibleLines.slice(-6).map((line) => ({ role: line.role, text: line.text.slice(-2000) })),
           financialSnapshot: buildFinancialSnapshot(),
         }),
       });
@@ -221,7 +208,7 @@ export function DolaAssistant() {
       </div>
 
       <div className="space-y-3 p-3 sm:p-4" aria-live="polite">
-        {lines.map((line, index) => (
+        {visibleLines.map((line, index) => (
           <div key={index} className={line.role === "assistant" ? "flex justify-start" : "flex justify-end"}>
             <div className={line.role === "assistant"
               ? "dola-message-assistant max-w-[92%] rounded-2xl rounded-tl-sm px-4 py-3 text-sm leading-6"

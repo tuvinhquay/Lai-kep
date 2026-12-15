@@ -8,9 +8,12 @@ import { canTransferFromPiggy, type PiggyEntry, type PiggyReminderFrequency } fr
 import { defaultDailyInterest, defaultMarketAssets, type DailyInterestSettings, type DailyMoneyTransaction, type MarketAsset, type ZaloPayCheckin } from "@/lib/market-tools";
 
 type Updater = Omit<Deposit, "id">;
+export type DolaChatLine = { role: "user" | "assistant"; text: string };
 
 type SavingsState = {
   deposits: Deposit[];
+  dolaConversation: DolaChatLine[];
+  setDolaConversation: (lines: DolaChatLine[]) => void;
   schedules: ContributionSchedule[];
   settlements: SettlementRecord[];
   piggyEntries: PiggyEntry[];
@@ -220,6 +223,8 @@ export const useSavings = create<SavingsState>()(
   persist(
     (set) => ({
       deposits: [],
+      dolaConversation: [],
+      setDolaConversation: (lines) => set({ dolaConversation: lines.slice(-80) }),
       schedules: [],
       settlements: [],
       piggyEntries: [],
@@ -383,6 +388,7 @@ export async function setSavingsAccountScope(uid: string | null): Promise<void> 
   try {
     useSavings.setState({
       deposits: [],
+      dolaConversation: [],
       schedules: [],
       settlements: [],
       piggyEntries: [],

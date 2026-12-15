@@ -11,6 +11,7 @@ import { AccountBackupPanel } from "@/components/account-backup-panel";
 import { DepositDialog } from "@/components/deposit-dialog";
 import { DailyInterestPanel } from "@/components/daily-interest-panel";
 import { DolaAssistant } from "@/components/dola-assistant";
+import { DolaMark } from "@/components/dola-mark";
 import { GrowthChart } from "@/components/growth-chart";
 import { SavingsReports } from "@/components/savings-reports";
 import { FinancialAnalytics } from "@/components/financial-analytics";
@@ -251,7 +252,7 @@ export function Dashboard() {
         <section className="panel p-4">
           <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800">Trung tâm chức năng</p><h2 className="mt-1 text-lg font-bold text-emerald-950">Bạn muốn làm gì hôm nay?</h2><p className="mt-1 text-sm text-muted">Chọn một khu vực để mở công cụ riêng, không cần cuộn cả trang.</p></div><Button size="sm" variant="secondary" onClick={() => { setActiveFeature(null); setDrawerOpen(true); }}>Tất cả</Button></div>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-            <button type="button" onClick={() => openFeature("dola")} className="feature-tile"><Bot className="size-5" /><span>Đôla AI</span><small>Trợ lý tài chính</small></button>
+            <button type="button" onClick={() => openFeature("dola")} className="feature-tile"><DolaMark className="size-7" /><span>Đôla AI</span><small>Trợ lý tài chính</small></button>
             <button type="button" onClick={() => openFeature("deposits")} className="feature-tile"><Wallet className="size-5" /><span>Các lần gửi</span><small>{ready ? deposits.length + " sổ" : "…"}</small></button>
             <button type="button" onClick={() => openFeature("piggy-bank")} className="feature-tile"><PiggyBank className="size-5" /><span>Heo đất</span><small>Gom tiền nhỏ</small></button>
             <button type="button" onClick={() => openFeature("schedule")} className="feature-tile"><CalendarDays className="size-5" /><span>Lịch gửi</span><small>Nhắc định kỳ</small></button>
@@ -270,7 +271,7 @@ export function Dashboard() {
         <aside className={cn("feature-drawer", drawerOpen && "is-open")} role="dialog" aria-modal="true" aria-label="Trung tâm tính năng" onClick={event => event.stopPropagation()}>
           <div className="feature-drawer__header">
             <div className="flex min-w-0 items-center gap-3">
-              {activeFeature ? <button type="button" className="drawer-icon-button" onClick={() => setActiveFeature(null)} aria-label="Quay lại danh sách tính năng"><ChevronLeft className="size-5" /></button> : <div className="grid size-10 place-items-center rounded-xl bg-emerald-950 text-amber-300"><Bot className="size-5" /></div>}
+              {activeFeature ? <button type="button" className="drawer-icon-button" onClick={() => setActiveFeature(null)} aria-label="Quay lại danh sách tính năng"><ChevronLeft className="size-5" /></button> : <div className="grid size-10 place-items-center rounded-xl bg-emerald-950 text-amber-300"><DolaMark className="size-7" /></div>}
               <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[0.15em] text-emerald-800">QUẢN LÝ TÀI CHÍNH CÁ NHÂN</p><h2 className="truncate text-base font-bold text-emerald-950">{activeFeature ? FEATURE_TITLES[activeFeature] : "Trung tâm tính năng"}</h2></div>
             </div>
             <button type="button" className="drawer-icon-button" onClick={closeDrawer} aria-label="Đóng bảng tính năng"><X className="size-5" /></button>
