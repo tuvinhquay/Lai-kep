@@ -209,6 +209,23 @@ const scopedStorage = {
   },
 };
 
+
+export async function verifySavingsGoalPersisted(kind: "monthly" | "piggy", expected: number): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+  await indexedWriteQueue;
+  const key = `${STORAGE_NAME}:${activeScope}`;
+  const candidates: string[] = [];
+  try { const local = window.localStorage.getItem(key); if (local !== null) candidates.push(local); } catch { /* try IndexedDB */ }
+  try { const indexed = await readIndexedValue(key); if (indexed !== null) candidates.push(indexed); } catch { /* report verification failure below */ }
+  return candidates.some((raw) => {
+    try {
+      const parsed = JSON.parse(raw) as { state?: { settings?: { monthlyTarget?: number }; piggyGoal?: number } };
+      const actual = kind === "piggy" ? parsed.state?.piggyGoal : parsed.state?.settings?.monthlyTarget;
+      return actual === expected;
+    } catch { return false; }
+  });
+}
+
 export function getSavingsStorageError(): string | null {
   return savingsStorageError;
 }

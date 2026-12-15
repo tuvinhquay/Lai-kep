@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Send, LoaderCircle, Sparkles, ShieldCheck } from "lucide-react";
 import { firebaseAuth } from "@/lib/firebase";
-import { useSavings, type DolaChatLine } from "@/lib/savings-store";
+import { useSavings, verifySavingsGoalPersisted, type DolaChatLine } from "@/lib/savings-store";
 import { summarize, valueDeposit } from "@/lib/interest";
 import { depositStatus, maturityDateFor } from "@/lib/deposit-contract";
 import { summarizePiggy } from "@/lib/piggy-bank";
@@ -208,7 +208,7 @@ export function DolaAssistant() {
     }
   }
 
-  function confirmGoalChange() {
+  async function confirmGoalChange() {
     if (!pendingGoal) return;
     const action = pendingGoal;
     try {
@@ -216,7 +216,7 @@ export function DolaAssistant() {
       else useSavings.getState().patchSettings({ monthlyTarget: action.amount });
       const verified = useSavings.getState();
       const actual = action.kind === "piggy" ? verified.piggyGoal : verified.settings.monthlyTarget;
-      if (actual !== action.amount) throw new Error("Không xác minh được mục tiêu sau khi lưu.");
+      if (actual !== action.amount || !(await verifySavingsGoalPersisted(action.kind, action.amount))) throw new Error("Chưa xác minh được mục tiêu đã lưu xuống bộ nhớ thiết bị. Vui lòng kiểm tra dung lượng hoặc quyền lưu trữ.");
       setLines([...verified.dolaConversation, { role: "assistant", text: `Đã cập nhật và kiểm tra lại thành công. Mục tiêu ${action.kind === "piggy" ? "heo đất" : "tiết kiệm hàng tháng"} hiện là ${formatVnd(actual)}.` }]);
       setPendingGoal(null);
     } catch (cause) {
@@ -265,7 +265,7 @@ export function DolaAssistant() {
             </div>
           </div>
         ))}
-        {pendingGoal ? <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"><p className="font-semibold">Xác nhận thay đổi mục tiêu</p><p className="mt-1">Từ {formatVnd(pendingGoal.previous)} → {formatVnd(pendingGoal.amount)}</p><div className="mt-3 flex gap-2"><Button size="sm" onClick={confirmGoalChange}>Xác nhận và lưu</Button><Button size="sm" variant="secondary" onClick={() => setPendingGoal(null)}>Hủy</Button></div></div> : null}
+        {pendingGoal ? <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"><p className="font-semibold">Xác nhận thay đổi mục tiêu</p><p className="mt-1">Từ {formatVnd(pendingGoal.previous)} → {formatVnd(pendingGoal.amount)}</p><div className="mt-3 flex gap-2"><Button size="sm" onClick={() => void confirmGoalChange()}>Xác nhận và lưu</Button><Button size="sm" variant="secondary" onClick={() => setPendingGoal(null)}>Hủy</Button></div></div> : null}
         {busy ? <div className="flex items-center gap-2 text-sm text-muted"><LoaderCircle className="size-4 animate-spin" /> Đôla đang phân tích dữ liệu…</div> : null}
         {error ? <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{error}</p> : null}
       </div>
