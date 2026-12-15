@@ -15,7 +15,7 @@ type ChatLine = DolaChatLine;
 type GoalChange = { kind: "monthly" | "piggy"; amount: number; previous: number };
 
 function parseVndTarget(value: string): number | null {
-  const compact = value.trim().toLowerCase().replace(/\\s+/g, "");
+  const compact = value.trim().toLowerCase().replace(/\s+/g, "");
   const suffix = compact.match(/(triệu|tr|nghìn|ngàn|k)$/)?.[0] ?? "";
   const raw = suffix ? compact.slice(0, -suffix.length) : compact;
   const numeric = suffix ? Number(raw.replace(",", ".")) : Number(raw.replace(/[.,]/g, ""));
@@ -27,7 +27,7 @@ function parseVndTarget(value: string): number | null {
 
 function detectGoalChange(message: string, monthly: number, piggy: number): GoalChange | null {
   if (!/(mục tiêu|đặt mục tiêu|đổi mục tiêu|thay đổi mục tiêu)/i.test(message)) return null;
-  const match = message.match(/(?:xuống còn|thành|là|còn|=)\\s*([\\d][\\d.,]*\\s*(?:triệu|tr|nghìn|ngàn|k)?)/i);
+  const match = message.match(/(?:xuống còn|thành|là|còn|=)\s*([\\d][\\d.,]*\s*(?:triệu|tr|nghìn|ngàn|k)?)/i);
   if (!match) return null;
   const amount = parseVndTarget(match[1]);
   if (amount === null) return null;
