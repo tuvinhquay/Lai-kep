@@ -14,9 +14,9 @@ type ChatLine = { role: "user" | "assistant"; text: string };
 
 function cleanDolaText(value: string) {
   return value
-    .replace(/\\*\\*(.*?)\\*\\*/gs, "$1")
-    .replace(/^#{1,3}\\s+/gm, "")
-    .replace(/^\\s*[-*]\\s+/gm, "• ");
+    .replace(/\*\*(.*?)\*\*/gs, "$1")
+    .replace(/^#{1,3}\s+/gm, "")
+    .replace(/^\s*[-*]\s+/gm, "• ");
 }
 
 function DolaMark() {
