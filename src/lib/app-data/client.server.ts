@@ -278,8 +278,9 @@ function tokenIdentityKey(token: string): string {
             .digest("base64url");
         }
       }
-    } catch {
+    } catch (error) {
       // JWT payload parsing is best-effort; fall back to hashing the opaque token.
+      if (!(error instanceof SyntaxError)) throw error;
     }
   }
   return createHash("sha256").update(token).digest("base64url");

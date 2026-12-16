@@ -1,5 +1,5 @@
 {
-  "name": "app-builder-workspace",
+  "name": "lai-kep",
   "private": true,
   "sideEffects": false,
   "type": "module",
@@ -16,11 +16,15 @@
     "preview:stop": "node scripts/preview.mjs stop",
     "typecheck": "tsc --noEmit",
     "check:auth": "node scripts/check-auth-invariant.mjs",
-    "test": "node --test 'scripts/**/*.test.mjs' && node --experimental-strip-types --test src/lib/backup-crypto.test.ts src/lib/deposit-contract.test.ts src/lib/contribution-schedules.test.ts src/lib/app-data/app-data.test.ts src/lib/app-data/readiness-schedule.test.ts src/lib/auth/gate-identity.test.ts src/lib/auth/sign-in-gate.test.ts src/lib/preview-path-prefix.test.ts src/lib/piggy-bank.test.ts",
+    "test": "node --test 'scripts/**/*.test.mjs' && node --experimental-strip-types --test src/lib/backup-crypto.test.ts src/lib/deposit-contract.test.ts src/lib/contribution-schedules.test.ts src/lib/app-data/app-data.test.ts src/lib/app-data/readiness-schedule.test.ts src/lib/auth/gate-identity.test.ts src/lib/auth/sign-in-gate.test.ts src/lib/preview-path-prefix.test.ts src/lib/piggy-bank.test.ts src/lib/pin-lock.test.ts src/lib/future-cashflow.test.ts src/lib/compound-interest.test.ts src/lib/market-tools.test.ts",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "build:capacitor": "vite build --config vite.capacitor.config.ts && node scripts/ensure-capacitor-index.mjs"
   },
   "dependencies": {
+    "@capacitor-firebase/authentication": "^8.7.0",
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
     "@electric-sql/pglite": "^0.5.4",
     "@hookform/resolvers": "^5.7.0",
     "@radix-ui/react-accordion": "^1.2.12",
@@ -56,6 +60,7 @@
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
     "date-fns": "^4.0.0",
+    "firebase": "^12.6.0",
     "jose": "6.2.9",
     "kysely": "^0.28.5",
     "lightningcss": "^1.28.0",
@@ -77,9 +82,12 @@
     "vite": "^8.2.0",
     "zod": "^4.4.0",
     "zustand": "^5.0.0",
-    "firebase": "^12.6.0"
+    "@capacitor/local-notifications": "^8.3.0",
+    "@cap-kit/biometrics": "^8.1.0"
   },
   "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.0.0",
     "@eslint/js": "^9.20.0",
     "@types/node": "^22.16.5",
     "@types/pg": "^8.11.10",

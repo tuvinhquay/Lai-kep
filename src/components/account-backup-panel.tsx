@@ -1,13 +1,13 @@
-import { useEffect, useState } from "react";
-import { onAuthStateChanged, signInWithPopup, signOut, GoogleAuthProvider, type User } from "firebase/auth";
-import { Download, LogIn, LogOut, Upload } from "lucide-react";
+import { useState } from "react";
+import { Download, LogOut, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { firebaseAuth } from "@/lib/firebase";
-import { useSavings, setSavingsAccountScope } from "@/lib/savings-store";
+import { useSavings } from "@/lib/savings-store";
+import { useFirebaseAuth } from "@/components/firebase-auth-provider";
 import { decryptBackup, encryptBackup } from "@/lib/backup-crypto";
+import { defaultDailyInterest, defaultMarketAssets } from "@/lib/market-tools";
 
 type BackupPayload = {
-  schemaVersion: 1 | 2 | 3 | 4;
+  schemaVersion: 1 | 2 | 3 | 4 | 5;
   app: "lai-kep";
   exportedAt: string;
   deposits: ReturnType<typeof useSavings.getState>["deposits"];
@@ -19,12 +19,18 @@ type BackupPayload = {
   piggyReminderDay?: number;
   settings: ReturnType<typeof useSavings.getState>["settings"];
   banks: ReturnType<typeof useSavings.getState>["banks"];
+  dailyInterest?: ReturnType<typeof useSavings.getState>["dailyInterest"];
+  marketAssets?: ReturnType<typeof useSavings.getState>["marketAssets"];
+  marketEndpoint?: string;
+  zaloPayCheckins?: ReturnType<typeof useSavings.getState>["zaloPayCheckins"];
+  zaloPayReminderEnabled?: boolean;
+  zaloPayReminderTime?: string;
 };
 
 function makeBackup(): BackupPayload {
   const state = useSavings.getState();
   return {
-    schemaVersion: 4,
+    schemaVersion: 5,
     app: "lai-kep",
     exportedAt: new Date().toISOString(),
     deposits: state.deposits,
@@ -36,6 +42,12 @@ function makeBackup(): BackupPayload {
     piggyReminderDay: state.piggyReminderDay,
     settings: state.settings,
     banks: state.banks,
+    dailyInterest: state.dailyInterest,
+    marketAssets: state.marketAssets,
+    marketEndpoint: state.marketEndpoint,
+    zaloPayCheckins: state.zaloPayCheckins,
+    zaloPayReminderEnabled: state.zaloPayReminderEnabled,
+    zaloPayReminderTime: state.zaloPayReminderTime,
   };
 }
 
@@ -80,7 +92,7 @@ function validateBackup(value: unknown): value is BackupPayload {
       typeof entry.id === "string" &&
       (entry.kind === "add" || entry.kind === "transfer") &&
       typeof entry.date === "string" &&
-      /^\\d{4}-\\d{2}-\\d{2}$/.test(entry.date) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(entry.date) &&
       typeof entry.amount === "number" &&
       Number.isSafeInteger(entry.amount) &&
       entry.amount > 0 &&
@@ -89,7 +101,7 @@ function validateBackup(value: unknown): value is BackupPayload {
     )
   );
   return item.app === "lai-kep" &&
-    (item.schemaVersion === 1 || item.schemaVersion === 2 || item.schemaVersion === 3 || item.schemaVersion === 4) &&
+    (item.schemaVersion === 1 || item.schemaVersion === 2 || item.schemaVersion === 3 || item.schemaVersion === 4 || item.schemaVersion === 5) &&
     depositsValid &&
     schedulesValid &&
     settlementsValid &&
@@ -101,30 +113,33 @@ function validateBackup(value: unknown): value is BackupPayload {
     Number.isFinite(settings.defaultRate) &&
     Number.isFinite(settings.reminderDay) &&
     Number.isFinite(settings.monthlyTarget) &&
-    Array.isArray(item.banks);
+    Array.isArray(item.banks) &&
+    (item.dailyInterest === undefined || (!!item.dailyInterest &&
+      Number.isFinite(item.dailyInterest.initialBalance) && item.dailyInterest.initialBalance >= 0 &&
+      Number.isFinite(item.dailyInterest.annualRate) && item.dailyInterest.annualRate >= 0 &&
+      typeof item.dailyInterest.startDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.dailyInterest.startDate) &&
+      Array.isArray(item.dailyInterest.holidays) && item.dailyInterest.holidays.every((day) => typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day)) &&
+      Array.isArray(item.dailyInterest.transactions) && item.dailyInterest.transactions.every((tx) => !!tx &&
+        typeof tx.id === "string" && typeof tx.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(tx.date) &&
+        (tx.kind === "deposit" || tx.kind === "withdrawal") && Number.isFinite(tx.amount) && tx.amount > 0 && typeof tx.note === "string"))) &&
+    (item.marketAssets === undefined || (Array.isArray(item.marketAssets) && item.marketAssets.every((asset) => !!asset &&
+      typeof asset.id === "string" && typeof asset.symbol === "string" && typeof asset.name === "string" &&
+      (asset.price === null || (typeof asset.price === "number" && Number.isFinite(asset.price) && asset.price >= 0)) &&
+      (asset.previousPrice === null || (typeof asset.previousPrice === "number" && Number.isFinite(asset.previousPrice))) &&
+      (asset.source === "manual" || asset.source === "automatic" || asset.source === "none") && typeof asset.visible === "boolean"))) &&
+    (item.marketEndpoint === undefined || typeof item.marketEndpoint === "string") &&
+    (item.zaloPayCheckins === undefined || (Array.isArray(item.zaloPayCheckins) && item.zaloPayCheckins.every((record) => !!record &&
+      typeof record.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(record.date) &&
+      (record.coins === undefined || (typeof record.coins === "number" && Number.isFinite(record.coins) && record.coins >= 0)) &&
+      typeof record.note === "string"))) &&
+    (item.zaloPayReminderEnabled === undefined || typeof item.zaloPayReminderEnabled === "boolean") &&
+    (item.zaloPayReminderTime === undefined || typeof item.zaloPayReminderTime === "string");
 }
 
 export function AccountBackupPanel() {
-  const [user, setUser] = useState<User | null>(firebaseAuth.currentUser);
+  const { user, signOut } = useFirebaseAuth();
   const [message, setMessage] = useState("");
   const [confirmImport, setConfirmImport] = useState<BackupPayload | null>(null);
-
-  useEffect(() => onAuthStateChanged(firebaseAuth, async (nextUser) => {
-    setUser(nextUser);
-    await setSavingsAccountScope(nextUser?.uid ?? null);
-  }), []);
-
-  async function googleSignIn() {
-    setMessage("");
-    try {
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
-      await signInWithPopup(firebaseAuth, provider);
-      setMessage("Đã xác thực Google. Dữ liệu vẫn được lưu trên thiết bị này.");
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Không đăng nhập được Google.");
-    }
-  }
 
   function exportBackup() {
     try {
@@ -195,6 +210,12 @@ export function AccountBackupPanel() {
       settings: confirmImport.settings,
       banks: confirmImport.banks,
       lastNotifiedOn: null,
+      dailyInterest: confirmImport.dailyInterest ?? { ...defaultDailyInterest, transactions: [], holidays: [] },
+      marketAssets: confirmImport.marketAssets ?? defaultMarketAssets.map((asset) => ({ ...asset })),
+      marketEndpoint: confirmImport.marketEndpoint ?? "",
+      zaloPayCheckins: confirmImport.zaloPayCheckins ?? [],
+      zaloPayReminderEnabled: confirmImport.zaloPayReminderEnabled ?? false,
+      zaloPayReminderTime: confirmImport.zaloPayReminderTime ?? "09:00",
     });
     setConfirmImport(null);
     setMessage("Đã nhập dữ liệu vào bộ nhớ trên thiết bị và tài khoản hiện tại.");
@@ -210,16 +231,12 @@ export function AccountBackupPanel() {
           </p>
         </div>
         {user ? (
-          <Button variant="secondary" size="sm" onClick={() => void signOut(firebaseAuth)}>
+          <Button variant="secondary" size="sm" onClick={() => void signOut()}>
             <LogOut className="size-4" /> Đăng xuất
           </Button>
-        ) : (
-          <Button size="sm" onClick={() => void googleSignIn()}>
-            <LogIn className="size-4" /> Đăng nhập Google
-          </Button>
-        )}
+        ) : null}
       </div>
-      {user ? <p className="mt-2 break-all text-sm">Đã xác thực: <strong>{user.email ?? user.uid}</strong></p> : null}
+      {user ? <p className="mt-2 break-all text-sm">Tài khoản đang sử dụng: <strong>{user.email ?? user.uid}</strong></p> : null}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" variant="secondary" onClick={exportBackup}>
           <Download className="size-4" /> Xuất JSON
@@ -236,7 +253,7 @@ export function AccountBackupPanel() {
       </div>
       {confirmImport ? (
         <div className="mt-3 rounded-xl border border-border p-3">
-          <p className="text-sm">Tệp có {confirmImport.deposits.length} khoản gửi, {confirmImport.schedules?.length ?? 0} lịch gửi, {confirmImport.settlements?.length ?? 0} lịch sử tất toán và {confirmImport.piggyEntries?.length ?? 0} giao dịch Heo đất. Nhập sẽ thay dữ liệu hiện tại trong vùng tài khoản đang đăng nhập.</p>
+          <p className="text-sm">Tệp có {confirmImport.deposits.length} khoản gửi, {confirmImport.schedules?.length ?? 0} lịch gửi, {confirmImport.settlements?.length ?? 0} lịch sử tất toán và {confirmImport.piggyEntries?.length ?? 0} giao dịch Heo đất. Nhập sẽ thay dữ liệu hiện tại trong vùng tài khoản đang đăng nhập, gồm cả tài sản theo dõi, mô phỏng lãi kép ngày và lịch sử điểm danh Xu.</p>
           <div className="mt-2 flex gap-2">
             <Button size="sm" onClick={applyImport}>Xác nhận nhập</Button>
             <Button size="sm" variant="ghost" onClick={() => setConfirmImport(null)}>Hủy</Button>

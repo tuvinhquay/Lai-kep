@@ -22,12 +22,14 @@ export type Settings = {
   defaultRate: number;
   /** 1–28 để tháng nào cũng có ngày này. */
   reminderDay: number;
+  reminderTime?: string;
   monthlyTarget: number;
 };
 
 export const defaultSettings: Settings = {
   defaultRate: 6.6,
   reminderDay: 5,
+  reminderTime: "09:00",
   monthlyTarget: 2_000_000,
 };
 
@@ -284,8 +286,8 @@ export function describeAccrual(line: ValuedDeposit): string {
   if (line.fullMonths === 0 && line.stubDays === 0) return "Mới gửi, chưa phát sinh lãi.";
   const parts: string[] = [];
   if (line.fullMonths > 0) {
-    parts.push(`đã nhập gốc ${line.fullMonths} tháng`);
+    parts.push(`đã cộng lãi vào tiền gửi sau ${line.fullMonths} tháng`);
   }
-  if (line.stubDays > 0) parts.push(`${line.stubDays} ngày lẻ`);
+  if (line.stubDays > 0) parts.push(`đang tính thêm lãi cho ${line.stubDays} ngày`);
   return parts.join(", ");
 }

@@ -16,10 +16,10 @@ export function Dialog({ open, onOpenChange, title, description, children, wide 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-fg/30" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-[100] bg-fg/25 backdrop-blur-[2px]" />
         <DialogPrimitive.Content
           className={cn(
-            "panel fixed inset-x-4 top-4 bottom-4 z-50 mx-auto flex flex-col overflow-hidden p-4",
+            "panel fixed inset-x-4 top-4 bottom-4 z-[101] mx-auto flex flex-col overflow-hidden p-4",
             "sm:top-16 sm:bottom-16",
             wide ? "max-w-xl" : "max-w-md",
           )}

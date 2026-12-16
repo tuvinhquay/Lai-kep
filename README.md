@@ -64,3 +64,15 @@ npm run build
 ## Backup ngoại tuyến có mật khẩu
 
 Ngoài JSON thông thường, app có tùy chọn backup mã hóa AES-GCM 256-bit, khóa được dẫn xuất bằng PBKDF2-SHA256. Mật khẩu backup không được gửi lên Firebase. Hãy dùng mật khẩu mạnh và cất riêng; quên mật khẩu thì không thể giải mã tệp. JSON thường vẫn chứa dữ liệu tài chính ở dạng đọc được, nên hãy ưu tiên backup mã hóa khi chuyển hoặc lưu trữ.
+
+
+## Hướng dẫn nhanh cho người dùng
+- Đăng nhập Google để mở vùng dữ liệu riêng trên thiết bị.
+- Chọn **Ghi lần gửi** để ghi số tiền, ngày, ngân hàng, lãi suất và kỳ hạn.
+- Ở thẻ nhắc đầu trang, chọn **Chỉnh mục tiêu** để đặt số tiền muốn gửi mỗi tháng; có thể bỏ mục tiêu khi không cần.
+- Dùng **Lịch gửi định kỳ** để lập kế hoạch. App không tự chuyển tiền; chỉ bấm **Ghi đã gửi** sau khi đã gửi thật.
+- Dùng **Heo đất** để ghi tiền nhỏ; khi gửi ngân hàng, dùng chức năng chốt để tạo khoản gửi liên kết.
+- Xem **Lịch sử & báo cáo**, **Lịch đáo hạn**, và sao lưu trong mục tài khoản.
+- Mục **Hướng dẫn sử dụng** trong ứng dụng giải thích chi tiết từng bước.
+
+Ứng dụng quản lý tài chính được phát triển bởi **Q-89**.

@@ -82,8 +82,8 @@ export function MaturityAlerts({ deposits, today }: { deposits: Deposit[]; today
       <div className="flex items-center gap-2">
         <CalendarClock className="size-5 text-emerald-800" />
         <div>
-          <h2 className="text-base font-semibold">Lịch đáo hạn</h2>
-          <p className="text-sm text-muted">Các khoản đã đáo hạn hoặc sẽ đáo hạn trong 30 ngày.</p>
+          <h2 className="text-base font-semibold">Sổ sắp đến ngày nhận tiền</h2>
+          <p className="text-sm text-muted">Những sổ đã đến ngày hẹn hoặc sẽ đến ngày hẹn trong 30 ngày tới.</p>
         </div>
       </div>
       {upcoming.length ? (
@@ -99,27 +99,27 @@ export function MaturityAlerts({ deposits, today }: { deposits: Deposit[]; today
                   {status === "matured" ? "Đã đáo hạn" : days === 0 ? "Đáo hạn hôm nay" : "Còn " + days + " ngày"}
                 </span>
               </div>
-              {projection ? <p className="mt-2 text-sm text-muted">Tổng dự tính: {formatVnd(projection.estimatedTotal)}</p> : null}
+              {projection ? <p className="mt-2 text-sm text-muted">Tổng tiền dự kiến nhận: {formatVnd(projection.estimatedTotal)}</p> : null}
               <p className="mt-1 text-xs text-muted">
-                {deposit.renewalMode === "principal" ? "Đã chọn tái tục gốc" : deposit.renewalMode === "principal-and-interest" ? "Đã chọn tái tục gốc và lãi" : "Cần tự kiểm tra và xử lý khi đáo hạn"}
+                {deposit.renewalMode === "principal" ? "Bạn đã chọn gửi tiếp tiền gốc" : deposit.renewalMode === "principal-and-interest" ? "Bạn đã chọn gửi tiếp cả tiền gốc và lãi" : "Đến ngày hẹn, bạn cần tự chọn nhận tiền hoặc gửi tiếp"}
               </p>
               {status === "matured" && projection ? (
                 <div className="mt-3 border-t border-border pt-3">
                   {selectedId === deposit.id ? (
                     <div className="flex flex-col gap-2">
-                      <label className="text-sm font-medium">Số tiền ngân hàng thực trả (VND)
+                      <label className="text-sm font-medium">Ngân hàng thực tế trả bạn bao nhiêu? (đồng)
                         <input inputMode="numeric" value={payoutInput} onChange={(event) => setPayoutInput(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-border bg-white px-3 font-normal" />
                       </label>
                       {actionError ? <p className="text-sm text-danger">{actionError}</p> : null}
                       <div className="flex flex-wrap gap-2">
-                        <Button size="sm" onClick={() => processMaturity("settled")}>Xác nhận tất toán</Button>
-                        <Button size="sm" variant="secondary" onClick={() => processMaturity("renewed-principal")}>Tái tục gốc</Button>
-                        <Button size="sm" variant="secondary" onClick={() => processMaturity("renewed-principal-and-interest")}>Tái tục gốc + lãi</Button>
+                        <Button size="sm" onClick={() => processMaturity("settled")}>Xác nhận nhận tiền về</Button>
+                        <Button size="sm" variant="secondary" onClick={() => processMaturity("renewed-principal")}>Gửi tiếp tiền gốc</Button>
+                        <Button size="sm" variant="secondary" onClick={() => processMaturity("renewed-principal-and-interest")}>Gửi tiếp cả gốc và lãi</Button>
                         <Button size="sm" variant="ghost" onClick={() => setSelectedId(null)}>Hủy</Button>
                       </div>
                     </div>
                   ) : (
-                    <Button size="sm" variant="secondary" onClick={() => openSettlement(deposit.id, projection.estimatedTotal)}>Tất toán / tái tục</Button>
+                    <Button size="sm" variant="secondary" onClick={() => openSettlement(deposit.id, projection.estimatedTotal)}>Chọn nhận tiền hoặc gửi tiếp</Button>
                   )}
                 </div>
               ) : null}
@@ -127,7 +127,7 @@ export function MaturityAlerts({ deposits, today }: { deposits: Deposit[]; today
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-sm text-muted">Chưa có khoản có kỳ hạn đáo hạn trong 30 ngày tới.</p>
+        <p className="mt-2 text-sm text-muted">Chưa có sổ nào đến ngày nhận tiền trong 30 ngày tới.</p>
       )}
     </section>
   );

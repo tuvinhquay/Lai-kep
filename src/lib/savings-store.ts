@@ -1,10 +1,11 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { cloneTopBanks, type BankQuote } from "@/lib/banks";
+import { cloneTopBanks, findReferenceBank, type BankQuote } from "@/lib/banks";
 import { defaultSettings, type Deposit, type Settings } from "@/lib/interest";
 import type { ContributionSchedule } from "@/lib/contribution-schedules";
 import type { SettlementRecord } from "@/lib/deposit-contract";
 import { canTransferFromPiggy, type PiggyEntry } from "@/lib/piggy-bank";
+import { defaultDailyInterest, defaultMarketAssets, type DailyInterestSettings, type DailyMoneyTransaction, type MarketAsset, type ZaloPayCheckin } from "@/lib/market-tools";
 
 type Updater = Omit<Deposit, "id">;
 
@@ -19,6 +20,19 @@ type SavingsState = {
   settings: Settings;
   banks: BankQuote[];
   lastNotifiedOn: string | null;
+  dailyInterest: DailyInterestSettings;
+  marketAssets: MarketAsset[];
+  marketEndpoint: string;
+  zaloPayCheckins: ZaloPayCheckin[];
+  zaloPayReminderEnabled: boolean;
+  zaloPayReminderTime: string;
+  updateDailyInterest: (config: DailyInterestSettings) => void;
+  addDailyTransaction: (transaction: Omit<DailyMoneyTransaction, "id">) => void;
+  removeDailyTransaction: (id: string) => void;
+  setMarketAssets: (assets: MarketAsset[]) => void;
+  setMarketEndpoint: (endpoint: string) => void;
+  addZaloPayCheckin: (record: ZaloPayCheckin) => void;
+  setZaloPayReminder: (enabled: boolean, time: string) => void;
   addDeposit: (deposit: Updater, id?: string) => void;
   addSchedule: (schedule: Omit<ContributionSchedule, "id" | "completedDates">) => void;
   updateSchedule: (id: string, patch: Partial<ContributionSchedule>) => void;
@@ -28,6 +42,7 @@ type SavingsState = {
   addPiggyEntry: (entry: Omit<PiggyEntry, "id">) => void;
   transferPiggy: (entry: Omit<PiggyEntry, "id" | "kind">) => boolean;
   removePiggyEntry: (id: string) => void;
+  updatePiggyEntry: (id: string, patch: Partial<Pick<PiggyEntry, "amount" | "date" | "note">>) => void;
   setPiggyGoal: (goal: number) => void;
   setPiggyReminder: (frequency: "weekly" | "monthly", day: number) => void;
   updateDeposit: (id: string, deposit: Updater) => void;
@@ -39,8 +54,8 @@ type SavingsState = {
 };
 
 const STORAGE_NAME = "lai-kep-so-tiet-kiem";
-const ACTIVE_UID_KEY = "lai-kep-active-uid";
 let activeScope = "guest";
+let suppressScopedWrites = false;
 
 const memoryStorage = {
   getItem: () => null,
@@ -69,6 +84,7 @@ const scopedStorage = {
     return value;
   },
   setItem: (name: string, value: string) => {
+    if (suppressScopedWrites) return;
     if (typeof window !== "undefined") window.localStorage.setItem(`${name}:${activeScope}`, value);
   },
   removeItem: (name: string) => {
@@ -89,6 +105,19 @@ export const useSavings = create<SavingsState>()(
       settings: defaultSettings,
       banks: cloneTopBanks(),
       lastNotifiedOn: null,
+      dailyInterest: { ...defaultDailyInterest, transactions: [], holidays: [] },
+      marketAssets: defaultMarketAssets.map((asset) => ({ ...asset })),
+      marketEndpoint: "",
+      zaloPayCheckins: [],
+      zaloPayReminderEnabled: false,
+      zaloPayReminderTime: "09:00",
+      updateDailyInterest: (config) => set({ dailyInterest: config }),
+      addDailyTransaction: (transaction) => set((state) => ({ dailyInterest: { ...state.dailyInterest, transactions: [{ ...transaction, id: crypto.randomUUID() }, ...state.dailyInterest.transactions] } })),
+      removeDailyTransaction: (id) => set((state) => ({ dailyInterest: { ...state.dailyInterest, transactions: state.dailyInterest.transactions.filter((item) => item.id !== id) } })),
+      setMarketAssets: (assets) => set({ marketAssets: assets }),
+      setMarketEndpoint: (endpoint) => set({ marketEndpoint: endpoint }),
+      addZaloPayCheckin: (record) => set((state) => ({ zaloPayCheckins: [...state.zaloPayCheckins.filter((item) => item.date !== record.date), record].sort((a, b) => b.date.localeCompare(a.date)) })),
+      setZaloPayReminder: (enabled, time) => set({ zaloPayReminderEnabled: enabled, zaloPayReminderTime: time }),
       addDeposit: (deposit, id) =>
         set((state) => ({
           deposits: [{ ...deposit, id: id ?? crypto.randomUUID() }, ...state.deposits],
@@ -120,6 +149,9 @@ export const useSavings = create<SavingsState>()(
         return true;
       },
       removePiggyEntry: (id) => set((state) => ({ piggyEntries: state.piggyEntries.filter((entry) => entry.kind === "transfer" || entry.id !== id) })),
+      updatePiggyEntry: (id, patch) => set((state) => ({
+        piggyEntries: state.piggyEntries.map((entry) => entry.id === id && entry.kind === "add" ? { ...entry, ...patch, id, kind: "add" } : entry),
+      })),
       setPiggyGoal: (goal) => set({ piggyGoal: goal }),
       setPiggyReminder: (frequency, day) => set({ piggyReminderFrequency: frequency, piggyReminderDay: day }),
       updateDeposit: (id, deposit) =>
@@ -134,9 +166,15 @@ export const useSavings = create<SavingsState>()(
       patchSettings: (patch) =>
         set((state) => ({ settings: { ...state.settings, ...patch } })),
       setBankRates: (id, rates) =>
-        set((state) => ({
-          banks: state.banks.map((bank) => (bank.id === id ? { ...bank, ...rates } : bank)),
-        })),
+        set((state) => {
+          const exists = state.banks.some((bank) => bank.id === id);
+          const reference = findReferenceBank(id);
+          return {
+            banks: exists
+              ? state.banks.map((bank) => (bank.id === id ? { ...bank, ...rates } : bank))
+              : reference ? [...state.banks, { ...reference, ...rates }] : state.banks,
+          };
+        }),
       resetBanks: () => set({ banks: cloneTopBanks() }),
       markNotified: (day) => set({ lastNotifiedOn: day }),
     }),
@@ -155,22 +193,31 @@ export const useSavings = create<SavingsState>()(
 export async function setSavingsAccountScope(uid: string | null): Promise<void> {
   const nextScope = uid || "guest";
   if (nextScope === activeScope) return;
+  // Avoid writing the temporary empty state into the destination account namespace.
+  suppressScopedWrites = true;
   activeScope = nextScope;
-  if (typeof window !== "undefined") {
-    window.localStorage.setItem(ACTIVE_UID_KEY, nextScope === "guest" ? "" : nextScope);
+  try {
+    useSavings.setState({
+      deposits: [],
+      schedules: [],
+      settlements: [],
+      piggyEntries: [],
+      piggyGoal: 500000,
+      piggyReminderFrequency: "weekly",
+      piggyReminderDay: 0,
+      settings: defaultSettings,
+      banks: cloneTopBanks(),
+      lastNotifiedOn: null,
+      dailyInterest: { ...defaultDailyInterest, transactions: [], holidays: [] },
+      marketAssets: defaultMarketAssets.map((asset) => ({ ...asset })),
+      marketEndpoint: "",
+      zaloPayCheckins: [],
+      zaloPayReminderEnabled: false,
+      zaloPayReminderTime: "09:00",
+    });
+  } finally {
+    suppressScopedWrites = false;
   }
-  useSavings.setState({
-    deposits: [],
-    schedules: [],
-    settlements: [],
-    piggyEntries: [],
-    piggyGoal: 500000,
-    piggyReminderFrequency: "weekly",
-    piggyReminderDay: 0,
-    settings: defaultSettings,
-    banks: cloneTopBanks(),
-    lastNotifiedOn: null,
-  });
   useSavings.persist.setOptions({ name: STORAGE_NAME });
   await useSavings.persist.rehydrate();
 }
