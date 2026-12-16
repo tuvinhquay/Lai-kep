@@ -22,9 +22,9 @@ jobs:
       - name: Checkout build workflow branch
         uses: actions/checkout@v4
 
-      - name: Checkout Đôla app source without ZaloPay UI
+      - name: Checkout latest monthly cashflow source
         run: |
-          git fetch origin feat/dola-global-memory-ui
+          git fetch origin feat/monthly-cashflow-forecast
           git checkout FETCH_HEAD
 
       - name: Set up Node
@@ -69,40 +69,35 @@ jobs:
           path: ~/.android/debug.keystore
           key: lai-kep-android-debug-key-v1
 
-      - name: Create debug signing key and show Firebase SHA-1
+      - name: Verify the restored original Android signing key
         id: signing
         shell: bash
         run: |
-          mkdir -p "$HOME/.android"
-          if [ ! -f "$HOME/.android/debug.keystore" ]; then
-            keytool -genkeypair -v \
-              -keystore "$HOME/.android/debug.keystore" \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -dname "CN=Android Debug,O=Android,C=US" \
-              -keyalg RSA -keysize 2048 -validity 10000
+          KEYSTORE="$HOME/.android/debug.keystore"
+          if [ ! -s "$KEYSTORE" ]; then
+            echo "::error::The original Android signing keystore was not restored. Refusing to generate a replacement key."
+            exit 1
           fi
           keytool -list -v \
-            -keystore "$HOME/.android/debug.keystore" \
+            -keystore "$KEYSTORE" \
             -storepass android -alias androiddebugkey > signing.txt
           SHA1="$(grep -m1 'SHA1:' signing.txt | sed 's/.*SHA1: *//')"
+          SHA256="$(grep -m1 'SHA256:' signing.txt | sed 's/.*SHA256: *//')"
+          EXPECTED_SHA1="A2:DF:09:5D:B8:CB:6C:0A:FF:BB:A0:86:2B:BD:B5:16:A5:F1:C1:04"
+          NORMALIZED_SHA1="$(echo "$SHA1" | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          NORMALIZED_EXPECTED="$(echo "$EXPECTED_SHA1" | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          if [ "$NORMALIZED_SHA1" != "$NORMALIZED_EXPECTED" ]; then
+            echo "::error::Signing key mismatch. Refusing to build or replace the original key."
+            exit 1
+          fi
           echo "sha1=$SHA1" >> "$GITHUB_OUTPUT"
           {
-            echo "### Firebase Android setup"
-            echo "Package name: vn.q89.laikep"
-            echo "Debug SHA-1: $SHA1"
-            echo "Add this Android app and SHA-1 in Firebase, download its google-services.json, then save the base64 content as the repository secret `GOOGLE_SERVICES_JSON_BASE64`."
+            echo "### Original Android signing key verified"
+            echo "SHA-1: $SHA1"
+            echo "SHA-256: $SHA256"
+            echo "No replacement key was generated."
           } >> "$GITHUB_STEP_SUMMARY"
           grep -E 'SHA1:|SHA256:' signing.txt
-
-      - name: Save stable Android debug signing key
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: lai-kep-android-debug-key-v1
-
       - name: Check Firebase Android configuration
         id: firebase
         env:
