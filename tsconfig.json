@@ -32,5 +32,17 @@
   "include": [
     "src",
     "server"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "dist-capacitor",
+    "server/**",
+    "src/routes/**",
+    "src/router.tsx",
+    "src/routeTree.gen.ts",
+    "src/lib/auth/**",
+    "src/lib/app-data/**",
+    "src/lib/db.ts"
   ]
 }

@@ -1,13 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Download, LogOut, Upload } from "lucide-react";
+import { Capacitor } from "@capacitor/core";
+import { Directory, Filesystem } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
 import { Button } from "@/components/ui/button";
-import { useSavings } from "@/lib/savings-store";
+import { getSavingsStorageError, hasLegacyUnscopedSavingsData, restoreLegacyUnscopedSavingsData, useSavings } from "@/lib/savings-store";
 import { useFirebaseAuth } from "@/components/firebase-auth-provider";
 import { decryptBackup, encryptBackup } from "@/lib/backup-crypto";
 import { defaultDailyInterest, defaultMarketAssets } from "@/lib/market-tools";
 
 type BackupPayload = {
-  schemaVersion: 1 | 2 | 3 | 4 | 5;
+  schemaVersion: 1 | 2 | 3 | 4 | 5 | 6;
   app: "lai-kep";
   exportedAt: string;
   deposits: ReturnType<typeof useSavings.getState>["deposits"];
@@ -15,8 +18,10 @@ type BackupPayload = {
   settlements?: ReturnType<typeof useSavings.getState>["settlements"];
   piggyEntries?: ReturnType<typeof useSavings.getState>["piggyEntries"];
   piggyGoal?: number;
-  piggyReminderFrequency?: "weekly" | "monthly";
+  piggyReminderFrequency?: "daily" | "weekly" | "monthly";
   piggyReminderDay?: number;
+  piggyReminderEnabled?: boolean;
+  piggyReminderTime?: string;
   settings: ReturnType<typeof useSavings.getState>["settings"];
   banks: ReturnType<typeof useSavings.getState>["banks"];
   dailyInterest?: ReturnType<typeof useSavings.getState>["dailyInterest"];
@@ -27,10 +32,38 @@ type BackupPayload = {
   zaloPayReminderTime?: string;
 };
 
+async function saveBackupFile(filename: string, content: string, successMessage: string): Promise<string> {
+  if (Capacitor.isNativePlatform()) {
+    const saved = await Filesystem.writeFile({
+      path: filename,
+      data: content,
+      directory: Directory.Cache,
+    });
+    await Share.share({
+      title: "Sao lưu Lãi kép",
+      text: "Chọn Lưu vào Tệp hoặc một nơi riêng tư để giữ bản sao lưu.",
+      files: [saved.uri],
+      dialogTitle: "Lưu bản sao lưu Lãi kép",
+    });
+    return successMessage + " Android đã mở bảng chia sẻ để bạn chọn nơi lưu tệp.";
+  }
+
+  const blob = new Blob([content], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return successMessage + " Hãy kiểm tra thư mục Tải xuống.";
+}
+
 function makeBackup(): BackupPayload {
   const state = useSavings.getState();
   return {
-    schemaVersion: 5,
+    schemaVersion: 6,
     app: "lai-kep",
     exportedAt: new Date().toISOString(),
     deposits: state.deposits,
@@ -40,6 +73,8 @@ function makeBackup(): BackupPayload {
     piggyGoal: state.piggyGoal,
     piggyReminderFrequency: state.piggyReminderFrequency,
     piggyReminderDay: state.piggyReminderDay,
+    piggyReminderEnabled: state.piggyReminderEnabled,
+    piggyReminderTime: state.piggyReminderTime,
     settings: state.settings,
     banks: state.banks,
     dailyInterest: state.dailyInterest,
@@ -58,23 +93,23 @@ function validateBackup(value: unknown): value is BackupPayload {
   const depositsValid = Array.isArray(item.deposits) && item.deposits.every((deposit) =>
     !!deposit &&
     typeof deposit.id === "string" &&
-    typeof deposit.amount === "number" && Number.isFinite(deposit.amount) && deposit.amount > 0 &&
+    typeof deposit.amount === "number" && Number.isSafeInteger(deposit.amount) && deposit.amount > 0 &&
     typeof deposit.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(deposit.date) &&
     typeof deposit.bankId === "string" &&
     typeof deposit.bankName === "string" &&
-    typeof deposit.annualRate === "number" && Number.isFinite(deposit.annualRate) &&
+    typeof deposit.annualRate === "number" && Number.isFinite(deposit.annualRate) && deposit.annualRate >= 0 && deposit.annualRate <= 30 &&
     typeof deposit.note === "string"
   );
   const schedulesValid = item.schedules === undefined || (Array.isArray(item.schedules) && item.schedules.every((schedule) =>
     !!schedule &&
     typeof schedule.id === "string" &&
     typeof schedule.name === "string" &&
-    typeof schedule.amount === "number" && Number.isFinite(schedule.amount) && schedule.amount > 0 &&
+    typeof schedule.amount === "number" && Number.isSafeInteger(schedule.amount) && schedule.amount > 0 &&
     typeof schedule.frequency === "string" &&
     typeof schedule.startDate === "string" &&
     typeof schedule.bankId === "string" &&
     typeof schedule.bankName === "string" &&
-    typeof schedule.annualRate === "number" && Number.isFinite(schedule.annualRate) &&
+    typeof schedule.annualRate === "number" && Number.isFinite(schedule.annualRate) && schedule.annualRate >= 0 && schedule.annualRate <= 30 &&
     typeof schedule.active === "boolean" &&
     Array.isArray(schedule.completedDates)
   ));
@@ -101,22 +136,24 @@ function validateBackup(value: unknown): value is BackupPayload {
     )
   );
   return item.app === "lai-kep" &&
-    (item.schemaVersion === 1 || item.schemaVersion === 2 || item.schemaVersion === 3 || item.schemaVersion === 4 || item.schemaVersion === 5) &&
+    (item.schemaVersion === 1 || item.schemaVersion === 2 || item.schemaVersion === 3 || item.schemaVersion === 4 || item.schemaVersion === 5 || item.schemaVersion === 6) &&
     depositsValid &&
     schedulesValid &&
     settlementsValid &&
     piggyEntriesValid &&
     (item.piggyGoal === undefined || (typeof item.piggyGoal === "number" && Number.isSafeInteger(item.piggyGoal) && item.piggyGoal > 0)) &&
-    (item.piggyReminderFrequency === undefined || item.piggyReminderFrequency === "weekly" || item.piggyReminderFrequency === "monthly") &&
+    (item.piggyReminderFrequency === undefined || item.piggyReminderFrequency === "daily" || item.piggyReminderFrequency === "weekly" || item.piggyReminderFrequency === "monthly") &&
     (item.piggyReminderDay === undefined || (Number.isInteger(item.piggyReminderDay) && item.piggyReminderDay >= 0 && item.piggyReminderDay <= 28)) &&
+    (item.piggyReminderEnabled === undefined || typeof item.piggyReminderEnabled === "boolean") &&
+    (item.piggyReminderTime === undefined || (typeof item.piggyReminderTime === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(item.piggyReminderTime))) &&
     !!settings &&
-    Number.isFinite(settings.defaultRate) &&
-    Number.isFinite(settings.reminderDay) &&
-    Number.isFinite(settings.monthlyTarget) &&
+    Number.isFinite(settings.defaultRate) && settings.defaultRate >= 0 && settings.defaultRate <= 30 &&
+    Number.isInteger(settings.reminderDay) && settings.reminderDay >= 1 && settings.reminderDay <= 28 &&
+    Number.isSafeInteger(settings.monthlyTarget) && settings.monthlyTarget >= 0 &&
     Array.isArray(item.banks) &&
     (item.dailyInterest === undefined || (!!item.dailyInterest &&
       Number.isFinite(item.dailyInterest.initialBalance) && item.dailyInterest.initialBalance >= 0 &&
-      Number.isFinite(item.dailyInterest.annualRate) && item.dailyInterest.annualRate >= 0 &&
+      Number.isFinite(item.dailyInterest.annualRate) && item.dailyInterest.annualRate >= 0 && item.dailyInterest.annualRate <= 100 &&
       typeof item.dailyInterest.startDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.dailyInterest.startDate) &&
       Array.isArray(item.dailyInterest.holidays) && item.dailyInterest.holidays.every((day) => typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day)) &&
       Array.isArray(item.dailyInterest.transactions) && item.dailyInterest.transactions.every((tx) => !!tx &&
@@ -140,20 +177,34 @@ export function AccountBackupPanel() {
   const { user, signOut } = useFirebaseAuth();
   const [message, setMessage] = useState("");
   const [confirmImport, setConfirmImport] = useState<BackupPayload | null>(null);
+  const [legacyAvailable, setLegacyAvailable] = useState(false);
+  const [storageError, setStorageError] = useState<string | null>(() => getSavingsStorageError());
 
-  function exportBackup() {
+  useEffect(() => {
+    let active = true;
+    if (user) void hasLegacyUnscopedSavingsData().then((available) => { if (active) setLegacyAvailable(available); });
+    return () => { active = false; };
+  }, [user]);
+
+  async function recoverLegacyData() {
+    if (!window.confirm("Khôi phục dữ liệu cũ đang nằm trên thiết bị này vào tài khoản Google hiện tại? Chỉ thực hiện nếu đây là dữ liệu của bạn.")) return;
+    try {
+      const restored = await restoreLegacyUnscopedSavingsData();
+      setLegacyAvailable(false);
+      setStorageError(getSavingsStorageError());
+      setMessage(restored ? "Đã khôi phục dữ liệu cũ vào tài khoản hiện tại. Hãy kiểm tra sổ và xuất một bản sao lưu." : "Không tìm thấy dữ liệu cũ trên thiết bị này.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Không khôi phục được dữ liệu cũ.");
+    }
+  }
+
+  async function exportBackup() {
     try {
       const backup = makeBackup();
-      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "lai-kep-backup-" + new Date().toISOString().slice(0, 10) + ".json";
-      anchor.click();
-      URL.revokeObjectURL(url);
-      setMessage("Đã xuất tệp JSON. Hãy lưu ở nơi riêng tư.");
-    } catch {
-      setMessage("Không xuất được bản sao dữ liệu.");
+      const filename = "lai-kep-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+      setMessage(await saveBackupFile(filename, JSON.stringify(backup, null, 2), "Đã tạo bản sao lưu JSON."));
+    } catch (error) {
+      setMessage(error instanceof Error ? "Không xuất được bản sao dữ liệu: " + error.message : "Không xuất được bản sao dữ liệu.");
     }
   }
 
@@ -167,14 +218,8 @@ export function AccountBackupPanel() {
     }
     try {
       const encrypted = await encryptBackup(makeBackup(), password);
-      const blob = new Blob([JSON.stringify(encrypted, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "lai-kep-backup-encrypted-" + new Date().toISOString().slice(0, 10) + ".json";
-      anchor.click();
-      URL.revokeObjectURL(url);
-      setMessage("Đã xuất backup AES-GCM có mật khẩu.");
+      const filename = "lai-kep-backup-encrypted-" + new Date().toISOString().slice(0, 10) + ".json";
+      setMessage(await saveBackupFile(filename, JSON.stringify(encrypted, null, 2), "Đã tạo backup AES-GCM có mật khẩu."));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Không mã hóa được backup.");
     }
@@ -205,8 +250,10 @@ export function AccountBackupPanel() {
       settlements: confirmImport.settlements ?? [],
       piggyEntries: confirmImport.piggyEntries ?? [],
       piggyGoal: confirmImport.piggyGoal ?? 500000,
-      piggyReminderFrequency: confirmImport.piggyReminderFrequency ?? "weekly",
+      piggyReminderFrequency: confirmImport.piggyReminderFrequency ?? "daily",
       piggyReminderDay: confirmImport.piggyReminderDay ?? 0,
+      piggyReminderEnabled: confirmImport.piggyReminderEnabled ?? false,
+      piggyReminderTime: confirmImport.piggyReminderTime ?? "20:00",
       settings: confirmImport.settings,
       banks: confirmImport.banks,
       lastNotifiedOn: null,
@@ -237,6 +284,12 @@ export function AccountBackupPanel() {
         ) : null}
       </div>
       {user ? <p className="mt-2 break-all text-sm">Tài khoản đang sử dụng: <strong>{user.email ?? user.uid}</strong></p> : null}
+      {legacyAvailable && user ? <div className="mt-3 rounded-xl border border-amber-400/60 bg-amber-50 p-3">
+        <p className="text-sm font-medium text-amber-950">Phát hiện dữ liệu cũ chưa gắn với tài khoản Google trên thiết bị này.</p>
+        <p className="mt-1 text-xs text-amber-900">Nếu sổ của bạn bị trống sau khi đăng nhập, có thể khôi phục dữ liệu cũ vào tài khoản hiện tại. Việc này không ghi đè dữ liệu đã có.</p>
+        <Button className="mt-2" size="sm" onClick={() => void recoverLegacyData()}>Khôi phục dữ liệu cũ</Button>
+      </div> : null}
+      {storageError ? <p role="alert" className="mt-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">Cảnh báo bộ nhớ: {storageError}</p> : null}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" variant="secondary" onClick={exportBackup}>
           <Download className="size-4" /> Xuất JSON

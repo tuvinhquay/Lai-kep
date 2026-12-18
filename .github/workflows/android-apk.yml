@@ -6,6 +6,7 @@ on:
       - feat/android-offline-capacitor
       - feat/android-capacitor-rebuild
       - feat/android-reminders-bank-minimum-biometric
+      - feat/dola-cloudflare-foundation
   workflow_dispatch:
 
 concurrency:
@@ -45,8 +46,16 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
+      - name: Run finance and reminder tests
+        run: npm test
+
       - name: Build the fully local web app
-        run: npm run build:capacitor
+        env:
+          VITE_DOLA_API_URL: https://lai-kep-dola-api.tuvinhquay.workers.dev
+        run: |
+          echo "Dola Worker API: $VITE_DOLA_API_URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "Daily piggy reminder, IndexedDB fallback, and finance tests are included." >> "$GITHUB_STEP_SUMMARY"
+          npm run build:capacitor
 
       - name: Upload offline web bundle
         uses: actions/upload-artifact@v4
@@ -62,40 +71,33 @@ jobs:
           path: ~/.android/debug.keystore
           key: lai-kep-android-debug-key-v1
 
-      - name: Create debug signing key and show Firebase SHA-1
+      - name: Verify the existing Android signing key used by installed APK #74
         id: signing
         shell: bash
         run: |
-          mkdir -p "$HOME/.android"
-          if [ ! -f "$HOME/.android/debug.keystore" ]; then
-            keytool -genkeypair -v \
-              -keystore "$HOME/.android/debug.keystore" \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -dname "CN=Android Debug,O=Android,C=US" \
-              -keyalg RSA -keysize 2048 -validity 10000
+          KEYSTORE="$HOME/.android/debug.keystore"
+          if [ ! -s "$KEYSTORE" ]; then
+            echo "::error::The existing BC:F6 signing key was not restored from the original Actions cache. Refusing to generate a replacement key."
+            exit 1
           fi
-          keytool -list -v \
-            -keystore "$HOME/.android/debug.keystore" \
-            -storepass android -alias androiddebugkey > signing.txt
+          keytool -list -v -keystore "$KEYSTORE" -storepass android -alias androiddebugkey > signing.txt
           SHA1="$(grep -m1 'SHA1:' signing.txt | sed 's/.*SHA1: *//')"
+          SHA256="$(grep -m1 'SHA256:' signing.txt | sed 's/.*SHA256: *//')"
+          EXPECTED_SHA1="BC:F6:BA:96:39:A7:1D:7D:93:30:DB:A7:F4:B8:DD:A7:A0:86:F8:34"
+          NORMALIZED_SHA1="$(echo "$SHA1" | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          NORMALIZED_EXPECTED="$(echo "$EXPECTED_SHA1" | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          if [ "$NORMALIZED_SHA1" != "$NORMALIZED_EXPECTED" ]; then
+            echo "::error::Signing key mismatch. Refusing to build or replace the key used by the installed app."
+            exit 1
+          fi
           echo "sha1=$SHA1" >> "$GITHUB_OUTPUT"
           {
-            echo "### Firebase Android setup"
-            echo "Package name: vn.q89.laikep"
-            echo "Debug SHA-1: $SHA1"
-            echo "Add this Android app and SHA-1 in Firebase, download its google-services.json, then save the base64 content as the repository secret `GOOGLE_SERVICES_JSON_BASE64`."
+            echo "### Existing Android signing key verified"
+            echo "SHA-1: $SHA1"
+            echo "SHA-256: $SHA256"
+            echo "Matches installed APK #74. No replacement key was generated."
           } >> "$GITHUB_STEP_SUMMARY"
           grep -E 'SHA1:|SHA256:' signing.txt
-
-      - name: Save stable Android debug signing key
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: lai-kep-android-debug-key-v1
-
       - name: Check Firebase Android configuration
         id: firebase
         env:
@@ -166,7 +168,7 @@ jobs:
         if: steps.firebase.outputs.configured == 'true'
         run: |
           sed -i "s/versionCode 1/versionCode $GITHUB_RUN_NUMBER/" android/app/build.gradle
-          sed -i "s/versionName '1.0'/versionName '1.0.$GITHUB_RUN_NUMBER'/" android/app/build.gradle
+          sed -i -E "s/versionName .*/versionName \"1.0.$GITHUB_RUN_NUMBER\"/" android/app/build.gradle
           grep -E 'versionCode|versionName' android/app/build.gradle
 
       - name: Configure Firebase native Google Sign-In

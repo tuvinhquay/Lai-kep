@@ -3,6 +3,7 @@ import { LocalNotifications } from "@capacitor/local-notifications";
 import type { Deposit, Settings } from "@/lib/interest";
 import type { ContributionSchedule } from "@/lib/contribution-schedules";
 import { nextScheduleOccurrence } from "@/lib/contribution-schedules";
+import { isPiggyReminderDue, type PiggyReminderFrequency } from "@/lib/piggy-bank";
 import { maturityDateFor } from "@/lib/deposit-contract";
 
 export type ReminderPermission = "granted" | "denied" | "prompt" | "unsupported";
@@ -56,6 +57,12 @@ export async function scheduleSavingsReminders(
   schedules: ContributionSchedule[],
   today: Date,
   settings: Settings,
+  piggyReminder: { enabled: boolean; frequency: PiggyReminderFrequency; day: number; time: string } = {
+    enabled: false,
+    frequency: "daily",
+    day: 0,
+    time: "20:00",
+  },
 ): Promise<number> {
   if (!Capacitor.isNativePlatform()) return 0;
   const permission = await getReminderPermission();
@@ -120,6 +127,25 @@ export async function scheduleSavingsReminders(
       channelId: "savings-reminders",
       smallIcon: "ic_stat_icon",
     });
+  }
+
+  if (piggyReminder.enabled) {
+    const horizonDays = piggyReminder.frequency === "monthly" ? 70 : 35;
+    for (let offset = 0; offset <= horizonDays; offset += 1) {
+      const reminderDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
+      if (!isPiggyReminderDue(reminderDate, piggyReminder.frequency, piggyReminder.day)) continue;
+      const dateKey = [reminderDate.getFullYear(), String(reminderDate.getMonth() + 1).padStart(2, "0"), String(reminderDate.getDate()).padStart(2, "0")].join("-");
+      const at = atTime(dateKey, piggyReminder.time || "20:00");
+      if (at <= now) continue;
+      notifications.push({
+        id: notificationId("piggy-reminder:" + dateKey),
+        title: "Đến giờ bỏ tiền vào Heo đất",
+        body: "Dành một khoản phù hợp với khả năng hôm nay và ghi lại trong ứng dụng Lãi kép nhé.",
+        schedule: { at, allowWhileIdle: true },
+        channelId: "savings-reminders",
+        smallIcon: "ic_stat_icon",
+      });
+    }
   }
 
   const pending = await LocalNotifications.getPending();
