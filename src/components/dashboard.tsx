@@ -9,7 +9,7 @@ import { Capacitor } from "@capacitor/core";
 import { requestReminderPermission, scheduleSavingsReminders } from "@/lib/native-reminders";
 import { AccountBackupPanel } from "@/components/account-backup-panel";
 import { DepositDialog } from "@/components/deposit-dialog";
-import { DailyInterestPanel } from "@/components/daily-interest-panel";
+import { PortfolioOverview } from "@/components/portfolio-overview";
 import { DolaAssistant } from "@/components/dola-assistant";
 import { DolaMark } from "@/components/dola-mark";
 import { GrowthChart } from "@/components/growth-chart";
@@ -47,7 +47,7 @@ function useReady() {
   return ready;
 }
 
-type FeatureKey = "dola" | "compound" | "deposits" | "simulator" | "piggy-bank" | "schedule" | "maturity" | "planner" | "reports" | "analytics" | "guide" | "backup" | "settings" | "daily-interest" | "future-income";
+type FeatureKey = "dola" | "compound" | "deposits" | "simulator" | "piggy-bank" | "schedule" | "maturity" | "planner" | "reports" | "analytics" | "guide" | "backup" | "settings" | "future-income";
 
 const FEATURE_GROUPS = [
   { title: "TRỢ LÝ TÀI CHÍNH", items: [
@@ -55,9 +55,6 @@ const FEATURE_GROUPS = [
   ]},
   { title: "TÍNH TOÁN", items: [
     { id: "compound", label: "Máy tính lãi kép", description: "Tính vốn, lãi và tổng tiền theo tháng, ngày hoặc giờ", icon: TrendingUp, meta: "Lãi kép" },
-  ]},
-  { title: "TÀI SẢN & MÔ PHỎNG", items: [
-    { id: "daily-interest", label: "Lãi kép theo ngày", description: "Mô phỏng số dư, nạp/rút và lãi tích lũy từng ngày", icon: TrendingUp, meta: "Lãi ngày" },
   ]},
   { title: "SỔ TIẾT KIỆM", items: [
     { id: "deposits", label: "Các lần gửi", description: "Quản lý từng sổ và khoản tiền gửi", icon: Wallet, meta: "Sổ" },
@@ -89,7 +86,6 @@ const FEATURE_TITLES: Record<FeatureKey, string> = {
   schedule: "Lịch gửi định kỳ", maturity: "Đáo hạn & dòng tiền", planner: "Kế hoạch dài hạn",
   reports: "Báo cáo & lịch sử", analytics: "Phân tích & biểu đồ", guide: "Cẩm nang sử dụng", backup: "Sao lưu & tài khoản",
   settings: "Cài đặt",
-  "daily-interest": "Lãi kép theo ngày",
   "future-income": "Định hướng tương lai",
 };
 
@@ -197,7 +193,7 @@ export function Dashboard() {
       state.markNotified(key);
     }
   }
-  function openFeature(id: FeatureKey) { if (id === "daily-interest") { closeDrawer(); document.getElementById("daily-interest-dashboard-card")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; } setActiveFeature(id); setDrawerOpen(true); }
+  function openFeature(id: FeatureKey) { setActiveFeature(id); setDrawerOpen(true); }
   function closeDrawer() { setDrawerOpen(false); setActiveFeature(null); }
 
   return (
@@ -219,30 +215,7 @@ export function Dashboard() {
       </header>
 
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 lg:px-6">
-        <section className="brand-intro panel p-4 sm:p-5">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">Không gian quản lý tài chính của bạn</p>
-          <h2 className="mt-1 text-xl font-bold tracking-tight text-emerald-950 sm:text-2xl">Ứng dụng Quản lý Tài chính Cá nhân</h2>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">Theo dõi các khoản tiết kiệm riêng lẻ, quản lý tiền tích lũy, chủ động lịch gửi và ngày đáo hạn. Xem rõ tiền gốc, lãi phát sinh và kế hoạch tài chính trên một giao diện dễ hiểu.</p>
-        </section>
-        <nav className="dashboard-topnav" aria-label="Điều hướng chính">
-          <button type="button" className="dashboard-topnav__item is-current" onClick={() => { closeDrawer(); }}>Tổng quan</button>
-          <button type="button" className="dashboard-topnav__item" onClick={() => openFeature("deposits")}>Sổ tiết kiệm</button>
-          <button type="button" className="dashboard-topnav__item" onClick={() => openFeature("piggy-bank")}>Tích lũy</button>
-          <button type="button" className="dashboard-topnav__item" onClick={() => openFeature("maturity")}>Đáo hạn</button>
-          <button type="button" className="dashboard-topnav__item" onClick={() => openFeature("analytics")}>Phân tích</button>
-          <button type="button" className="dashboard-topnav__item" onClick={() => openFeature("daily-interest")}>Lãi kép theo ngày</button><button type="button" className="dashboard-topnav__item" onClick={() => openFeature("compound")}>Máy tính lãi kép</button>
-        </nav>
-        <DailyInterestPanel />
-        <section className="grid gap-3 sm:grid-cols-3">
-          <article className="panel p-4 sm:col-span-3">
-            <p className="text-sm font-medium text-muted">Tổng giá trị các sổ tới hôm nay</p>
-            <p className="mt-2 text-3xl font-bold tabular-nums tracking-tight text-emerald-950">{summary ? formatVnd(summary.total) : "—"}</p>
-            {summary && summary.scheduled > 0 ? <p className="mt-1 text-xs text-muted">Chưa tính {formatVnd(summary.scheduled)} ghi cho ngày mai trở đi.</p> : null}
-          </article>
-          <article className="panel p-4"><p className="text-xs font-medium text-muted">Tổng đã gửi</p><p className="mt-2 text-xl font-bold tabular-nums">{summary ? formatVnd(summary.deposited) : "—"}</p></article>
-          <article className="panel p-4"><p className="text-xs font-medium text-muted">Lãi đã sinh ra</p><p className="mt-2 text-xl font-bold tabular-nums text-positive">{summary ? formatVnd(summary.interest) : "—"}</p></article>
-          <article className="panel p-4"><p className="text-xs font-medium text-muted">Số khoản đang theo dõi</p><p className="mt-2 text-xl font-bold tabular-nums">{ready ? deposits.length : "—"} <span className="text-xs font-normal text-muted">sổ</span></p></article>
-        </section>
+        <PortfolioOverview deposits={deposits} settlements={settlements} summary={summary} today={today} ready={ready} />
 
         {reminder ? (
           <section className={cn("panel p-4", reminder.tone === "due" && "border-danger", reminder.tone === "ok" && "border-positive")}>
@@ -284,7 +257,7 @@ export function Dashboard() {
           {activeFeature === null ? (
             <div className="feature-drawer__body">
               <div className="rounded-2xl bg-emerald-950 p-4 text-white"><p className="text-xs text-emerald-100">Tổng giá trị các sổ</p><p className="mt-1 text-2xl font-bold tabular-nums">{summary ? formatVnd(summary.total) : "—"}</p><p className="mt-1 text-xs text-emerald-100">{ready ? deposits.length + " khoản đang theo dõi" : "Đang tải dữ liệu"}</p></div>
-              {FEATURE_GROUPS.map(group => <section key={group.title} className="mt-5"><h3 className="mb-2 px-1 text-[10px] font-bold tracking-[0.16em] text-emerald-800">{group.title}</h3><div className="flex flex-col gap-2">{group.items.map(item => { const Icon=item.icon; return <button key={item.id} type="button" className="feature-menu-item" onClick={() => { if (item.id === "daily-interest") { closeDrawer(); document.getElementById("daily-interest-dashboard-card")?.scrollIntoView({ behavior: "smooth", block: "start" }); } else { setActiveFeature(item.id); } }}><span className="feature-menu-item__icon"><Icon className="size-5" /></span><span className="min-w-0 flex-1 text-left"><strong>{item.label}</strong><small>{item.description}</small></span><span className="feature-menu-item__meta">{item.meta}</span><ChevronLeft className="size-4 rotate-180 text-emerald-700" /></button>; })}</div></section>)}
+              {FEATURE_GROUPS.map(group => <section key={group.title} className="mt-5"><h3 className="mb-2 px-1 text-[10px] font-bold tracking-[0.16em] text-emerald-800">{group.title}</h3><div className="flex flex-col gap-2">{group.items.map(item => { const Icon=item.icon; return <button key={item.id} type="button" className="feature-menu-item" onClick={() => { setActiveFeature(item.id); }}><span className="feature-menu-item__icon"><Icon className="size-5" /></span><span className="min-w-0 flex-1 text-left"><strong>{item.label}</strong><small>{item.description}</small></span><span className="feature-menu-item__meta">{item.meta}</span><ChevronLeft className="size-4 rotate-180 text-emerald-700" /></button>; })}</div></section>)}
               <div className="mt-5"><Button className="w-full" onClick={() => { closeDrawer(); setEditor({ type: "new" }); }}><Plus className="size-4" /> Ghi lần gửi mới</Button></div>
             </div>
           ) : (
