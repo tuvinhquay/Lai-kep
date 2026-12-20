@@ -196,6 +196,8 @@ export async function scheduleSavingsReminders(
     importance: 5,
     visibility: 1,
   });
-  if (notifications.length) await LocalNotifications.schedule({ notifications });
-  return notifications.length;
+  // Android limits the number of pending local notifications; keep the nearest 60 events.
+  const boundedNotifications = notifications.sort((a, b) => a.schedule.at.getTime() - b.schedule.at.getTime()).slice(0, 60);
+  if (boundedNotifications.length) await LocalNotifications.schedule({ notifications: boundedNotifications });
+  return boundedNotifications.length;
 }
