@@ -1,0 +1,19 @@
+name = "lai-kep-dola-api"
+main = "worker.ts"
+compatibility_date = "2026-12-11"
+workers_dev = true
+
+[vars]
+FIREBASE_PROJECT_ID = "q-bot-fx-c1d1e"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+ALLOWED_ORIGINS = "capacitor://localhost,http://localhost,https://localhost"
+
+# Set GEMINI_API_KEY with:
+# npx wrangler secret put GEMINI_API_KEY --config cloudflare/wrangler.toml
+# Never place the key in this file, a VITE_ variable, source code, or GitHub.
+
+[assets]
+directory = "../dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]

@@ -1,18 +1,17 @@
 import { useEffect, useState } from "react";
 import {
-  Bell, Plus, Menu, X, ChevronLeft, Wallet, PiggyBank,
+  Bell, Plus, Menu, X, ChevronLeft, Wallet, PiggyBank, Bot,
   CalendarClock, ChartNoAxesCombined, CalendarDays, BookOpen, ShieldCheck,
-  Settings, FileText, Clock3, TrendingUp, Coins, BarChart3,
+  Settings, FileText, Clock3, TrendingUp, BarChart3, Target,
 } from "lucide-react";
-import { MarketTicker } from "@/components/market-ticker";
 import { CompoundInterestCalculator } from "@/components/compound-interest-calculator";
 import { Capacitor } from "@capacitor/core";
 import { requestReminderPermission, scheduleSavingsReminders } from "@/lib/native-reminders";
 import { AccountBackupPanel } from "@/components/account-backup-panel";
 import { DepositDialog } from "@/components/deposit-dialog";
-import { DailyInterestPanel } from "@/components/daily-interest-panel";
-import { MarketTrackerPanel } from "@/components/market-ticker";
-import { ZaloPayCheckinPanel } from "@/components/zalopay-checkin-panel";
+import { PortfolioOverview } from "@/components/portfolio-overview";
+import { DolaAssistant } from "@/components/dola-assistant";
+import { DolaMark } from "@/components/dola-mark";
 import { GrowthChart } from "@/components/growth-chart";
 import { SavingsReports } from "@/components/savings-reports";
 import { FinancialAnalytics } from "@/components/financial-analytics";
@@ -23,6 +22,7 @@ import { HelpGuide } from "@/components/help-guide";
 import { DailySavingsSimulator } from "@/components/daily-savings-simulator";
 import { MaturityCashflowPanel } from "@/components/maturity-cashflow-panel";
 import { LongTermPlanner } from "@/components/long-term-planner";
+import { FutureIncomePlanner } from "@/components/future-income-planner";
 import { nextScheduleOccurrence } from "@/lib/contribution-schedules";
 import { maturityDateFor, maturityProjection, depositStatus } from "@/lib/deposit-contract";
 import { Button } from "@/components/ui/button";
@@ -47,15 +47,14 @@ function useReady() {
   return ready;
 }
 
-type FeatureKey = "compound" | "deposits" | "simulator" | "piggy-bank" | "schedule" | "maturity" | "planner" | "reports" | "analytics" | "guide" | "backup" | "settings" | "market" | "daily-interest" | "zalopay";
+type FeatureKey = "dola" | "compound" | "deposits" | "simulator" | "piggy-bank" | "schedule" | "maturity" | "planner" | "reports" | "analytics" | "guide" | "backup" | "settings" | "future-income";
 
 const FEATURE_GROUPS = [
+  { title: "TRỢ LÝ TÀI CHÍNH", items: [
+    { id: "dola", label: "Đôla – Trợ lý tài chính", description: "Phân tích tài sản và lập kế hoạch tích lũy linh hoạt", icon: Bot, meta: "Đôla" },
+  ]},
   { title: "TÍNH TOÁN", items: [
     { id: "compound", label: "Máy tính lãi kép", description: "Tính vốn, lãi và tổng tiền theo tháng, ngày hoặc giờ", icon: TrendingUp, meta: "Lãi kép" },
-  ]},
-  { title: "TÀI SẢN & MÔ PHỎNG", items: [
-    { id: "market", label: "Giá tài sản thị trường", description: "Theo dõi USD, vàng, bạc, crypto và tài sản tự thêm", icon: BarChart3, meta: "Thị trường" },
-    { id: "daily-interest", label: "Lãi kép theo ngày", description: "Mô phỏng số dư, nạp/rút và lãi tích lũy từng ngày", icon: TrendingUp, meta: "Lãi ngày" },
   ]},
   { title: "SỔ TIẾT KIỆM", items: [
     { id: "deposits", label: "Các lần gửi", description: "Quản lý từng sổ và khoản tiền gửi", icon: Wallet, meta: "Sổ" },
@@ -65,12 +64,12 @@ const FEATURE_GROUPS = [
     { id: "piggy-bank", label: "Heo đất", description: "Gom tiền nhỏ và chốt thành khoản gửi", icon: PiggyBank, meta: "Tiết kiệm nhỏ" },
     { id: "schedule", label: "Lịch gửi định kỳ", description: "Nhắc ngày gửi và ghi nhận sau giao dịch", icon: CalendarClock, meta: "Nhắc lịch" },
   ]},
+  { title: "ĐỊNH HƯỚNG TƯƠNG LAI", items: [
+    { id: "future-income", label: "Định hướng tương lai", description: "Tính vốn cần có và lộ trình tạo thu nhập thụ động hằng tháng", icon: ChartNoAxesCombined, meta: "Mục tiêu dài hạn" },
+  ]},
   { title: "ĐÁO HẠN & KẾ HOẠCH", items: [
     { id: "maturity", label: "Đáo hạn & dòng tiền", description: "Theo dõi sổ đến hạn và tiền dự kiến nhận", icon: Clock3, meta: "Đáo hạn" },
-    { id: "planner", label: "Kế hoạch dài hạn", description: "Mô phỏng thói quen tích lũy theo thời gian", icon: ChartNoAxesCombined, meta: "Dự phóng" },
-  ]},
-  { title: "NHẮC NHỞ", items: [
-    { id: "zalopay", label: "Điểm danh Xu ZaloPay", description: "Ghi nhận 7 ngày liên tiếp và nhắc mỗi ngày", icon: Bell, meta: "Hằng ngày" },
+    { id: "planner", label: "Mục tiêu tích lũy", description: "Theo dõi các mốc tài sản và thu nhập thụ động từ sổ thực tế", icon: Target, meta: "Mục tiêu" },
   ]},
   { title: "PHÂN TÍCH & HỆ THỐNG", items: [
     { id: "analytics", label: "Phân tích & biểu đồ", description: "Số liệu riêng cho sổ, heo đất, lịch gửi, đáo hạn", icon: BarChart3, meta: "Phân tích" },
@@ -82,19 +81,25 @@ const FEATURE_GROUPS = [
 ] as const;
 
 const FEATURE_TITLES: Record<FeatureKey, string> = {
+  dola: "Đôla – Trợ lý tài chính",
   compound: "Máy tính lãi kép", deposits: "Các lần gửi", simulator: "Mô phỏng từng sổ", "piggy-bank": "Heo đất",
-  schedule: "Lịch gửi định kỳ", maturity: "Đáo hạn & dòng tiền", planner: "Kế hoạch dài hạn",
+  schedule: "Lịch gửi định kỳ", maturity: "Đáo hạn & dòng tiền", planner: "Mục tiêu tích lũy & Thu nhập thụ động",
   reports: "Báo cáo & lịch sử", analytics: "Phân tích & biểu đồ", guide: "Cẩm nang sử dụng", backup: "Sao lưu & tài khoản",
   settings: "Cài đặt",
-  market: "Giá tài sản thị trường", "daily-interest": "Lãi kép theo ngày", zalopay: "Điểm danh Xu ZaloPay",
+  "future-income": "Định hướng tương lai",
 };
 
 export function Dashboard() {
   const ready = useReady();
   const deposits = useSavings((state) => state.deposits);
+  const savingsGoals = useSavings((state) => state.savingsGoals);
   const schedules = useSavings((state) => state.schedules);
   const settlements = useSavings((state) => state.settlements);
   const piggyEntries = useSavings((state) => state.piggyEntries);
+  const piggyReminderEnabled = useSavings((state) => state.piggyReminderEnabled);
+  const piggyReminderFrequency = useSavings((state) => state.piggyReminderFrequency);
+  const piggyReminderDay = useSavings((state) => state.piggyReminderDay);
+  const piggyReminderTime = useSavings((state) => state.piggyReminderTime);
   const settings = useSavings((state) => state.settings);
   const patchSettings = useSavings((state) => state.patchSettings);
   const lastNotifiedOn = useSavings((state) => state.lastNotifiedOn);
@@ -124,7 +129,12 @@ export function Dashboard() {
   useEffect(() => {
     if (!ready || !today) return;
     if (Capacitor.isNativePlatform()) {
-      void scheduleSavingsReminders(deposits, schedules, today, settings).catch(() => undefined);
+      void scheduleSavingsReminders(deposits, schedules, today, settings, {
+        enabled: piggyReminderEnabled,
+        frequency: piggyReminderFrequency,
+        day: piggyReminderDay,
+        time: piggyReminderTime,
+      }, savingsGoals).catch(() => undefined);
       return;
     }
     if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
@@ -141,7 +151,7 @@ export function Dashboard() {
       const body = parts.length ? parts.join("; ") + ". Mở app để kiểm tra." : reminder.title + ". " + reminder.body;
       new Notification("Quản lý tài chính cá nhân", { body }); markNotified(key);
     } catch { /* Trình duyệt chặn thông báo — nhắc trên trang vẫn còn. */ }
-  }, [ready, today, deposits, schedules, settings, lastNotifiedOn, markNotified]);
+  }, [ready, today, deposits, schedules, settings, lastNotifiedOn, markNotified, piggyReminderEnabled, piggyReminderFrequency, piggyReminderDay, piggyReminderTime]);
 
   const summary = ready && today ? summarize(deposits, today) : null;
   const reminder = ready && today ? reminderFor(deposits, settings, today) : null;
@@ -156,7 +166,13 @@ export function Dashboard() {
     }
     if (Capacitor.isNativePlatform()) {
       try {
-        const count = await scheduleSavingsReminders(useSavings.getState().deposits, useSavings.getState().schedules, today, useSavings.getState().settings);
+        const state = useSavings.getState();
+        const count = await scheduleSavingsReminders(state.deposits, state.schedules, today, state.settings, {
+          enabled: state.piggyReminderEnabled,
+          frequency: state.piggyReminderFrequency,
+          day: state.piggyReminderDay,
+          time: state.piggyReminderTime,
+        }, state.savingsGoals);
         setNotifyNote("Đã bật thông báo Android và lên lịch " + count + " lời nhắc. Thông báo sẽ đến cả khi ứng dụng đóng; lịch gửi chỉ là lời nhắc, không tự chuyển tiền.");
       } catch {
         setNotifyNote("Chưa lên lịch được thông báo Android. Hãy kiểm tra quyền thông báo và quyền báo thức của ứng dụng trong Cài đặt.");
@@ -178,7 +194,7 @@ export function Dashboard() {
       state.markNotified(key);
     }
   }
-  function openFeature(id: FeatureKey) { if (id === "daily-interest") { closeDrawer(); document.getElementById("daily-interest-dashboard-card")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; } setActiveFeature(id); setDrawerOpen(true); }
+  function openFeature(id: FeatureKey) { setActiveFeature(id); setDrawerOpen(true); }
   function closeDrawer() { setDrawerOpen(false); setActiveFeature(null); }
 
   return (
@@ -186,7 +202,7 @@ export function Dashboard() {
       <header className="app-market-header sticky top-0 z-30 border-b border-amber-400/50">
         <div className="app-market-header__masthead mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 lg:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="grid size-11 shrink-0 place-items-center rounded-xl border border-amber-300/70 bg-gradient-to-br from-amber-100 to-amber-400 text-emerald-950 shadow-[0_4px_14px_rgba(0,0,0,0.22)]"><Coins className="size-5" /></div>
+            <div className="grid size-11 shrink-0 place-items-center rounded-xl border border-amber-300/70 bg-gradient-to-br from-amber-100 to-amber-400 text-emerald-950 shadow-[0_4px_14px_rgba(0,0,0,0.22)]"><Bot className="size-5" /></div>
             <div className="min-w-0">
               <h1 className="app-market-header__title">ỨNG DỤNG QUẢN LÝ TÀI CHÍNH</h1>
             </div>
@@ -197,35 +213,10 @@ export function Dashboard() {
             <Button size="sm" className="app-market-header__primary" onClick={() => setEditor({ type: "new" })}><Plus className="size-4" /><span className="hidden sm:inline">Ghi lần gửi</span><span className="sm:hidden">Ghi gửi</span></Button>
           </div>
         </div>
-        <MarketTicker />
       </header>
 
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 lg:px-6">
-        <section className="brand-intro panel p-4 sm:p-5">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">Không gian quản lý tài chính của bạn</p>
-          <h2 className="mt-1 text-xl font-bold tracking-tight text-emerald-950 sm:text-2xl">Ứng dụng Quản lý Tài chính Cá nhân</h2>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">Theo dõi các khoản tiết kiệm riêng lẻ, quản lý tiền tích lũy, chủ động lịch gửi và ngày đáo hạn. Xem rõ tiền gốc, lãi phát sinh và kế hoạch tài chính trên một giao diện dễ hiểu.</p>
-        </section>
-        <nav className="dashboard-topnav" aria-label="Điều hướng chính">
-          <button type="button" className="dashboard-topnav__item is-current" onClick={() => { closeDrawer(); }}>Tổng quan</button>
-          <button type="button" className="dashboard-topnav__item" onClick={() => openFeature("deposits")}>Sổ tiết kiệm</button>
-          <button type="button" className="dashboard-topnav__item" onClick={() => openFeature("piggy-bank")}>Tích lũy</button>
-          <button type="button" className="dashboard-topnav__item" onClick={() => openFeature("maturity")}>Đáo hạn</button>
-          <button type="button" className="dashboard-topnav__item" onClick={() => openFeature("analytics")}>Phân tích</button>
-          <button type="button" className="dashboard-topnav__item" onClick={() => openFeature("daily-interest")}>Lãi kép theo ngày</button><button type="button" className="dashboard-topnav__item" onClick={() => openFeature("compound")}>Máy tính lãi kép</button>
-        </nav>
-        <ZaloPayCheckinPanel />
-        <DailyInterestPanel />
-        <section className="grid gap-3 sm:grid-cols-3">
-          <article className="panel p-4 sm:col-span-3">
-            <p className="text-sm font-medium text-muted">Tổng giá trị các sổ tới hôm nay</p>
-            <p className="mt-2 text-3xl font-bold tabular-nums tracking-tight text-emerald-950">{summary ? formatVnd(summary.total) : "—"}</p>
-            {summary && summary.scheduled > 0 ? <p className="mt-1 text-xs text-muted">Chưa tính {formatVnd(summary.scheduled)} ghi cho ngày mai trở đi.</p> : null}
-          </article>
-          <article className="panel p-4"><p className="text-xs font-medium text-muted">Tổng đã gửi</p><p className="mt-2 text-xl font-bold tabular-nums">{summary ? formatVnd(summary.deposited) : "—"}</p></article>
-          <article className="panel p-4"><p className="text-xs font-medium text-muted">Lãi đã sinh ra</p><p className="mt-2 text-xl font-bold tabular-nums text-positive">{summary ? formatVnd(summary.interest) : "—"}</p></article>
-          <article className="panel p-4"><p className="text-xs font-medium text-muted">Số khoản đang theo dõi</p><p className="mt-2 text-xl font-bold tabular-nums">{ready ? deposits.length : "—"} <span className="text-xs font-normal text-muted">sổ</span></p></article>
-        </section>
+        <PortfolioOverview deposits={deposits} settlements={settlements} summary={summary} today={today} ready={ready} />
 
         {reminder ? (
           <section className={cn("panel p-4", reminder.tone === "due" && "border-danger", reminder.tone === "ok" && "border-positive")}>
@@ -240,6 +231,7 @@ export function Dashboard() {
         <section className="panel p-4">
           <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800">Trung tâm chức năng</p><h2 className="mt-1 text-lg font-bold text-emerald-950">Bạn muốn làm gì hôm nay?</h2><p className="mt-1 text-sm text-muted">Chọn một khu vực để mở công cụ riêng, không cần cuộn cả trang.</p></div><Button size="sm" variant="secondary" onClick={() => { setActiveFeature(null); setDrawerOpen(true); }}>Tất cả</Button></div>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            <button type="button" onClick={() => openFeature("dola")} className="feature-tile"><DolaMark className="size-7" /><span>Đôla AI</span><small>Trợ lý tài chính</small></button>
             <button type="button" onClick={() => openFeature("deposits")} className="feature-tile"><Wallet className="size-5" /><span>Các lần gửi</span><small>{ready ? deposits.length + " sổ" : "…"}</small></button>
             <button type="button" onClick={() => openFeature("piggy-bank")} className="feature-tile"><PiggyBank className="size-5" /><span>Heo đất</span><small>Gom tiền nhỏ</small></button>
             <button type="button" onClick={() => openFeature("schedule")} className="feature-tile"><CalendarDays className="size-5" /><span>Lịch gửi</span><small>Nhắc định kỳ</small></button>
@@ -258,7 +250,7 @@ export function Dashboard() {
         <aside className={cn("feature-drawer", drawerOpen && "is-open")} role="dialog" aria-modal="true" aria-label="Trung tâm tính năng" onClick={event => event.stopPropagation()}>
           <div className="feature-drawer__header">
             <div className="flex min-w-0 items-center gap-3">
-              {activeFeature ? <button type="button" className="drawer-icon-button" onClick={() => setActiveFeature(null)} aria-label="Quay lại danh sách tính năng"><ChevronLeft className="size-5" /></button> : <div className="grid size-10 place-items-center rounded-xl bg-emerald-950 text-amber-300"><Coins className="size-5" /></div>}
+              {activeFeature ? <button type="button" className="drawer-icon-button" onClick={() => setActiveFeature(null)} aria-label="Quay lại danh sách tính năng"><ChevronLeft className="size-5" /></button> : <div className="grid size-10 place-items-center rounded-xl bg-emerald-950 text-amber-300"><DolaMark className="size-7" /></div>}
               <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[0.15em] text-emerald-800">QUẢN LÝ TÀI CHÍNH CÁ NHÂN</p><h2 className="truncate text-base font-bold text-emerald-950">{activeFeature ? FEATURE_TITLES[activeFeature] : "Trung tâm tính năng"}</h2></div>
             </div>
             <button type="button" className="drawer-icon-button" onClick={closeDrawer} aria-label="Đóng bảng tính năng"><X className="size-5" /></button>
@@ -266,7 +258,7 @@ export function Dashboard() {
           {activeFeature === null ? (
             <div className="feature-drawer__body">
               <div className="rounded-2xl bg-emerald-950 p-4 text-white"><p className="text-xs text-emerald-100">Tổng giá trị các sổ</p><p className="mt-1 text-2xl font-bold tabular-nums">{summary ? formatVnd(summary.total) : "—"}</p><p className="mt-1 text-xs text-emerald-100">{ready ? deposits.length + " khoản đang theo dõi" : "Đang tải dữ liệu"}</p></div>
-              {FEATURE_GROUPS.map(group => <section key={group.title} className="mt-5"><h3 className="mb-2 px-1 text-[10px] font-bold tracking-[0.16em] text-emerald-800">{group.title}</h3><div className="flex flex-col gap-2">{group.items.map(item => { const Icon=item.icon; return <button key={item.id} type="button" className="feature-menu-item" onClick={() => { if (item.id === "zalopay") { closeDrawer(); document.getElementById("zalopay-checkin-card")?.scrollIntoView({ behavior: "smooth", block: "center" }); } else if (item.id === "daily-interest") { closeDrawer(); document.getElementById("daily-interest-dashboard-card")?.scrollIntoView({ behavior: "smooth", block: "start" }); } else { setActiveFeature(item.id); } }}><span className="feature-menu-item__icon"><Icon className="size-5" /></span><span className="min-w-0 flex-1 text-left"><strong>{item.label}</strong><small>{item.description}</small></span><span className="feature-menu-item__meta">{item.meta}</span><ChevronLeft className="size-4 rotate-180 text-emerald-700" /></button>; })}</div></section>)}
+              {FEATURE_GROUPS.map(group => <section key={group.title} className="mt-5"><h3 className="mb-2 px-1 text-[10px] font-bold tracking-[0.16em] text-emerald-800">{group.title}</h3><div className="flex flex-col gap-2">{group.items.map(item => { const Icon=item.icon; return <button key={item.id} type="button" className="feature-menu-item" onClick={() => { setActiveFeature(item.id); }}><span className="feature-menu-item__icon"><Icon className="size-5" /></span><span className="min-w-0 flex-1 text-left"><strong>{item.label}</strong><small>{item.description}</small></span><span className="feature-menu-item__meta">{item.meta}</span><ChevronLeft className="size-4 rotate-180 text-emerald-700" /></button>; })}</div></section>)}
               <div className="mt-5"><Button className="w-full" onClick={() => { closeDrawer(); setEditor({ type: "new" }); }}><Plus className="size-4" /> Ghi lần gửi mới</Button></div>
             </div>
           ) : (
@@ -379,13 +371,14 @@ export function Dashboard() {
               </div>
             ) : null}
           </section></> : null}
+              {activeFeature === "dola" ? <DolaAssistant /> : null}
               {activeFeature === "compound" ? <CompoundInterestCalculator market={null} selectedRate={selectedRate} /> : null}
-              {activeFeature === "market" ? <MarketTrackerPanel /> : null}
               {activeFeature === "simulator" ? <DailySavingsSimulator /> : null}
               {activeFeature === "piggy-bank" ? <PiggyBankPanel /> : null}
               {activeFeature === "schedule" ? <SchedulePanel today={today ?? new Date()} /> : null}
               {activeFeature === "maturity" ? <div className="flex flex-col gap-4"><MaturityAlerts deposits={deposits} today={today ?? new Date()} /><MaturityCashflowPanel deposits={deposits} today={today ?? new Date()} /></div> : null}
               {activeFeature === "planner" ? <div className="flex flex-col gap-4"><LongTermPlanner />{today && ready ? <GrowthChart points={points} showPlan={settings.monthlyTarget > 0} /> : null}</div> : null}
+              {activeFeature === "future-income" ? <FutureIncomePlanner /> : null}
               {activeFeature === "reports" ? <SavingsReports deposits={deposits} settlements={settlements} /> : null}
               {activeFeature === "analytics" ? <FinancialAnalytics deposits={deposits} piggyEntries={piggyEntries} schedules={schedules} settlements={settlements} today={today ?? new Date()} /> : null}
               {activeFeature === "guide" ? <HelpGuide /> : null}
