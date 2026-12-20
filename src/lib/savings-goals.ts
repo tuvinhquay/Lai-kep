@@ -1,7 +1,7 @@
 import { addMonths } from "date-fns";
-import type { Deposit } from "@/lib/interest";
+import type { Deposit } from "./interest.ts";
 import { accrue, summarize } from "@/lib/interest";
-import { parseDay, startOfDay } from "@/lib/money";
+import { parseDay, startOfDay } from "./money.ts";
 
 export type SavingsGoal = {
   id: string;
