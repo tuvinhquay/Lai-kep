@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Send, LoaderCircle, Sparkles, ShieldCheck } from "lucide-react";
 import { firebaseAuth } from "@/lib/firebase";
 import { useSavings, verifySavingsGoalPersisted, type DolaChatLine } from "@/lib/savings-store";
@@ -163,6 +163,13 @@ export function DolaAssistant() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [pendingGoal, setPendingGoal] = useState<GoalChange | null>(null);
+  const latestMessageRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    // Restore the conversation at its newest message whenever the assistant opens
+    // or the conversation grows; users should not have to scroll through old history.
+    latestMessageRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [lines.length, busy, pendingGoal, error]);
   const visibleLines: ChatLine[] = lines.length ? lines : [{ role: "assistant", text: "Chào bạn! Mình là Đôla. Bạn muốn hỏi gì về tiền tiết kiệm hoặc kế hoạch tích lũy?" }];
 
   const localSummary = useMemo(() => {
@@ -288,6 +295,7 @@ export function DolaAssistant() {
         {pendingGoal ? <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"><p className="font-semibold">Xác nhận thay đổi mục tiêu</p><p className="mt-1">Từ {formatVnd(pendingGoal.previous)} → {formatVnd(pendingGoal.amount)}</p><div className="mt-3 flex gap-2"><Button size="sm" onClick={() => void confirmGoalChange()}>Xác nhận và lưu</Button><Button size="sm" variant="secondary" onClick={() => setPendingGoal(null)}>Hủy</Button></div></div> : null}
         {busy ? <div className="flex items-center gap-2 text-sm text-muted"><LoaderCircle className="size-4 animate-spin" /> Đôla đang phân tích dữ liệu…</div> : null}
         {error ? <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{error}</p> : null}
+        <div ref={latestMessageRef} aria-hidden="true" className="h-px w-full" />
       </div>
 
       <div className="border-t border-border p-3 sm:p-4">
