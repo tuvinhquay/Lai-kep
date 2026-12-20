@@ -4,6 +4,7 @@ import { cloneTopBanks, findReferenceBank, type BankQuote } from "@/lib/banks";
 import { defaultSettings, type Deposit, type Settings } from "@/lib/interest";
 import type { ContributionSchedule } from "@/lib/contribution-schedules";
 import type { SettlementRecord } from "@/lib/deposit-contract";
+import { DEFAULT_SAVINGS_GOALS, type SavingsGoal } from "@/lib/savings-goals";
 import { canTransferFromPiggy, type PiggyEntry, type PiggyReminderFrequency } from "@/lib/piggy-bank";
 import { defaultDailyInterest, defaultMarketAssets, type DailyInterestSettings, type DailyMoneyTransaction, type MarketAsset, type ZaloPayCheckin } from "@/lib/market-tools";
 
@@ -12,6 +13,8 @@ export type DolaChatLine = { role: "user" | "assistant"; text: string };
 
 type SavingsState = {
   deposits: Deposit[];
+  savingsGoals: SavingsGoal[];
+  setSavingsGoals: (goals: SavingsGoal[]) => void;
   dolaConversation: DolaChatLine[];
   setDolaConversation: (lines: DolaChatLine[]) => void;
   schedules: ContributionSchedule[];
@@ -240,6 +243,8 @@ export const useSavings = create<SavingsState>()(
   persist(
     (set) => ({
       deposits: [],
+      savingsGoals: DEFAULT_SAVINGS_GOALS,
+      setSavingsGoals: (goals) => set({ savingsGoals: goals.slice(0, 12) }),
       dolaConversation: [],
       setDolaConversation: (lines) => set({ dolaConversation: lines.slice(-80) }),
       schedules: [],
@@ -340,6 +345,7 @@ export const useSavings = create<SavingsState>()(
           piggyReminderDay: saved.piggyReminderDay ?? 0,
           piggyReminderEnabled: saved.piggyReminderEnabled ?? false,
           piggyReminderTime: saved.piggyReminderTime ?? "20:00",
+          savingsGoals: saved.savingsGoals ?? DEFAULT_SAVINGS_GOALS,
         } as SavingsState;
       },
       skipHydration: true,
@@ -405,6 +411,7 @@ export async function setSavingsAccountScope(uid: string | null): Promise<void> 
   try {
     useSavings.setState({
       deposits: [],
+      savingsGoals: DEFAULT_SAVINGS_GOALS,
       dolaConversation: [],
       schedules: [],
       settlements: [],
