@@ -92,6 +92,7 @@ const FEATURE_TITLES: Record<FeatureKey, string> = {
 export function Dashboard() {
   const ready = useReady();
   const deposits = useSavings((state) => state.deposits);
+  const savingsGoals = useSavings((state) => state.savingsGoals);
   const schedules = useSavings((state) => state.schedules);
   const settlements = useSavings((state) => state.settlements);
   const piggyEntries = useSavings((state) => state.piggyEntries);
@@ -133,7 +134,7 @@ export function Dashboard() {
         frequency: piggyReminderFrequency,
         day: piggyReminderDay,
         time: piggyReminderTime,
-      }).catch(() => undefined);
+      }, savingsGoals).catch(() => undefined);
       return;
     }
     if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
@@ -171,7 +172,7 @@ export function Dashboard() {
           frequency: state.piggyReminderFrequency,
           day: state.piggyReminderDay,
           time: state.piggyReminderTime,
-        });
+        }, state.savingsGoals);
         setNotifyNote("Đã bật thông báo Android và lên lịch " + count + " lời nhắc. Thông báo sẽ đến cả khi ứng dụng đóng; lịch gửi chỉ là lời nhắc, không tự chuyển tiền.");
       } catch {
         setNotifyNote("Chưa lên lịch được thông báo Android. Hãy kiểm tra quyền thông báo và quyền báo thức của ứng dụng trong Cài đặt.");
