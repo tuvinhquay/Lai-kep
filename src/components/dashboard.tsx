@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import {
   Bell, Plus, Menu, X, ChevronLeft, Wallet, PiggyBank, Bot,
   CalendarClock, ChartNoAxesCombined, CalendarDays, BookOpen, ShieldCheck,
-  Settings, FileText, Clock3, TrendingUp, BarChart3,
+  Settings, FileText, Clock3, TrendingUp, BarChart3, Target,
 } from "lucide-react";
 import { CompoundInterestCalculator } from "@/components/compound-interest-calculator";
 import { Capacitor } from "@capacitor/core";
