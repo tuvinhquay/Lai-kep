@@ -3,6 +3,7 @@ import { Send, LoaderCircle, Sparkles, ShieldCheck } from "lucide-react";
 import { firebaseAuth } from "@/lib/firebase";
 import { useSavings, verifySavingsGoalPersisted, type DolaChatLine } from "@/lib/savings-store";
 import { summarize, valueDeposit } from "@/lib/interest";
+import { estimatePassiveIncome } from "@/lib/savings-goals";
 import { depositStatus, maturityDateFor } from "@/lib/deposit-contract";
 import { summarizePiggy } from "@/lib/piggy-bank";
 import { simulateDailyInterest } from "@/lib/market-tools";
@@ -66,6 +67,7 @@ function buildFinancialSnapshot() {
     };
   });
   const recorded = summarize(state.deposits ?? [], now);
+  const passiveIncome = estimatePassiveIncome(state.deposits ?? [], now);
   const piggy = summarizePiggy(state.piggyEntries ?? []);
   const schedules = (state.schedules ?? []).filter((item) => item.active).map((item) => ({
     amount: item.amount,
@@ -91,6 +93,20 @@ function buildFinancialSnapshot() {
       savingsEstimatedInterestVnd: Math.round(recorded.interest),
       savingsEstimatedTotalVnd: Math.round(recorded.total),
       scheduledDepositsExcludedVnd: Math.round(recorded.scheduled),
+    },
+    savingsMilestones: (state.savingsGoals ?? []).map((goal) => ({
+      name: goal.name,
+      targetAmountVnd: goal.targetAmount,
+      targetDate: goal.targetDate,
+      currentSavingsVnd: Math.round(recorded.total),
+      remainingVnd: Math.max(0, Math.round(goal.targetAmount - recorded.total)),
+      progressPercent: goal.targetAmount > 0 ? Math.min(100, recorded.total / goal.targetAmount * 100) : 0,
+    })),
+    passiveIncomeEstimate: {
+      dailyVnd: Math.round(passiveIncome.daily),
+      nextMonthVnd: Math.round(passiveIncome.monthly),
+      nextYearVnd: Math.round(passiveIncome.yearly),
+      note: "Ước tính lãi phát sinh từ sổ thực tế theo lãi suất và kỳ hạn đã lưu; không phải tiền ngân hàng trả định kỳ.",
     },
     goals: {
       monthlySavingsTargetVnd: state.settings?.monthlyTarget ?? 0,
