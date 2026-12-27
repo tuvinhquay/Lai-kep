@@ -18,6 +18,7 @@ import { FinancialAnalytics } from "@/components/financial-analytics";
 import { MaturityAlerts } from "@/components/maturity-alerts";
 import { SchedulePanel } from "@/components/schedule-panel";
 import { PiggyBankPanel } from "@/components/piggy-bank-panel";
+import { PersonalWalletPanel } from "@/components/personal-wallet-panel";
 import { HelpGuide } from "@/components/help-guide";
 import { DailySavingsSimulator } from "@/components/daily-savings-simulator";
 import { MaturityCashflowPanel } from "@/components/maturity-cashflow-panel";
@@ -47,7 +48,7 @@ function useReady() {
   return ready;
 }
 
-type FeatureKey = "dola" | "compound" | "deposits" | "simulator" | "piggy-bank" | "schedule" | "maturity" | "planner" | "reports" | "analytics" | "guide" | "backup" | "settings" | "future-income";
+type FeatureKey = "dola" | "compound" | "deposits" | "simulator" | "piggy-bank" | "wallet" | "schedule" | "maturity" | "planner" | "reports" | "analytics" | "guide" | "backup" | "settings" | "future-income";
 
 const FEATURE_GROUPS = [
   { title: "TRỢ LÝ TÀI CHÍNH", items: [
@@ -60,7 +61,8 @@ const FEATURE_GROUPS = [
     { id: "deposits", label: "Các lần gửi", description: "Quản lý từng sổ và khoản tiền gửi", icon: Wallet, meta: "Sổ" },
     { id: "simulator", label: "Mô phỏng từng sổ", description: "Tính lãi và ngày đáo hạn riêng", icon: TrendingUp, meta: "Tính lãi" },
   ]},
-  { title: "TÍCH LŨY", items: [
+  { title: "QUẢN LÝ TIỀN", items: [
+    { id: "wallet", label: "Ví tiền cá nhân", description: "Ghi thu, chi, chuyển tiền và báo cáo từng tháng", icon: Wallet, meta: "Thu chi" },
     { id: "piggy-bank", label: "Heo đất", description: "Gom tiền nhỏ và chốt thành khoản gửi", icon: PiggyBank, meta: "Tiết kiệm nhỏ" },
     { id: "schedule", label: "Lịch gửi định kỳ", description: "Nhắc ngày gửi và ghi nhận sau giao dịch", icon: CalendarClock, meta: "Nhắc lịch" },
   ]},
@@ -83,7 +85,7 @@ const FEATURE_GROUPS = [
 const FEATURE_TITLES: Record<FeatureKey, string> = {
   dola: "Đôla – Trợ lý tài chính",
   compound: "Máy tính lãi kép", deposits: "Các lần gửi", simulator: "Mô phỏng từng sổ", "piggy-bank": "Heo đất",
-  schedule: "Lịch gửi định kỳ", maturity: "Đáo hạn & dòng tiền", planner: "Mục tiêu tích lũy & Thu nhập thụ động",
+  schedule: "Lịch gửi định kỳ", wallet: "Ví tiền cá nhân", maturity: "Đáo hạn & dòng tiền", planner: "Mục tiêu tích lũy & Thu nhập thụ động",
   reports: "Báo cáo & lịch sử", analytics: "Phân tích & biểu đồ", guide: "Cẩm nang sử dụng", backup: "Sao lưu & tài khoản",
   settings: "Cài đặt",
   "future-income": "Định hướng tương lai",
@@ -375,6 +377,7 @@ export function Dashboard() {
               {activeFeature === "compound" ? <CompoundInterestCalculator market={null} selectedRate={selectedRate} /> : null}
               {activeFeature === "simulator" ? <DailySavingsSimulator /> : null}
               {activeFeature === "piggy-bank" ? <PiggyBankPanel /> : null}
+              {activeFeature === "wallet" ? <PersonalWalletPanel /> : null}
               {activeFeature === "schedule" ? <SchedulePanel today={today ?? new Date()} /> : null}
               {activeFeature === "maturity" ? <div className="flex flex-col gap-4"><MaturityAlerts deposits={deposits} today={today ?? new Date()} /><MaturityCashflowPanel deposits={deposits} today={today ?? new Date()} /></div> : null}
               {activeFeature === "planner" ? <div className="flex flex-col gap-4"><LongTermPlanner />{today && ready ? <GrowthChart points={points} showPlan={settings.monthlyTarget > 0} /> : null}</div> : null}
