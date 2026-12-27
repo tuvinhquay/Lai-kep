@@ -25,7 +25,7 @@ type SavingsState = {
   markMaturityHandled: (depositId: string) => void;
   walletEntries: WalletEntry[];
   walletOpeningBalance: number;
-  addWalletEntry: (entry: Omit<WalletEntry, "id">) => void;
+  addWalletEntry: (entry: Omit<WalletEntry, "id"> & { id?: string }) => void;
   setWalletOpeningBalance: (amount: number) => void;
   piggyEntries: PiggyEntry[];
   piggyGoal: number;
@@ -306,7 +306,7 @@ export const useSavings = create<SavingsState>()(
         maturityHandledIds: [...new Set([...(state.maturityHandledIds ?? []), depositId])],
       })),
       addWalletEntry: (entry) => set((state) => ({
-        walletEntries: [{ ...entry, id: crypto.randomUUID() }, ...(state.walletEntries ?? [])],
+        walletEntries: [{ ...entry, id: entry.id ?? crypto.randomUUID() }, ...(state.walletEntries ?? [])],
       })),
       setWalletOpeningBalance: (amount) => set({ walletOpeningBalance: amount }),
       addPiggyEntry: (entry) => set((state) => ({
@@ -320,10 +320,24 @@ export const useSavings = create<SavingsState>()(
         }));
         return true;
       },
-      removePiggyEntry: (id) => set((state) => ({ piggyEntries: state.piggyEntries.filter((entry) => entry.kind === "transfer" || entry.id !== id) })),
-      updatePiggyEntry: (id, patch) => set((state) => ({
-        piggyEntries: state.piggyEntries.map((entry) => entry.id === id && entry.kind === "add" ? { ...entry, ...patch, id, kind: "add" } : entry),
-      })),
+      removePiggyEntry: (id) => set((state) => {
+        const linked = state.piggyEntries.find((entry) => entry.id === id)?.linkedWalletEntryId;
+        return {
+          piggyEntries: state.piggyEntries.filter((entry) => entry.kind === "transfer" || entry.id !== id),
+          ...(linked ? { walletEntries: (state.walletEntries ?? []).filter((entry) => entry.id !== linked) } : {}),
+        };
+      }),
+      updatePiggyEntry: (id, patch) => set((state) => {
+        const target = state.piggyEntries.find((entry) => entry.id === id && entry.kind === "add");
+        return {
+          piggyEntries: state.piggyEntries.map((entry) => entry.id === id && entry.kind === "add" ? { ...entry, ...patch, id, kind: "add" } : entry),
+          ...(target?.linkedWalletEntryId ? {
+            walletEntries: (state.walletEntries ?? []).map((entry) => entry.id === target.linkedWalletEntryId
+              ? { ...entry, ...(patch.amount !== undefined ? { amount: patch.amount } : {}), ...(patch.date !== undefined ? { date: patch.date } : {}), ...(patch.note !== undefined ? { note: patch.note + " · chuyển nội bộ sang Heo đất" } : {}) }
+              : entry),
+          } : {}),
+        };
+      }),
       setPiggyGoal: (goal) => set({ piggyGoal: goal }),
       setPiggyReminder: (frequency, day) => set({ piggyReminderFrequency: frequency, piggyReminderDay: day }),
       setPiggyReminderEnabled: (enabled) => set({ piggyReminderEnabled: enabled }),
