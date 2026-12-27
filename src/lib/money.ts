@@ -41,15 +41,30 @@ export function parseDay(iso: string): Date {
   return new Date(y, (m || 1) - 1, d || 1);
 }
 
-/** Tiền Việt: 2.000.000, 2,000,000 hoặc 2000000. */
+/** Tiền Việt: 2.000.000, 2000000, 11k, 50k, 1m hoặc 1,5m. */
 export function parseVnd(input: string): number | null {
-  const trimmed = input.trim().replace(/\s/g, "").replace(/đ|vnd/gi, "");
+  const trimmed = input.trim().replace(/\s/g, "").replace(/đ|vnd/gi, "").toLowerCase();
   if (!trimmed) return null;
-  const digits = trimmed.replace(/\./g, "").replace(/,/g, "");
-  if (!/^\d+$/.test(digits)) return null;
-  const value = Number(digits);
-  if (!Number.isFinite(value) || value < 0 || value > 1_000_000_000_000_000) return null;
+
+  const shorthand = /^([0-9]+(?:[.,][0-9]+)?)(k|m)$/.exec(trimmed);
+  let value: number;
+  if (shorthand) {
+    const quantity = Number(shorthand[1].replace(",", "."));
+    value = quantity * (shorthand[2] === "k" ? 1_000 : 1_000_000);
+  } else {
+    const digits = trimmed.replace(/[.,]/g, "");
+    if (!/^\d+$/.test(digits)) return null;
+    value = Number(digits);
+  }
+
+  if (!Number.isSafeInteger(value) || value < 0 || value > 1_000_000_000_000_000) return null;
   return value;
+}
+
+/** Chuẩn hóa nội dung ô nhập tiền thành nhóm hàng nghìn theo kiểu Việt Nam. */
+export function formatVndInput(input: string): string {
+  const value = parseVnd(input);
+  return value === null ? input : new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 }).format(value);
 }
 
 /** Lãi suất %/năm. Dấu phẩy hoặc chấm đều được. */
