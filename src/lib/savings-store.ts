@@ -19,6 +19,9 @@ type SavingsState = {
   setDolaConversation: (lines: DolaChatLine[]) => void;
   schedules: ContributionSchedule[];
   settlements: SettlementRecord[];
+  /** Deposit IDs explicitly confirmed as handled in the maturity center. */
+  maturityHandledIds: string[];
+  markMaturityHandled: (depositId: string) => void;
   piggyEntries: PiggyEntry[];
   piggyGoal: number;
   piggyReminderFrequency: PiggyReminderFrequency;
@@ -249,6 +252,7 @@ export const useSavings = create<SavingsState>()(
       setDolaConversation: (lines) => set({ dolaConversation: lines.slice(-80) }),
       schedules: [],
       settlements: [],
+      maturityHandledIds: [],
       piggyEntries: [],
       piggyGoal: 500000,
       piggyReminderFrequency: "daily",
@@ -290,6 +294,9 @@ export const useSavings = create<SavingsState>()(
       })),
       addSettlement: (record) => set((state) => ({
         settlements: [{ ...record, id: crypto.randomUUID() }, ...state.settlements],
+      })),
+      markMaturityHandled: (depositId) => set((state) => ({
+        maturityHandledIds: [...new Set([...(state.maturityHandledIds ?? []), depositId])],
       })),
       addPiggyEntry: (entry) => set((state) => ({
         piggyEntries: [{ ...entry, id: crypto.randomUUID() }, ...state.piggyEntries],
@@ -346,6 +353,7 @@ export const useSavings = create<SavingsState>()(
           piggyReminderEnabled: saved.piggyReminderEnabled ?? false,
           piggyReminderTime: saved.piggyReminderTime ?? "20:00",
           savingsGoals: saved.savingsGoals ?? DEFAULT_SAVINGS_GOALS,
+          maturityHandledIds: saved.maturityHandledIds ?? [],
         } as SavingsState;
       },
       skipHydration: true,
