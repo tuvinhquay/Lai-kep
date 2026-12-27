@@ -77,13 +77,13 @@ jobs:
         run: |
           KEYSTORE="$HOME/.android/debug.keystore"
           if [ ! -s "$KEYSTORE" ]; then
-            echo "::error::The existing A2:DF signing key was not restored from the original Actions cache. Refusing to generate a replacement key."
+            echo "::error::The existing BC:F6 signing key was not restored from the original Actions cache. Refusing to generate a replacement key."
             exit 1
           fi
           keytool -list -v -keystore "$KEYSTORE" -storepass android -alias androiddebugkey > signing.txt
           SHA1="$(grep -m1 'SHA1:' signing.txt | sed 's/.*SHA1: *//')"
           SHA256="$(grep -m1 'SHA256:' signing.txt | sed 's/.*SHA256: *//')"
-          EXPECTED_SHA1="A2:DF:09:5D:B8:CB:6C:0A:FF:BB:A0:86:2B:BD:B5:16:A5:F1:C1:04"
+          EXPECTED_SHA1="BC:F6:BA:96:39:A7:1D:7D:93:30:DB:A7:F4:B8:DD:A7:A0:86:F8:34"
           NORMALIZED_SHA1="$(echo "$SHA1" | tr -d ':' | tr '[:lower:]' '[:upper:]')"
           NORMALIZED_EXPECTED="$(echo "$EXPECTED_SHA1" | tr -d ':' | tr '[:lower:]' '[:upper:]')"
           if [ "$NORMALIZED_SHA1" != "$NORMALIZED_EXPECTED" ]; then
