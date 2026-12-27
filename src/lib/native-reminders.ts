@@ -195,6 +195,7 @@ export async function scheduleSavingsReminders(
     description: "Nhắc ngày gửi định kỳ và ngày đáo hạn từng sổ",
     importance: 5,
     visibility: 1,
+    vibration: true,
   });
   // Android limits the number of pending local notifications; keep the nearest 60 events.
   const boundedNotifications = notifications.sort((a, b) => a.schedule.at.getTime() - b.schedule.at.getTime()).slice(0, 60);
