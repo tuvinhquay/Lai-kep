@@ -49,15 +49,18 @@ export function PiggyBankPanel() {
   const [editDate, setEditDate] = useState("");
   const [editNote, setEditNote] = useState("");
   const [clock, setClock] = useState(() => new Date());
+  const [reportMonth, setReportMonth] = useState(formatDay(new Date()).slice(0, 7));
 
   const summary = useMemo(() => summarizePiggy(entries), [entries]);
   const todayKey = formatDay(clock);
-  const monthKey = todayKey.slice(0, 7);
-  const yearKey = todayKey.slice(0, 4);
+  const monthKey = reportMonth;
+  const yearKey = reportMonth.slice(0, 4);
   const monthAdded = entries.filter((entry) => entry.kind === "add" && entry.date.startsWith(monthKey)).reduce((sum, entry) => sum + entry.amount, 0);
   const yearAdded = entries.filter((entry) => entry.kind === "add" && entry.date.startsWith(yearKey)).reduce((sum, entry) => sum + entry.amount, 0);
   const monthTransferred = entries.filter((entry) => entry.kind === "transfer" && entry.date.startsWith(monthKey)).reduce((sum, entry) => sum + entry.amount, 0);
   const yearTransferred = entries.filter((entry) => entry.kind === "transfer" && entry.date.startsWith(yearKey)).reduce((sum, entry) => sum + entry.amount, 0);
+  const monthOpening = summarizePiggy(entries.filter((entry) => entry.date.slice(0, 7) < monthKey)).balance;
+  const monthClosing = monthOpening + monthAdded - monthTransferred;
   const history = entries.filter((entry) => (entry.note + " " + entry.date + " " + entry.amount).toLowerCase().includes(historySearch.toLowerCase()));
   const progress = goal > 0 ? Math.min(100, (summary.balance / goal) * 100) : 0;
   const now = clock;
@@ -198,6 +201,19 @@ export function PiggyBankPanel() {
           <p className="text-2xl font-semibold tabular-nums">{formatVnd(summary.balance)}</p>
         </div>
       </div>
+
+      <section className="mt-4 rounded-2xl border border-border bg-white/55 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold">Sổ tổng kết Heo đất theo tháng</h3>
+          <input type="month" value={reportMonth} onChange={(event) => setReportMonth(event.target.value)} className="h-9 rounded-lg border border-border bg-bg px-2 text-sm" />
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+          <div className="rounded-lg bg-bg p-2"><p className="text-xs text-muted">Đầu tháng</p><strong className="tabular-nums">{formatVnd(monthOpening)}</strong></div>
+          <div className="rounded-lg bg-bg p-2"><p className="text-xs text-muted">Cuối tháng</p><strong className="tabular-nums">{formatVnd(monthClosing)}</strong></div>
+          <div className="rounded-lg bg-bg p-2"><p className="text-xs text-muted">Bỏ vào Heo đất</p><strong className="tabular-nums text-positive">+{formatVnd(monthAdded)}</strong></div>
+          <div className="rounded-lg bg-bg p-2"><p className="text-xs text-muted">Chuyển ra khỏi Heo đất</p><strong className="tabular-nums">−{formatVnd(monthTransferred)}</strong></div>
+        </div>
+      </section>
 
       <div className="mt-4">
         <div className="flex justify-between gap-2 text-sm">
