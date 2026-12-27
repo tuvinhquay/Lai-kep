@@ -43,8 +43,9 @@ export function PersonalWalletPanel() {
     }
     const detail = note.trim() || (kind === "expense" ? "Chi tiêu cá nhân" : kind === "income" ? "Tiền vào ví" : kind === "to-piggy" ? "Chuyển từ ví sang Heo đất" : "Chuyển từ ví sang sổ tiết kiệm");
     if (kind === "to-piggy") {
-      addPiggyEntry({ kind: "add", amount: value, date, note: detail + " · chuyển nội bộ" });
-      addEntry({ date, kind: "transfer-out", amount: value, note: detail + " → Heo đất" });
+      const transferId = crypto.randomUUID();
+      addPiggyEntry({ kind: "add", amount: value, date, note: detail + " · chuyển nội bộ", linkedWalletEntryId: transferId });
+      addEntry({ id: transferId, date, kind: "transfer-out", amount: value, note: detail + " → Heo đất" });
     } else if (kind === "to-savings") {
       const bank = banks[0];
       if (!bank) {
