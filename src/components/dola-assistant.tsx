@@ -9,6 +9,7 @@ import { summarizePiggy } from "@/lib/piggy-bank";
 import { simulateDailyInterest } from "@/lib/market-tools";
 import { nextScheduleOccurrence } from "@/lib/contribution-schedules";
 import { formatDay, formatVnd } from "@/lib/money";
+import { walletBalance } from "@/lib/wallet-ledger";
 import { Button } from "@/components/ui/button";
 import { DolaMark } from "@/components/dola-mark";
 
@@ -69,6 +70,7 @@ function buildFinancialSnapshot() {
   const recorded = summarize(state.deposits ?? [], now);
   const passiveIncome = estimatePassiveIncome(state.deposits ?? [], now);
   const piggy = summarizePiggy(state.piggyEntries ?? []);
+  const wallet = walletBalance(state.walletEntries ?? [], state.walletOpeningBalance ?? 0);
   const schedules = (state.schedules ?? []).filter((item) => item.active).map((item) => ({
     amount: item.amount,
     frequency: item.frequency,
@@ -78,7 +80,7 @@ function buildFinancialSnapshot() {
   const settlements = state.settlements ?? [];
   const dailySettings = state.dailyInterest ?? { initialBalance: 0, annualRate: 0, startDate: asOf, transactions: [], holidays: [] };
   const dailySimulation = simulateDailyInterest(dailySettings, asOf);
-  const actualAssets = Math.round(recorded.total + piggy.balance);
+  const actualAssets = Math.round(recorded.total + piggy.balance + wallet);
 
   return {
     currency: "VND",
@@ -87,7 +89,8 @@ function buildFinancialSnapshot() {
     assetTotals: {
       totalEstimatedVnd: actualAssets,
       piggyBankBalanceVnd: Math.round(piggy.balance),
-      immediatelyAvailableVnd: Math.round(piggy.balance),
+      immediatelyAvailableVnd: Math.round(piggy.balance + wallet),
+      personalWalletBalanceVnd: Math.round(wallet),
       savingsHeldInTermDepositsVnd: Math.round(recorded.total),
       savingsPrincipalVnd: Math.round(recorded.deposited),
       savingsEstimatedInterestVnd: Math.round(recorded.interest),
@@ -114,6 +117,12 @@ function buildFinancialSnapshot() {
       reminderDay: state.settings?.reminderDay ?? null,
     },
     deposits,
+    personalWalletHistory: (state.walletEntries ?? []).slice(0, 60).map((entry) => ({
+      date: entry.date,
+      type: entry.kind,
+      amountVnd: entry.amount,
+    })),
+    personalWalletOpeningBalanceVnd: state.walletOpeningBalance ?? 0,
     piggyBankHistory: (state.piggyEntries ?? []).slice(0, 50).map((entry) => ({
       date: entry.date,
       type: entry.kind,
@@ -146,6 +155,7 @@ function buildFinancialSnapshot() {
     },
     dataLimitations: [
       "Tài sản chỉ phản ánh dữ liệu đã lưu trên thiết bị và tài khoản hiện tại.",
+      "Ví cá nhân và Heo đất là số dư ghi chép nội bộ; chuyển tiền nội bộ không phải chi tiêu tiêu dùng.",
       "Lịch gửi chưa thực hiện không được cộng vào tài sản.",
       "Lãi là số ước tính theo công thức ứng dụng, không phải số ngân hàng xác nhận.",
       "Dữ liệu mô phỏng lãi kép theo ngày và giá thị trường không được tính là tài sản thực tế.",
@@ -159,6 +169,8 @@ export function DolaAssistant() {
   const lines = useSavings((state) => state.dolaConversation);
   const setLines = useSavings((state) => state.setDolaConversation);
   const piggyEntries = useSavings((state) => state.piggyEntries);
+  const walletEntries = useSavings((state) => state.walletEntries ?? []);
+  const walletOpeningBalance = useSavings((state) => state.walletOpeningBalance ?? 0);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -175,8 +187,9 @@ export function DolaAssistant() {
   const localSummary = useMemo(() => {
     const total = summarize(deposits, new Date());
     const piggy = summarizePiggy(piggyEntries);
-    return { total: total.total + piggy.balance, piggy: piggy.balance, interest: total.interest };
-  }, [deposits, piggyEntries]);
+    const wallet = walletBalance(walletEntries, walletOpeningBalance);
+    return { total: total.total + piggy.balance + wallet, piggy: piggy.balance, wallet, interest: total.interest };
+  }, [deposits, piggyEntries, walletEntries, walletOpeningBalance]);
 
   async function sendMessage() {
     const message = draft.trim();
