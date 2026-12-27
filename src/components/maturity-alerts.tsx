@@ -13,6 +13,7 @@ export function MaturityAlerts({ deposits, today }: { deposits: Deposit[]; today
   const addSettlement = useSavings((state) => state.addSettlement);
   const handledIds = useSavings((state) => state.maturityHandledIds ?? []);
   const markHandled = useSavings((state) => state.markMaturityHandled);
+  const addWalletEntry = useSavings((state) => state.addWalletEntry);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [payoutInput, setPayoutInput] = useState("");
   const [actionError, setActionError] = useState("");
@@ -71,6 +72,15 @@ export function MaturityAlerts({ deposits, today }: { deposits: Deposit[]; today
         note: "Tái tục từ khoản đáo hạn ngày " + item.date,
         termMonths: deposit.termMonths ?? null,
         renewalMode: deposit.renewalMode ?? "none",
+      });
+    }
+    const cashReturned = action === "settled" ? payout : action === "renewed-principal" ? Math.max(0, payout - deposit.amount) : 0;
+    if (cashReturned > 0) {
+      addWalletEntry({
+        date: formatDay(today),
+        kind: "income",
+        amount: cashReturned,
+        note: "Tiền nhận từ đáo hạn sổ " + deposit.bankName + (action === "renewed-principal" ? " · phần lãi sau khi tái tục gốc" : ""),
       });
     }
     removeDeposit(deposit.id);
