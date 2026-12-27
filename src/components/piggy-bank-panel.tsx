@@ -26,6 +26,7 @@ export function PiggyBankPanel() {
   const setReminderEnabled = useSavings((state) => state.setPiggyReminderEnabled);
   const setReminderTime = useSavings((state) => state.setPiggyReminderTime);
   const addDeposit = useSavings((state) => state.addDeposit);
+  const addWalletEntry = useSavings((state) => state.addWalletEntry);
   const savedBanks = useSavings((state) => state.banks);
   const banks = mergeBankOptions(savedBanks);
   const settings = useSavings((state) => state.settings);
@@ -152,6 +153,22 @@ export function PiggyBankPanel() {
     updateEntry(editingEntry.id, { amount: parsed, date: editDate, note: editNote.trim() });
     setEditingEntry(null);
     setFeedback("Đã cập nhật khoản tiền bỏ heo.");
+  }
+
+  function saveTransferToWallet() {
+    const parsed = parseVnd(transferAmount);
+    if (parsed === null || !canTransferFromPiggy(entries, parsed)) {
+      setFeedback("Số tiền chuyển phải lớn hơn 0 và không vượt quá số dư heo đất.");
+      return;
+    }
+    const ok = transfer({ amount: parsed, date: transferDate, note: "Chuyển từ Heo đất sang ví cá nhân" });
+    if (!ok) {
+      setFeedback("Số dư Heo đất vừa thay đổi. Hãy kiểm tra lại.");
+      return;
+    }
+    addWalletEntry({ date: transferDate, kind: "income", amount: parsed, note: "Nhận chuyển nội bộ từ Heo đất" });
+    setTransferAmount("");
+    setFeedback("Đã chuyển từ Heo đất sang ví cá nhân. Tổng tài sản không thay đổi.");
   }
 
   function saveTransfer(event: FormEvent<HTMLFormElement>) {
@@ -310,6 +327,7 @@ export function PiggyBankPanel() {
             </select>
           </label>
           <Button type="submit" className="sm:col-span-2" disabled={summary.balance <= 0}>Chốt và ghi khoản tiền gửi</Button>
+          <Button type="button" variant="secondary" className="sm:col-span-2" disabled={summary.balance <= 0} onClick={saveTransferToWallet}>Chuyển số tiền này sang ví cá nhân</Button>
         </div>
       </form>
 
