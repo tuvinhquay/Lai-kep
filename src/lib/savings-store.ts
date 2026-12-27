@@ -7,6 +7,7 @@ import type { SettlementRecord } from "@/lib/deposit-contract";
 import { DEFAULT_SAVINGS_GOALS, type SavingsGoal } from "@/lib/savings-goals";
 import { canTransferFromPiggy, type PiggyEntry, type PiggyReminderFrequency } from "@/lib/piggy-bank";
 import { defaultDailyInterest, defaultMarketAssets, type DailyInterestSettings, type DailyMoneyTransaction, type MarketAsset, type ZaloPayCheckin } from "@/lib/market-tools";
+import type { WalletEntry } from "@/lib/wallet-ledger";
 
 type Updater = Omit<Deposit, "id">;
 export type DolaChatLine = { role: "user" | "assistant"; text: string };
@@ -22,6 +23,10 @@ type SavingsState = {
   /** Deposit IDs explicitly confirmed as handled in the maturity center. */
   maturityHandledIds: string[];
   markMaturityHandled: (depositId: string) => void;
+  walletEntries: WalletEntry[];
+  walletOpeningBalance: number;
+  addWalletEntry: (entry: Omit<WalletEntry, "id">) => void;
+  setWalletOpeningBalance: (amount: number) => void;
   piggyEntries: PiggyEntry[];
   piggyGoal: number;
   piggyReminderFrequency: PiggyReminderFrequency;
@@ -253,6 +258,8 @@ export const useSavings = create<SavingsState>()(
       schedules: [],
       settlements: [],
       maturityHandledIds: [],
+      walletEntries: [],
+      walletOpeningBalance: 0,
       piggyEntries: [],
       piggyGoal: 500000,
       piggyReminderFrequency: "daily",
@@ -298,6 +305,10 @@ export const useSavings = create<SavingsState>()(
       markMaturityHandled: (depositId) => set((state) => ({
         maturityHandledIds: [...new Set([...(state.maturityHandledIds ?? []), depositId])],
       })),
+      addWalletEntry: (entry) => set((state) => ({
+        walletEntries: [{ ...entry, id: crypto.randomUUID() }, ...(state.walletEntries ?? [])],
+      })),
+      setWalletOpeningBalance: (amount) => set({ walletOpeningBalance: amount }),
       addPiggyEntry: (entry) => set((state) => ({
         piggyEntries: [{ ...entry, id: crypto.randomUUID() }, ...state.piggyEntries],
       })),
@@ -354,6 +365,8 @@ export const useSavings = create<SavingsState>()(
           piggyReminderTime: saved.piggyReminderTime ?? "20:00",
           savingsGoals: saved.savingsGoals ?? DEFAULT_SAVINGS_GOALS,
           maturityHandledIds: saved.maturityHandledIds ?? [],
+          walletEntries: saved.walletEntries ?? [],
+          walletOpeningBalance: saved.walletOpeningBalance ?? 0,
         } as SavingsState;
       },
       skipHydration: true,
