@@ -5,6 +5,8 @@ export type PiggyEntry = {
   amount: number;
   note: string;
   linkedDepositId?: string;
+  /** Paired local-wallet transfer ID, used to keep both ledgers consistent. */
+  linkedWalletEntryId?: string;
 };
 
 export type PiggySummary = {
