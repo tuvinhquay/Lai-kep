@@ -1,9 +1,12 @@
+import type { WalletAccount } from "@/lib/wallet-ledger";
+
 export type PiggyEntry = {
   id: string;
   kind: "add" | "transfer";
   date: string;
   amount: number;
   note: string;
+  sourceAccount?: WalletAccount;
   linkedDepositId?: string;
   /** Paired local-wallet transfer ID, used to keep both ledgers consistent. */
   linkedWalletEntryId?: string;
