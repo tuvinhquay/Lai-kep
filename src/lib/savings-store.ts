@@ -25,6 +25,7 @@ type SavingsState = {
   markMaturityHandled: (depositId: string) => void;
   walletEntries: WalletEntry[];
   walletOpeningBalance: number;
+  walletOpeningDate: string;
   addWalletEntry: (entry: Omit<WalletEntry, "id"> & { id?: string }) => void;
   setWalletOpeningBalance: (amount: number) => void;
   piggyEntries: PiggyEntry[];
@@ -259,7 +260,8 @@ export const useSavings = create<SavingsState>()(
       settlements: [],
       maturityHandledIds: [],
       walletEntries: [],
-      walletOpeningBalance: 0,
+      walletOpeningBalance: 92055,
+      walletOpeningDate: "2026-12-30",
       piggyEntries: [],
       piggyGoal: 500000,
       piggyReminderFrequency: "daily",
@@ -368,7 +370,7 @@ export const useSavings = create<SavingsState>()(
     }),
     {
       name: STORAGE_NAME,
-      version: 3,
+      version: 4,
       migrate: (persistedState) => {
         const saved = (persistedState ?? {}) as Partial<SavingsState>;
         return {
@@ -380,7 +382,8 @@ export const useSavings = create<SavingsState>()(
           savingsGoals: saved.savingsGoals ?? DEFAULT_SAVINGS_GOALS,
           maturityHandledIds: saved.maturityHandledIds ?? [],
           walletEntries: saved.walletEntries ?? [],
-          walletOpeningBalance: saved.walletOpeningBalance ?? 0,
+          walletOpeningBalance: saved.walletOpeningBalance === undefined || (saved.walletOpeningBalance === 0 && !(saved.walletEntries ?? []).length) ? 92055 : saved.walletOpeningBalance,
+          walletOpeningDate: saved.walletOpeningDate ?? "2026-12-30",
         } as SavingsState;
       },
       skipHydration: true,
