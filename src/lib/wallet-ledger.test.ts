@@ -18,6 +18,7 @@ test("monthly report carries opening balance forward and separates transfers", (
     income: 50_000,
     expenses: 100_000,
     transfersOut: 200_000,
+    reserved: 0,
     closingBalance: 350_000,
   });
 });
