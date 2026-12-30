@@ -131,7 +131,6 @@ export function PiggyBankPanel() {
       setFeedback("Nhập số tiền hợp lệ, ví dụ 2.000đ hoặc 5.000đ.");
       return;
     }
-    const sourceBalance = entries.filter((item) => (item.sourceAccount ?? "Hộp đựng") === piggySource).reduce((sum, item) => sum + (item.kind === "add" ? item.amount : -item.amount), 0);
     const reservedInWallet = entries.filter((item) => item.sourceAccount === "ZaloPay").reduce((sum, item) => sum + (item.kind === "add" ? item.amount : -item.amount), 0);
     const availableWallet = walletBalance(walletEntries, walletOpeningBalance, walletOpeningDate) - reservedInWallet;
     if (piggySource === "ZaloPay" && parsed > availableWallet) {
@@ -176,12 +175,17 @@ export function PiggyBankPanel() {
       setFeedback("Số tiền chuyển phải lớn hơn 0 và không vượt quá số dư heo đất.");
       return;
     }
-    const ok = transfer({ amount: parsed, date: transferDate, note: "Chuyển từ Heo đất sang ví cá nhân" });
+    const sourceBalance = entries.filter((item) => (item.sourceAccount ?? "Hộp đựng") === transferSource).reduce((sum, item) => sum + (item.kind === "add" ? item.amount : -item.amount), 0);
+    if (parsed > sourceBalance) {
+      setFeedback("Nguồn " + transferSource + " không đủ số dư.");
+      return;
+    }
+    const ok = transfer({ amount: parsed, date: transferDate, note: "Chuyển từ Heo đất sang ví ZaloPay", sourceAccount: transferSource });
     if (!ok) {
       setFeedback("Số dư Heo đất vừa thay đổi. Hãy kiểm tra lại.");
       return;
     }
-    addWalletEntry({ date: transferDate, kind: "income", amount: parsed, note: "Nhận chuyển nội bộ từ Heo đất" });
+    if (transferSource !== "ZaloPay") addWalletEntry({ date: transferDate, kind: "income", amount: parsed, note: "Nhận " + formatVnd(parsed) + " từ Heo đất (" + transferSource + ") vào ZaloPay", fromAccount: transferSource, toAccount: "ZaloPay" });
     setTransferAmount("");
     setFeedback("Đã chuyển từ Heo đất sang ví cá nhân. Tổng tài sản không thay đổi.");
   }
