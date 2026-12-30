@@ -1,8 +1,8 @@
-export type WalletAccount = "ZaloPay" | "Hộp đựng" | "BIDV" | "Vietcombank" | "Agribank" | "MB Bank" | "Techcombank" | "ACB" | "Sacombank" | "TPBank" | "VPBank" | "Khác";
+export type WalletAccount = "ZaloPay" | "Hộp đựng" | "BIDV" | "Vietcombank" | "Agribank" | "MB Bank" | "Techcombank" | "ACB" | "Sacombank" | "TPBank" | "VPBank" | "Khác" | "Heo đất";
 
 export const WALLET_ACCOUNTS: WalletAccount[] = [
   "ZaloPay", "Hộp đựng", "BIDV", "Vietcombank", "Agribank",
-  "MB Bank", "Techcombank", "ACB", "Sacombank", "TPBank", "VPBank", "Khác",
+  "MB Bank", "Techcombank", "ACB", "Sacombank", "TPBank", "VPBank", "Khác", "Heo đất",
 ];
 
 export type WalletEntry = {
