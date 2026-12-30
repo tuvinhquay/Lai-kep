@@ -1,4 +1,4 @@
-import type { WalletAccount } from "@/lib/wallet-ledger";
+import type { WalletAccount } from "./wallet-ledger";
 
 export type PiggyEntry = {
   id: string;
