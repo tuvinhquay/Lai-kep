@@ -11,3 +11,8 @@ node_modules/
 dist-capacitor/
 android/
 assets/
+
+# Cloudflare local development state and secrets
+.dev.vars
+.dev.vars.*
+.wrangler/

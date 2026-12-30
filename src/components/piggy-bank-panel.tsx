@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Capacitor } from "@capacitor/core";
+import { firebaseAuth } from "@/lib/firebase";
+import { requestReminderPermission, scheduleSavingsReminders } from "@/lib/native-reminders";
 import { formatDay, formatVnd, parsePercent, parseVnd } from "@/lib/money";
-import { canTransferFromPiggy, isPiggyReminderDue, summarizePiggy, type PiggyEntry } from "@/lib/piggy-bank";
+import { canTransferFromPiggy, isPiggyReminderDue, isValidPiggyEntryDate, summarizePiggy, type PiggyEntry } from "@/lib/piggy-bank";
 import { useSavings } from "@/lib/savings-store";
 import { mergeBankOptions } from "@/lib/banks";
+import { WALLET_ACCOUNTS, type WalletAccount, walletBalance } from "@/lib/wallet-ledger";
 import { Button } from "@/components/ui/button";
 
 const fieldClass = "w-full rounded-xl border border-border bg-bg px-3 py-2 text-sm text-foreground";
@@ -10,21 +14,31 @@ const fieldClass = "w-full rounded-xl border border-border bg-bg px-3 py-2 text-
 export function PiggyBankPanel() {
   const entries = useSavings((state) => state.piggyEntries ?? []);
   const goal = useSavings((state) => state.piggyGoal ?? 500000);
-  const frequency = useSavings((state) => state.piggyReminderFrequency ?? "weekly");
+  const frequency = useSavings((state) => state.piggyReminderFrequency ?? "daily");
   const reminderDay = useSavings((state) => state.piggyReminderDay ?? 0);
+  const reminderEnabled = useSavings((state) => state.piggyReminderEnabled ?? false);
+  const reminderTime = useSavings((state) => state.piggyReminderTime ?? "20:00");
   const addEntry = useSavings((state) => state.addPiggyEntry);
   const transfer = useSavings((state) => state.transferPiggy);
   const removeEntry = useSavings((state) => state.removePiggyEntry);
   const updateEntry = useSavings((state) => state.updatePiggyEntry);
   const setGoal = useSavings((state) => state.setPiggyGoal);
   const setReminder = useSavings((state) => state.setPiggyReminder);
+  const setReminderEnabled = useSavings((state) => state.setPiggyReminderEnabled);
+  const setReminderTime = useSavings((state) => state.setPiggyReminderTime);
   const addDeposit = useSavings((state) => state.addDeposit);
+  const addWalletEntry = useSavings((state) => state.addWalletEntry);
+  const walletEntries = useSavings((state) => state.walletEntries ?? []);
+  const walletOpeningBalance = useSavings((state) => state.walletOpeningBalance ?? 92055);
+  const walletOpeningDate = useSavings((state) => state.walletOpeningDate ?? "2026-12-30");
   const savedBanks = useSavings((state) => state.banks);
   const banks = mergeBankOptions(savedBanks);
   const settings = useSavings((state) => state.settings);
   const bankOptions = banks;
 
   const [amount, setAmount] = useState("");
+  const [piggySource, setPiggySource] = useState<WalletAccount>("Hộp đựng");
+  const [transferSource, setTransferSource] = useState<WalletAccount>("Hộp đựng");
   const [date, setDate] = useState(formatDay(new Date()));
   const [note, setNote] = useState("");
   const [goalText, setGoalText] = useState(String(goal));
@@ -41,39 +55,73 @@ export function PiggyBankPanel() {
   const [editAmount, setEditAmount] = useState("");
   const [editDate, setEditDate] = useState("");
   const [editNote, setEditNote] = useState("");
+  const [clock, setClock] = useState(() => new Date());
+  const [reportMonth, setReportMonth] = useState(formatDay(new Date()).slice(0, 7));
 
   const summary = useMemo(() => summarizePiggy(entries), [entries]);
-  const todayKey = formatDay(new Date());
-  const monthKey = todayKey.slice(0, 7);
-  const yearKey = todayKey.slice(0, 4);
+  const todayKey = formatDay(clock);
+  const monthKey = reportMonth;
+  const yearKey = reportMonth.slice(0, 4);
   const monthAdded = entries.filter((entry) => entry.kind === "add" && entry.date.startsWith(monthKey)).reduce((sum, entry) => sum + entry.amount, 0);
   const yearAdded = entries.filter((entry) => entry.kind === "add" && entry.date.startsWith(yearKey)).reduce((sum, entry) => sum + entry.amount, 0);
   const monthTransferred = entries.filter((entry) => entry.kind === "transfer" && entry.date.startsWith(monthKey)).reduce((sum, entry) => sum + entry.amount, 0);
   const yearTransferred = entries.filter((entry) => entry.kind === "transfer" && entry.date.startsWith(yearKey)).reduce((sum, entry) => sum + entry.amount, 0);
+  const monthOpening = summarizePiggy(entries.filter((entry) => entry.date.slice(0, 7) < monthKey)).balance;
+  const monthClosing = monthOpening + monthAdded - monthTransferred;
   const history = entries.filter((entry) => (entry.note + " " + entry.date + " " + entry.amount).toLowerCase().includes(historySearch.toLowerCase()));
   const progress = goal > 0 ? Math.min(100, (summary.balance / goal) * 100) : 0;
-  const due = isPiggyReminderDue(new Date(), frequency, reminderDay);
+  const now = clock;
+  const [reminderHour, reminderMinute] = reminderTime.split(":").map(Number);
+  const reminderTimeReached = now.getHours() > (reminderHour || 0) || (now.getHours() === (reminderHour || 0) && now.getMinutes() >= (reminderMinute || 0));
+  const due = reminderEnabled && reminderTimeReached && isPiggyReminderDue(now, frequency, reminderDay);
   const selectedBank = bankOptions.find((bank) => bank.id === bankId) ?? bankOptions[0];
 
   useEffect(() => setGoalText(String(goal)), [goal]);
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(new Date()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
-    if (!due || typeof Notification === "undefined" || Notification.permission !== "granted") return;
-    const account = typeof window !== "undefined" ? window.localStorage.getItem("lai-kep-active-uid") || "guest" : "guest";
+    if (!due || Capacitor.isNativePlatform() || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    const account = firebaseAuth.currentUser?.uid ?? "guest";
     const key = "lai-kep-piggy-reminder:" + account;
-    const todayKey = formatDay(new Date());
+    const todayKey = formatDay(now);
     if (window.localStorage.getItem(key) === todayKey) return;
-    new Notification("Heo đất – Lãi kép", { body: "Đến ngày chốt heo đất. Hãy xem số tiền gom được và ghi khoản gửi nếu bạn đã mang tiền đến ngân hàng." });
+    new Notification("Heo đất – Lãi kép", { body: "Đến giờ bỏ tiền vào Heo đất. Hãy dành một khoản phù hợp và ghi lại trong ứng dụng." });
     window.localStorage.setItem(key, todayKey);
-  }, [due]);
+  }, [due, todayKey, reminderEnabled, reminderTime, frequency, reminderDay]);
 
   async function enablePiggyNotification() {
-    if (typeof Notification === "undefined") {
-      setNotificationNote("Thiết bị/trình duyệt này không hỗ trợ thông báo. Nhắc trong app vẫn hoạt động.");
+    const permission = await requestReminderPermission();
+    if (permission !== "granted") {
+      setNotificationNote(permission === "unsupported" ? "Thiết bị chưa hỗ trợ thông báo." : "Bạn chưa cấp quyền thông báo. Hãy bật quyền thông báo trong Cài đặt Android.");
       return;
     }
-    const permission = await Notification.requestPermission();
-    setNotificationNote(permission === "granted" ? "Đã bật thông báo trên trình duyệt này. App cần được mở vào ngày nhắc để kiểm tra lịch." : "Bạn chưa cấp quyền thông báo; nhắc trong app vẫn còn.");
+    const state = useSavings.getState();
+    try {
+      if (Capacitor.isNativePlatform()) {
+        const count = await scheduleSavingsReminders(state.deposits, state.schedules, new Date(), state.settings, {
+          enabled: true,
+          frequency: state.piggyReminderFrequency,
+          day: state.piggyReminderDay,
+          time: state.piggyReminderTime,
+        });
+        setReminderEnabled(true);
+        setNotificationNote("Đã bật nhắc Heo đất trên Android và lên lịch " + count + " thông báo. App không tự chuyển tiền.");
+      } else {
+        setReminderEnabled(true);
+        setNotificationNote("Đã bật nhắc trên trình duyệt. Trình duyệt cần được mở vào giờ nhắc.");
+      }
+    } catch {
+      setReminderEnabled(false);
+      setNotificationNote("Chưa lên lịch được. Hãy kiểm tra quyền thông báo và quyền báo thức trong Cài đặt Android.");
+    }
+  }
+
+  function disablePiggyNotification() {
+    setReminderEnabled(false);
+    setNotificationNote("Đã tắt nhắc Heo đất.");
   }
 
   function saveSmallAmount(event: FormEvent<HTMLFormElement>) {
@@ -83,10 +131,18 @@ export function PiggyBankPanel() {
       setFeedback("Nhập số tiền hợp lệ, ví dụ 2.000đ hoặc 5.000đ.");
       return;
     }
-    addEntry({ kind: "add", amount: parsed, date, note: note.trim() });
+    const reservedInWallet = entries.filter((item) => item.sourceAccount === "ZaloPay").reduce((sum, item) => sum + (item.kind === "add" ? item.amount : -item.amount), 0);
+    const availableWallet = walletBalance(walletEntries, walletOpeningBalance, walletOpeningDate) - reservedInWallet;
+    if (piggySource === "ZaloPay" && parsed > availableWallet) {
+      setFeedback("ZaloPay chỉ còn " + formatVnd(Math.max(0, availableWallet)) + " chưa phân bổ. Không thể dành thêm số tiền này.");
+      return;
+    }
+    const linkId = piggySource === "ZaloPay" ? crypto.randomUUID() : undefined;
+    addEntry({ kind: "add", amount: parsed, date, note: note.trim(), sourceAccount: piggySource, ...(linkId ? { linkedWalletEntryId: linkId } : {}) });
+    if (linkId) addWalletEntry({ id: linkId, date, kind: "reserve", amount: parsed, note: note.trim() || "Phân bổ vào Heo đất", fromAccount: "ZaloPay", toAccount: "Heo đất" });
     setAmount("");
     setNote("");
-    setFeedback("Đã ghi tiền bỏ vào heo đất.");
+    setFeedback("Đã ghi " + formatVnd(parsed) + " vào Heo đất từ " + piggySource + ".");
   }
 
   function beginEditEntry(entry: PiggyEntry) {
@@ -104,13 +160,34 @@ export function PiggyBankPanel() {
       setFeedback("Số tiền phải lớn hơn 0.");
       return;
     }
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(editDate)) {
+    if (!isValidPiggyEntryDate(editDate)) {
       setFeedback("Chọn ngày hợp lệ.");
       return;
     }
     updateEntry(editingEntry.id, { amount: parsed, date: editDate, note: editNote.trim() });
     setEditingEntry(null);
     setFeedback("Đã cập nhật khoản tiền bỏ heo.");
+  }
+
+  function saveTransferToWallet() {
+    const parsed = parseVnd(transferAmount);
+    if (parsed === null || !canTransferFromPiggy(entries, parsed)) {
+      setFeedback("Số tiền chuyển phải lớn hơn 0 và không vượt quá số dư heo đất.");
+      return;
+    }
+    const sourceBalance = entries.filter((item) => (item.sourceAccount ?? "Hộp đựng") === transferSource).reduce((sum, item) => sum + (item.kind === "add" ? item.amount : -item.amount), 0);
+    if (parsed > sourceBalance) {
+      setFeedback("Nguồn " + transferSource + " không đủ số dư.");
+      return;
+    }
+    const ok = transfer({ amount: parsed, date: transferDate, note: "Chuyển từ Heo đất sang ví ZaloPay", sourceAccount: transferSource });
+    if (!ok) {
+      setFeedback("Số dư Heo đất vừa thay đổi. Hãy kiểm tra lại.");
+      return;
+    }
+    if (transferSource !== "ZaloPay") addWalletEntry({ date: transferDate, kind: "income", amount: parsed, note: "Nhận " + formatVnd(parsed) + " từ Heo đất (" + transferSource + ") vào ZaloPay", fromAccount: transferSource, toAccount: "ZaloPay" });
+    setTransferAmount("");
+    setFeedback("Đã chuyển từ Heo đất sang ví cá nhân. Tổng tài sản không thay đổi.");
   }
 
   function saveTransfer(event: FormEvent<HTMLFormElement>) {
@@ -125,8 +202,15 @@ export function PiggyBankPanel() {
       setFeedback("Chọn ngân hàng và nhập lãi suất hợp lệ.");
       return;
     }
+    const sourceBalance = entries.filter((item) => (item.sourceAccount ?? "Hộp đựng") === transferSource).reduce((sum, item) => sum + (item.kind === "add" ? item.amount : -item.amount), 0);
+    if (parsed > sourceBalance) {
+      setFeedback("Nguồn " + transferSource + " chỉ có " + formatVnd(Math.max(0, sourceBalance)) + " trong Heo đất.");
+      return;
+    }
     const depositId = crypto.randomUUID();
-    const ok = transfer({ amount: parsed, date: transferDate, note: "Chuyển heo đất vào tiền gửi ngân hàng", linkedDepositId: depositId });
+    const walletLinkId = transferSource === "ZaloPay" ? crypto.randomUUID() : undefined;
+    const ok = transfer({ amount: parsed, date: transferDate, note: "Chuyển heo đất vào tiền gửi ngân hàng · " + transferSource, sourceAccount: transferSource, linkedDepositId: depositId, ...(walletLinkId ? { linkedWalletEntryId: walletLinkId } : {}) });
+    if (walletLinkId) addWalletEntry({ id: walletLinkId, date: transferDate, kind: "transfer-out", amount: parsed, note: "Chuyển từ phần Heo đất ZaloPay sang sổ " + selectedBank.name, fromAccount: "ZaloPay", toAccount: "Heo đất" });
     if (!ok) {
       setFeedback("Số dư heo đất vừa thay đổi. Hãy kiểm tra lại.");
       return;
@@ -152,7 +236,7 @@ export function PiggyBankPanel() {
           <p className="text-sm font-medium text-muted">Gom tiền nhỏ mỗi ngày</p>
           <h2 className="text-xl font-semibold">Heo đất</h2>
           <p className="mt-1 text-sm text-muted">Ghi 2.000đ, 3.000đ, 5.000đ… rồi chốt gửi ngân hàng khi đủ tiền.</p>
-        <Button className="mt-2" size="sm" variant="secondary" onClick={() => void enablePiggyNotification()}>Bật thông báo ngày chốt</Button>
+        <Button className="mt-2" size="sm" variant="secondary" onClick={() => void (reminderEnabled ? disablePiggyNotification() : enablePiggyNotification())}>{reminderEnabled ? "Tắt nhắc Heo đất" : "Bật nhắc Heo đất"}</Button>
         {notificationNote ? <p className="mt-2 text-xs text-muted">{notificationNote}</p> : null}
         </div>
         <div className="rounded-2xl bg-bg px-4 py-3 sm:text-right">
@@ -160,6 +244,19 @@ export function PiggyBankPanel() {
           <p className="text-2xl font-semibold tabular-nums">{formatVnd(summary.balance)}</p>
         </div>
       </div>
+
+      <section className="mt-4 rounded-2xl border border-border bg-white/55 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold">Sổ tổng kết Heo đất theo tháng</h3>
+          <input type="month" value={reportMonth} onChange={(event) => setReportMonth(event.target.value)} className="h-9 rounded-lg border border-border bg-bg px-2 text-sm" />
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+          <div className="rounded-lg bg-bg p-2"><p className="text-xs text-muted">Đầu tháng</p><strong className="tabular-nums">{formatVnd(monthOpening)}</strong></div>
+          <div className="rounded-lg bg-bg p-2"><p className="text-xs text-muted">Cuối tháng</p><strong className="tabular-nums">{formatVnd(monthClosing)}</strong></div>
+          <div className="rounded-lg bg-bg p-2"><p className="text-xs text-muted">Bỏ vào Heo đất</p><strong className="tabular-nums text-positive">+{formatVnd(monthAdded)}</strong></div>
+          <div className="rounded-lg bg-bg p-2"><p className="text-xs text-muted">Chuyển ra khỏi Heo đất</p><strong className="tabular-nums">−{formatVnd(monthTransferred)}</strong></div>
+        </div>
+      </section>
 
       <div className="mt-4">
         <div className="flex justify-between gap-2 text-sm">
@@ -194,27 +291,35 @@ export function PiggyBankPanel() {
         <h3 className="text-sm font-semibold">Lịch nhắc chốt Heo đất</h3>
         <div className="mt-2 grid grid-cols-2 gap-2">
           <label className="text-sm font-medium">Chu kỳ
-            <select className={fieldClass + " mt-1"} value={frequency} onChange={(event) => { const next = event.target.value as "weekly" | "monthly"; setReminder(next, next === "monthly" ? Math.max(1, reminderDay) : Math.min(6, reminderDay)); }}>
-              <option value="weekly">Hàng tuần</option><option value="monthly">Hàng tháng</option>
+            <select className={fieldClass + " mt-1"} value={frequency} onChange={(event) => { const next = event.target.value as "daily" | "weekly" | "monthly"; setReminder(next, next === "monthly" ? Math.max(1, reminderDay) : next === "weekly" ? Math.min(6, reminderDay) : 0); }}>
+              <option value="daily">Hàng ngày</option><option value="weekly">Hàng tuần</option><option value="monthly">Hàng tháng</option>
             </select>
           </label>
           <label className="text-sm font-medium">Ngày nhắc
-            <select className={fieldClass + " mt-1"} value={String(reminderDay)} onChange={(event) => setReminder(frequency, Number(event.target.value))}>
-              {frequency === "weekly" ? <><option value="0">Chủ nhật</option><option value="1">Thứ 2</option><option value="2">Thứ 3</option><option value="3">Thứ 4</option><option value="4">Thứ 5</option><option value="5">Thứ 6</option><option value="6">Thứ 7</option></> : Array.from({ length: 28 }, (_, index) => <option key={index + 1} value={index + 1}>Ngày {index + 1}</option>)}
+            <select className={fieldClass + " mt-1"} value={String(reminderDay)} disabled={frequency === "daily"} onChange={(event) => setReminder(frequency, Number(event.target.value))}>
+              {frequency === "daily" ? <option value="0">Mỗi ngày</option> : frequency === "weekly" ? <><option value="0">Chủ nhật</option><option value="1">Thứ 2</option><option value="2">Thứ 3</option><option value="3">Thứ 4</option><option value="4">Thứ 5</option><option value="5">Thứ 6</option><option value="6">Thứ 7</option></> : Array.from({ length: 28 }, (_, index) => <option key={index + 1} value={index + 1}>Ngày {index + 1}</option>)}
             </select>
+          </label>
+          <label className="text-sm font-medium">Giờ nhắc
+            <input className={fieldClass + " mt-1"} type="time" value={reminderTime} onChange={(event) => setReminderTime(event.target.value)} />
           </label>
         </div>
       </section>
 
       {due ? (
         <p className="mt-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm font-medium">
-          Đến ngày chốt Heo đất rồi! Bạn hãy kiểm tra số tiền đã gom và quyết định có gửi ngân hàng không.
+          Đến giờ bỏ tiền vào Heo đất rồi! Hãy dành một khoản phù hợp và ghi lại số tiền đã bỏ hôm nay.
         </p>
       ) : null}
 
       <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={saveSmallAmount}>
         <label className="text-sm font-medium">Số tiền bỏ heo (đồng)
           <input className={fieldClass + " mt-1"} inputMode="numeric" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Ví dụ 5000" required />
+        </label>
+        <label className="text-sm font-medium">Nguồn tiền
+          <select className={fieldClass + " mt-1"} value={piggySource} onChange={(event) => setPiggySource(event.target.value as WalletAccount)}>
+            {WALLET_ACCOUNTS.filter((account) => account !== "Heo đất").map((account) => <option key={account} value={account}>{account}</option>)}
+          </select>
         </label>
         <label className="text-sm font-medium">Ngày bỏ heo
           <input className={fieldClass + " mt-1"} type="date" value={date} onChange={(event) => setDate(event.target.value)} required />
@@ -231,6 +336,11 @@ export function PiggyBankPanel() {
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="text-sm font-medium">Số tiền gửi (đồng)
             <input className={fieldClass + " mt-1"} inputMode="numeric" value={transferAmount} onChange={(event) => setTransferAmount(event.target.value)} placeholder={"Tối đa " + summary.balance.toLocaleString("vi-VN")} required />
+          </label>
+          <label className="text-sm font-medium">Lấy tiền từ
+            <select className={fieldClass + " mt-1"} value={transferSource} onChange={(event) => setTransferSource(event.target.value as WalletAccount)}>
+              {WALLET_ACCOUNTS.filter((account) => account !== "Heo đất").map((account) => <option key={account} value={account}>{account}</option>)}
+            </select>
           </label>
           <label className="text-sm font-medium">Ngày gửi thực tế
             <input className={fieldClass + " mt-1"} type="date" value={transferDate} onChange={(event) => setTransferDate(event.target.value)} required />
@@ -253,6 +363,7 @@ export function PiggyBankPanel() {
             </select>
           </label>
           <Button type="submit" className="sm:col-span-2" disabled={summary.balance <= 0}>Chốt và ghi khoản tiền gửi</Button>
+          <Button type="button" variant="secondary" className="sm:col-span-2" disabled={summary.balance <= 0} onClick={saveTransferToWallet}>Chuyển số tiền này sang ví cá nhân</Button>
         </div>
       </form>
 

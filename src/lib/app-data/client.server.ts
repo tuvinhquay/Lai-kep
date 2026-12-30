@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { getRequest } from "@tanstack/react-start/server";
 import {
   assertSameSiteRequest,
   CrossSiteRequestError,
@@ -49,11 +48,10 @@ function connectorsBaseFor(publicHost: string | null): string | null {
 }
 
 function tryGetRequest(): Request | null {
-  try {
-    return getRequest() ?? null;
-  } catch {
-    return null;
-  }
+  // The Cloudflare-first static app no longer runs TanStack Start request
+  // context. Connector preview calls remain inert unless an explicit token
+  // and host are supplied by a future Cloudflare-specific adapter.
+  return null;
 }
 
 function inboundContext(): InboundContext {

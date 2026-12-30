@@ -30,9 +30,10 @@ export function calculateCompoundInterest(input: CompoundInterestInput): Compoun
   if (![principal, monthlyContribution, annualRatePercent, months].every(Number.isFinite)) {
     throw new Error("Các thông số phải là số hợp lệ.");
   }
-  if (principal < 0 || monthlyContribution < 0 || annualRatePercent < 0 || months < 1 || months > 1200) {
+  if (principal < 0 || monthlyContribution < 0 || annualRatePercent < 0 || !Number.isInteger(months) || months < 1 || months > 1200) {
     throw new Error("Kiểm tra số tiền, lãi suất và thời hạn (1–1200 tháng).");
   }
+  if (!(frequency in PERIODS_PER_YEAR)) throw new Error("Chu kỳ ghép lãi không hợp lệ.");
   const periodsPerYear = PERIODS_PER_YEAR[frequency];
   const periodRate = annualRatePercent / 100 / periodsPerYear;
   const initialPeriods = Math.round((months / 12) * periodsPerYear);
