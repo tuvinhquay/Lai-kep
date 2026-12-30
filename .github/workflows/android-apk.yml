@@ -118,6 +118,60 @@ jobs:
           cp public/icons/app-icon.png.png assets/icon.png
           cp public/icons/app-icon.png.png assets/splash.png
           npx cap add android
+          # Install a native Android Quick Settings tile. The tile opens the existing app
+          # without touching stored finance data or creating a transaction by itself.
+          mkdir -p android/app/src/main/java/vn/q89/laikep
+          cat > android/app/src/main/java/vn/q89/laikep/QuickEntryTileService.java <<'JAVA'
+          package vn.q89.laikep;
+
+          import android.content.Intent;
+          import android.service.quicksettings.Tile;
+          import android.service.quicksettings.TileService;
+
+          public class QuickEntryTileService extends TileService {
+              @Override
+              public void onStartListening() {
+                  super.onStartListening();
+                  Tile tile = getQsTile();
+                  if (tile != null) {
+                      tile.setLabel("Lãi kép");
+                      tile.setSubtitle("Ghi nhanh tài chính");
+                      tile.setState(Tile.STATE_ACTIVE);
+                      tile.updateTile();
+                  }
+              }
+
+              @Override
+              public void onClick() {
+                  super.onClick();
+                  Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
+                  if (launch != null) {
+                      launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                      launch.putExtra("lai_kep_quick_entry", "wallet");
+                      startActivityAndCollapse(launch);
+                  }
+              }
+          }
+          JAVA
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text()
+          service = '''        <service
+                      android:name=".QuickEntryTileService"
+                      android:label="Lãi kép – Ghi nhanh"
+                      android:icon="@drawable/ic_stat_icon"
+                      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.service.quicksettings.action.QS_TILE" />
+                      </intent-filter>
+                  </service>
+          '''
+          if "QuickEntryTileService" not in source:
+              source = source.replace("    </application>", service + "    </application>", 1)
+              manifest.write_text(source)
+          PY
           # Android 12+ requires this manifest permission for exact scheduled reminders.
           python3 - <<'PY'
           from pathlib import Path
