@@ -6,6 +6,7 @@ import { formatDay, formatVnd, parsePercent, parseVnd } from "@/lib/money";
 import { canTransferFromPiggy, isPiggyReminderDue, isValidPiggyEntryDate, summarizePiggy, type PiggyEntry } from "@/lib/piggy-bank";
 import { useSavings } from "@/lib/savings-store";
 import { mergeBankOptions } from "@/lib/banks";
+import { WALLET_ACCOUNTS, type WalletAccount, walletBalance } from "@/lib/wallet-ledger";
 import { Button } from "@/components/ui/button";
 
 const fieldClass = "w-full rounded-xl border border-border bg-bg px-3 py-2 text-sm text-foreground";
@@ -27,12 +28,17 @@ export function PiggyBankPanel() {
   const setReminderTime = useSavings((state) => state.setPiggyReminderTime);
   const addDeposit = useSavings((state) => state.addDeposit);
   const addWalletEntry = useSavings((state) => state.addWalletEntry);
+  const walletEntries = useSavings((state) => state.walletEntries ?? []);
+  const walletOpeningBalance = useSavings((state) => state.walletOpeningBalance ?? 92055);
+  const walletOpeningDate = useSavings((state) => state.walletOpeningDate ?? "2026-12-30");
   const savedBanks = useSavings((state) => state.banks);
   const banks = mergeBankOptions(savedBanks);
   const settings = useSavings((state) => state.settings);
   const bankOptions = banks;
 
   const [amount, setAmount] = useState("");
+  const [piggySource, setPiggySource] = useState<WalletAccount>("Hộp đựng");
+  const [transferSource, setTransferSource] = useState<WalletAccount>("Hộp đựng");
   const [date, setDate] = useState(formatDay(new Date()));
   const [note, setNote] = useState("");
   const [goalText, setGoalText] = useState(String(goal));
@@ -125,10 +131,19 @@ export function PiggyBankPanel() {
       setFeedback("Nhập số tiền hợp lệ, ví dụ 2.000đ hoặc 5.000đ.");
       return;
     }
-    addEntry({ kind: "add", amount: parsed, date, note: note.trim() });
+    const sourceBalance = entries.filter((item) => (item.sourceAccount ?? "Hộp đựng") === piggySource).reduce((sum, item) => sum + (item.kind === "add" ? item.amount : -item.amount), 0);
+    const reservedInWallet = entries.filter((item) => item.sourceAccount === "ZaloPay").reduce((sum, item) => sum + (item.kind === "add" ? item.amount : -item.amount), 0);
+    const availableWallet = walletBalance(walletEntries, walletOpeningBalance, walletOpeningDate) - reservedInWallet;
+    if (piggySource === "ZaloPay" && parsed > availableWallet) {
+      setFeedback("ZaloPay chỉ còn " + formatVnd(Math.max(0, availableWallet)) + " chưa phân bổ. Không thể dành thêm số tiền này.");
+      return;
+    }
+    const linkId = piggySource === "ZaloPay" ? crypto.randomUUID() : undefined;
+    addEntry({ kind: "add", amount: parsed, date, note: note.trim(), sourceAccount: piggySource, ...(linkId ? { linkedWalletEntryId: linkId } : {}) });
+    if (linkId) addWalletEntry({ id: linkId, date, kind: "reserve", amount: parsed, note: note.trim() || "Phân bổ vào Heo đất", fromAccount: "ZaloPay", toAccount: "Heo đất" });
     setAmount("");
     setNote("");
-    setFeedback("Đã ghi tiền bỏ vào heo đất.");
+    setFeedback("Đã ghi " + formatVnd(parsed) + " vào Heo đất từ " + piggySource + ".");
   }
 
   function beginEditEntry(entry: PiggyEntry) {
@@ -183,8 +198,15 @@ export function PiggyBankPanel() {
       setFeedback("Chọn ngân hàng và nhập lãi suất hợp lệ.");
       return;
     }
+    const sourceBalance = entries.filter((item) => (item.sourceAccount ?? "Hộp đựng") === transferSource).reduce((sum, item) => sum + (item.kind === "add" ? item.amount : -item.amount), 0);
+    if (parsed > sourceBalance) {
+      setFeedback("Nguồn " + transferSource + " chỉ có " + formatVnd(Math.max(0, sourceBalance)) + " trong Heo đất.");
+      return;
+    }
     const depositId = crypto.randomUUID();
-    const ok = transfer({ amount: parsed, date: transferDate, note: "Chuyển heo đất vào tiền gửi ngân hàng", linkedDepositId: depositId });
+    const walletLinkId = transferSource === "ZaloPay" ? crypto.randomUUID() : undefined;
+    const ok = transfer({ amount: parsed, date: transferDate, note: "Chuyển heo đất vào tiền gửi ngân hàng · " + transferSource, sourceAccount: transferSource, linkedDepositId: depositId, ...(walletLinkId ? { linkedWalletEntryId: walletLinkId } : {}) });
+    if (walletLinkId) addWalletEntry({ id: walletLinkId, date: transferDate, kind: "transfer-out", amount: parsed, note: "Chuyển từ phần Heo đất ZaloPay sang sổ " + selectedBank.name, fromAccount: "ZaloPay", toAccount: "Heo đất" });
     if (!ok) {
       setFeedback("Số dư heo đất vừa thay đổi. Hãy kiểm tra lại.");
       return;
@@ -290,6 +312,11 @@ export function PiggyBankPanel() {
         <label className="text-sm font-medium">Số tiền bỏ heo (đồng)
           <input className={fieldClass + " mt-1"} inputMode="numeric" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Ví dụ 5000" required />
         </label>
+        <label className="text-sm font-medium">Nguồn tiền
+          <select className={fieldClass + " mt-1"} value={piggySource} onChange={(event) => setPiggySource(event.target.value as WalletAccount)}>
+            {WALLET_ACCOUNTS.filter((account) => account !== "Heo đất").map((account) => <option key={account} value={account}>{account}</option>)}
+          </select>
+        </label>
         <label className="text-sm font-medium">Ngày bỏ heo
           <input className={fieldClass + " mt-1"} type="date" value={date} onChange={(event) => setDate(event.target.value)} required />
         </label>
@@ -305,6 +332,11 @@ export function PiggyBankPanel() {
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="text-sm font-medium">Số tiền gửi (đồng)
             <input className={fieldClass + " mt-1"} inputMode="numeric" value={transferAmount} onChange={(event) => setTransferAmount(event.target.value)} placeholder={"Tối đa " + summary.balance.toLocaleString("vi-VN")} required />
+          </label>
+          <label className="text-sm font-medium">Lấy tiền từ
+            <select className={fieldClass + " mt-1"} value={transferSource} onChange={(event) => setTransferSource(event.target.value as WalletAccount)}>
+              {WALLET_ACCOUNTS.filter((account) => account !== "Heo đất").map((account) => <option key={account} value={account}>{account}</option>)}
+            </select>
           </label>
           <label className="text-sm font-medium">Ngày gửi thực tế
             <input className={fieldClass + " mt-1"} type="date" value={transferDate} onChange={(event) => setTransferDate(event.target.value)} required />
