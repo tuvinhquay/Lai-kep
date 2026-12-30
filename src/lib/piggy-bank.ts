@@ -33,6 +33,14 @@ export function summarizePiggy(entries: readonly PiggyEntry[]): PiggySummary {
   };
 }
 
+export function piggyBalanceBySource(entries: readonly PiggyEntry[], source: WalletAccount): number {
+  return entries.reduce((balance, entry) => {
+    const location = entry.sourceAccount ?? "Hộp đựng";
+    if (location !== source || !Number.isSafeInteger(entry.amount) || entry.amount <= 0) return balance;
+    return balance + (entry.kind === "add" ? entry.amount : -entry.amount);
+  }, 0);
+}
+
 export function canTransferFromPiggy(entries: readonly PiggyEntry[], amount: number): boolean {
   return Number.isSafeInteger(amount) && amount > 0 && amount <= summarizePiggy(entries).balance;
 }
