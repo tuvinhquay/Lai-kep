@@ -34,7 +34,6 @@ import {
   formatDay, formatPercent, formatVnd, formatVietnameseDate, parseDay, parsePercent, parseVnd,
 } from "@/lib/money";
 import { useSavings } from "@/lib/savings-store";
-import { summarizePiggy } from "@/lib/piggy-bank";
 import { walletBalance } from "@/lib/wallet-ledger";
 import { cn } from "@/lib/utils";
 
@@ -101,7 +100,8 @@ export function Dashboard() {
   const settlements = useSavings((state) => state.settlements);
   const piggyEntries = useSavings((state) => state.piggyEntries);
   const walletEntries = useSavings((state) => state.walletEntries ?? []);
-  const walletOpeningBalance = useSavings((state) => state.walletOpeningBalance ?? 0);
+  const walletOpeningBalance = useSavings((state) => state.walletOpeningBalance ?? 92055);
+  const walletOpeningDate = useSavings((state) => state.walletOpeningDate ?? "2026-12-30");
   const piggyReminderEnabled = useSavings((state) => state.piggyReminderEnabled);
   const piggyReminderFrequency = useSavings((state) => state.piggyReminderFrequency);
   const piggyReminderDay = useSavings((state) => state.piggyReminderDay);
@@ -263,7 +263,7 @@ export function Dashboard() {
           </div>
           {activeFeature === null ? (
             <div className="feature-drawer__body">
-              <div className="rounded-2xl bg-emerald-950 p-4 text-white"><p className="text-xs text-emerald-100">Tổng tài sản đang ghi nhận</p><p className="mt-1 text-2xl font-bold tabular-nums">{summary ? formatVnd(summary.total + summarizePiggy(piggyEntries).balance + walletBalance(walletEntries, walletOpeningBalance)) : "—"}</p><p className="mt-1 text-xs text-emerald-100">{ready ? "Sổ tiết kiệm + Heo đất + Ví cá nhân" : "Đang tải dữ liệu"}</p></div>
+              <div className="rounded-2xl bg-emerald-950 p-4 text-white"><p className="text-xs text-emerald-100">Tổng tài sản đang ghi nhận</p><p className="mt-1 text-2xl font-bold tabular-nums">{summary ? formatVnd(summary.total + walletBalance(walletEntries, walletOpeningBalance, walletOpeningDate)) : "—"}</p><p className="mt-1 text-xs text-emerald-100">{ready ? "Sổ tiết kiệm + số dư ZaloPay (Heo đất đã nằm trong ví)" : "Đang tải dữ liệu"}</p></div>
               {FEATURE_GROUPS.map(group => <section key={group.title} className="mt-5"><h3 className="mb-2 px-1 text-[10px] font-bold tracking-[0.16em] text-emerald-800">{group.title}</h3><div className="flex flex-col gap-2">{group.items.map(item => { const Icon=item.icon; return <button key={item.id} type="button" className="feature-menu-item" onClick={() => { setActiveFeature(item.id); }}><span className="feature-menu-item__icon"><Icon className="size-5" /></span><span className="min-w-0 flex-1 text-left"><strong>{item.label}</strong><small>{item.description}</small></span><span className="feature-menu-item__meta">{item.meta}</span><ChevronLeft className="size-4 rotate-180 text-emerald-700" /></button>; })}</div></section>)}
               <div className="mt-5"><Button className="w-full" onClick={() => { closeDrawer(); setEditor({ type: "new" }); }}><Plus className="size-4" /> Ghi lần gửi mới</Button></div>
             </div>
